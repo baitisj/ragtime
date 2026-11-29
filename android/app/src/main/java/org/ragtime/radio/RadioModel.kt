@@ -24,6 +24,8 @@ internal data class ChatRow(val id: Long, val from: String, val text: String, va
     /** Where an inline picture's bytes are, for RadioModel.wantPicture; empty if this is no picture. */
     val pictureSource: String get() = if(!picture) "" else if(file.isNotEmpty()) file else if(path.isNotEmpty()) "p:$path" else ""
 }
+/** A station in Settings > Voice actors: its actor once cast, and whether the operator picked it. */
+internal data class CastRow(val call: String, val actor: Actor?, val pinned: Boolean, val sound: String)
 internal data class StationRow(val call: String, val where: String, val status: String, val heard: String, val snr: String)
 internal data class TransferRow(val key:String,val via:String,val name:String,val peer:String,val state:String,val path:String,
     val size:Long,val done:Long,val time:Long,val ours:Boolean,val live:Boolean,val checked:Boolean,
@@ -98,6 +100,48 @@ internal class RadioModel(application: Application) : AndroidViewModel(applicati
         preferences.edit().putBoolean("alerts",on).apply()
         if(!on)alerts.clear()
     }
+    // Reading the net aloud, each station in a voice of its own (Speech.kt, Speaker.kt).
+    var readMode by mutableStateOf(ReadMode.of(preferences.getString("read",null)))
+        private set
+    @Volatile private var reading=readMode
+    /** Callsigns read in the phonetic alphabet. */
+    var phonetics by mutableStateOf(preferences.getBoolean("phonetics",false))
+        private set
+    @Volatile private var spelling=phonetics
+    /** Something is being read aloud: the top bar offers Hush. */
+    var speaking by mutableStateOf(false)
+        private set
+    private val readAloud=ReadAloud()
+    @Volatile private var speakerMade=false
+    private val speaker by lazy {
+        speakerMade=true
+        Speaker(application,File(application.filesDir,"cast.json")).also { it.onSpeaking={ on->main.post { speaking=on } } }
+    }
+    fun chooseReadMode(mode:ReadMode) {
+        readMode=mode;reading=mode
+        preferences.edit().putString("read",mode.name).apply()
+        if(mode==ReadMode.Off)hush() else speaker.start()
+    }
+    fun choosePhonetics(on:Boolean) { phonetics=on;spelling=on;preferences.edit().putBoolean("phonetics",on).apply() }
+    fun hush() { if(speakerMade)speaker.hush() }
+    /** Why nothing can be read aloud, or empty. */
+    val speechProblem: String get() = if(speakerMade)speaker.problem else ""
+    /** The stations with actors, and these calls besides, for Settings > Voice actors. */
+    fun castRows(calls:List<String>):List<CastRow> {
+        val roles=speaker.cast.roles()
+        return (roles.keys+calls.map { it.uppercase() }).filter { it.isNotEmpty() }.distinct().sorted().map { call->
+            val role=roles[call]
+            CastRow(call,role?.actor,role?.pinned==true,role?.let { speaker.describe(it.actor) } ?: "Not cast yet")
+        }
+    }
+    /** "This is K C 2 G" in the station's actor's voice, casting it if it has none. */
+    fun hearActor(call:String) { speaker.start();speaker.preview(call,speaker.cast.actorFor(call,System.currentTimeMillis()),spelling) }
+    /** The next actor in the pool, picked for this station by the operator, and heard. */
+    fun nextActor(call:String) { val actor=speaker.cast.next(call,System.currentTimeMillis());speaker.pin(call,actor);speaker.preview(call,actor,spelling) }
+    /** Raggety's own words in the narrator's voice, read aloud or not: dictation's read-back. */
+    fun readBack(text:String) { speaker.start();speaker.say(Utterance("",text,announce=false,narrator=true),spelling) }
+    /** Lets Raggety cast the station again. */
+    fun autoActor(call:String) { speaker.pin(call,null) }
     /** Demo mode is running: made-up stations on a net inside the app, no modem. */
     var demoActive by mutableStateOf(false)
         private set
@@ -118,6 +162,7 @@ internal class RadioModel(application: Application) : AndroidViewModel(applicati
     private var status = "Disconnected"
     private var error = ""
     private var lastJson = ""
+    init { if(reading!=ReadMode.Off)speaker.start() }
     private val poll = worker.scheduleWithFixedDelay({ guarded { step() } },0,100,TimeUnit.MILLISECONDS)
 
     private fun guarded(block: () -> Unit) {
@@ -162,7 +207,7 @@ internal class RadioModel(application: Application) : AndroidViewModel(applicati
                 directory=File(files,"stations/"+valid.call.replace('/','_'))
             }
             stationDirectory=directory
-            alertTracker.reset();forgetPictures()
+            alertTracker.reset();readAloud.reset();forgetPictures()
             seat=LocalSeat(link,valid.call,valid.locator,directory)
             lastJson="";requested=true;error="";status="Connecting";publish()
         } }
@@ -349,6 +394,9 @@ internal class RadioModel(application: Application) : AndroidViewModel(applicati
             // Told every snapshot, so that what was read in sight is not news later.
             val news=alertTracker.update(value,link.call)
             if(!visible&&alerting) for(alert in news) runCatching { alerts.post(alert,link.demo) }
+            // Read in sight or not: hands-free is the point.
+            val said=readAloud.update(value,link.call,reading)
+            if(said.isNotEmpty())runCatching { speaker.start();for(line in said)speaker.say(line,spelling) }
         }
         val published=value.copy(connection=status,error=error)
         main.post { snapshot=published }
@@ -359,6 +407,7 @@ internal class RadioModel(application: Application) : AndroidViewModel(applicati
         worker.shutdown()
         documents.shutdown()
         pictureThread.shutdown()
+        if(speakerMade)speaker.shutdown()
         super.onCleared()
     }
 }

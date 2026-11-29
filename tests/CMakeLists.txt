@@ -14,6 +14,7 @@ endfunction()
 
 ragtime_test(ragtime_version_test VersionTest.cpp)
 ragtime_test(ragtime_client_station_test client/StationTest.cpp)
+ragtime_test(ragtime_speech_lexicon_test SpeechLexiconTest.cpp)
 ragtime_test(ragtime_sha256_test Sha256Test.cpp)
 ragtime_test(ragtime_parity_test ParityTest.cpp)
 ragtime_test(ragtime_ham_text_test HamTextTest.cpp)

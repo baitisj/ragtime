@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -108,6 +109,47 @@ private fun RadioApp(model: RadioModel) {
     fun pickFile(target:String) { pickTarget=target;pickStation=model.settings.call;picker.launch(arrayOf("*/*")) }
     fun saveFile(row:TransferRow) { exportPath=row.path;exportName=row.name;saver.launch(row.name) }
     val chat=view=="Conversations"||view=="Field desk"
+    fun send(sendingThread:String) {
+        val draft=if(sendingThread=="Broadcast")broadcastDraft else sessionDraft
+        if(draft.isBlank())return
+        model.action(if(sendingThread=="Broadcast")"broadcast" else "session",draft) { ok ->
+            if(ok) { if(sendingThread=="Broadcast"&&broadcastDraft==draft)broadcastDraft="" else if(sendingThread=="Ragchew"&&sessionDraft==draft)sessionDraft="" }
+        }
+    }
+    // Dictation into the entry line (Dictation.kt). It only fills the draft;
+    // "send it", said on its own, is the operator pressing Send.
+    val context=LocalContext.current
+    val dictation=remember { Dictation(context) }
+    DisposableEffect(Unit) { onDispose { dictation.cancel() } }
+    var listening by remember { mutableStateOf(false) }
+    var heardSoFar by remember { mutableStateOf("") }
+    var dictationNote by remember { mutableStateOf("") }
+    fun listen() {
+        if(!dictation.available()) { dictationNote="This phone has no speech recogniser";return }
+        model.hush()
+        val into=thread
+        val ready=state.ready&&(into=="Broadcast"||state.phase==2)
+        listening=true;heardSoFar="";dictationNote=""
+        dictation.listen(state.stations.map { it.call }+state.peer,partial={ heardSoFar=it },heard={ words,spoken->
+            listening=false;heardSoFar=""
+            val current=if(into=="Broadcast")broadcastDraft else sessionDraft
+            when(spoken) {
+                Spoken.Words -> {
+                    val joined=DictationText.join(current,words)
+                    if(joined.toByteArray().size>2000)dictationNote="That would make the line too long"
+                    else if(into=="Broadcast")broadcastDraft=joined else sessionDraft=joined
+                }
+                Spoken.Scratch -> { if(into=="Broadcast")broadcastDraft="" else sessionDraft="";dictationNote="Scratched" }
+                Spoken.ReadBack -> model.readBack(current.ifBlank { "Nothing to read." })
+                Spoken.Send -> if(current.isBlank())model.readBack("Nothing to send.")
+                    else if(!ready)model.readBack("Not sent: there is no connection.")
+                    else { send(into);model.readBack("Sent.") }
+            }
+        },failed={ listening=false;heardSoFar="";dictationNote=it })
+    }
+    val microphone=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted->
+        if(granted)listen() else dictationNote="Raggety needs the microphone to take dictation"
+    }
     // A notification's tap lands on what it was about.
     LaunchedEffect(model.openRequest) {
         when(model.openRequest) {
@@ -125,6 +167,8 @@ private fun RadioApp(model: RadioModel) {
             // Demo mode says so across the very top, status bar and all.
             if(demo) DemoBanner(onClick={radio=true})
             TopAppBar(windowInsets=if(demo)WindowInsets(0,0,0,0) else TopAppBarDefaults.windowInsets,title={Text(view)},navigationIcon={if(returnTo!=null)IconButton(onClick={view=returnTo!!;returnTo=null}){Icon(Icons.Default.ArrowBack,"Back to $returnTo")}},actions={
+                // Reading aloud stops at once, and what waits to be read is dropped.
+                if(model.speaking)TextButton(onClick={model.hush()},modifier=Modifier.testTag("hush")) { Text("Hush") }
                 IconButton(onClick={radio=true}) { Icon(Icons.Default.Settings,"Settings") }
             })
             Surface(color=MaterialTheme.colorScheme.surfaceContainer) {
@@ -221,13 +265,17 @@ private fun RadioApp(model: RadioModel) {
                         onValueChange={if(it.toByteArray().size<=2000){if(thread=="Broadcast")broadcastDraft=it else sessionDraft=it}},
                         modifier=Modifier.weight(1f),maxLines=4,label={Text(if(thread=="Broadcast")"To everyone on D2G" else "To ${state.peer.ifEmpty { "station" }}")})
                     val draft=if(thread=="Broadcast")broadcastDraft else sessionDraft
-                    FilledIconButton(enabled=canSend&&draft.isNotBlank(),onClick={
-                        val sendingThread=thread
-                        model.action(if(sendingThread=="Broadcast")"broadcast" else "session",draft) { ok ->
-                            if(ok) { if(sendingThread=="Broadcast"&&broadcastDraft==draft)broadcastDraft="" else if(sendingThread=="Ragchew"&&sessionDraft==draft)sessionDraft="" }
-                        }
-                    }) { Icon(Icons.Default.Send,"Send message") }
+                    val mic=painterResource(R.drawable.ic_mic)
+                    if(listening)FilledTonalIconButton(onClick={dictation.stop()},modifier=Modifier.testTag("dictate")) { Icon(mic,"Stop dictating") }
+                    else IconButton(onClick={
+                        if(androidx.core.content.ContextCompat.checkSelfPermission(context,Manifest.permission.RECORD_AUDIO)==android.content.pm.PackageManager.PERMISSION_GRANTED)listen()
+                        else microphone.launch(Manifest.permission.RECORD_AUDIO)
+                    },modifier=Modifier.testTag("dictate")) { Icon(mic,"Dictate") }
+                    FilledIconButton(enabled=canSend&&draft.isNotBlank(),onClick={ send(thread) }) { Icon(Icons.Default.Send,"Send message") }
                 }
+                if(listening||dictationNote.isNotEmpty())
+                    Text(if(listening)"Listening… $heardSoFar" else dictationNote,Modifier.fillMaxWidth().padding(start=16.dp,end=16.dp,bottom=8.dp),
+                        style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=2)
             } else {
                 FilesPage(model,onPick={pickFile(it)},onSave={saveFile(it)})
             }
@@ -300,6 +348,7 @@ private fun MessageRow(row: ChatRow, compact: Boolean, model: RadioModel, files:
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HostControls(model: RadioModel, onConnected: () -> Unit, onAbout:()->Unit, onPrivacy:()->Unit, asked:Int, onAskNotifications:()->Unit) {
     val state=model.snapshot
@@ -367,6 +416,34 @@ private fun HostControls(model: RadioModel, onConnected: () -> Unit, onAbout:()-
                 })
             }
         }
+        // The net read aloud, each station in a voice of its own.
+        item {
+            var actors by rememberSaveable { mutableStateOf(false) }
+            Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                Text("Read aloud")
+                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    ReadMode.values().forEach { mode->
+                        FilterChip(selected=model.readMode==mode,onClick={model.chooseReadMode(mode)},label={Text(mode.label)},modifier=Modifier.testTag("read-${mode.name}"))
+                    }
+                }
+                val problem=model.speechProblem
+                Text(when {
+                    problem.isNotEmpty() -> problem
+                    model.readMode==ReadMode.Off -> "Raggety reads nothing aloud."
+                    model.readMode==ReadMode.Mine -> "Ragchews, and Broadcast lines to you, each station in a voice of its own. Hush in the top bar stops it."
+                    else -> "Every line on Broadcast and in ragchews, each station in a voice of its own. Hush in the top bar stops it."
+                },style=MaterialTheme.typography.bodySmall,color=if(problem.isNotEmpty())MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
+                    Column(Modifier.weight(1f).padding(end=12.dp)) {
+                        Text("Spell callsigns phonetically")
+                        Text("Kilo Charlie Two Golf, not K C 2 G.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Switch(checked=model.phonetics,onCheckedChange={model.choosePhonetics(it)})
+                }
+                TextButton(onClick={actors=true},enabled=model.readMode!=ReadMode.Off,contentPadding=PaddingValues(0.dp)) { Text("Voice actors…") }
+            }
+            if(actors)CastDialog(model,state.stations.map { it.call },onDismiss={actors=false})
+        }
         item { Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
             Text("500 Hz modes only");Switch(checked=state.narrow,onCheckedChange={model.action("narrow",it.toString())},enabled=state.ready)
         } }
@@ -397,6 +474,34 @@ private fun HostControls(model: RadioModel, onConnected: () -> Unit, onAbout:()-
         if(demoError.isNotEmpty())item { Text(demoError,color=MaterialTheme.colorScheme.error) }
         item { Text(if(demo)"Demo mode keeps its own history, apart from your station's, and starts fresh each time." else "The modem runs on your separate Data2G host. Raggety keeps running when you switch to other apps. If you have notifications enabled, you can tap the notification to reopen Raggety, or tap Disconnect on the notification to end the connection.",style=MaterialTheme.typography.bodySmall) }
     }
+}
+
+/** Settings > Voice actors: who sounds like whom, heard and changed. */
+@Composable
+private fun CastDialog(model: RadioModel, heard: List<String>, onDismiss: () -> Unit) {
+    // Counted, so the list is read again after each change.
+    var changes by remember { mutableStateOf(0) }
+    val rows=remember(changes,heard) { model.castRows(heard) }
+    AlertDialog(onDismissRequest=onDismiss,title={Text("Voice actors")},
+        text={ Column {
+            Text("Each station is read in a voice of its own, kept from day to day. Next tries another and keeps it for that station.",
+                style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            if(rows.isEmpty())Text("Stations appear here once they are heard.",Modifier.padding(top=12.dp))
+            LazyColumn(Modifier.heightIn(max=420.dp).padding(top=8.dp)) {
+                items(rows,key={ it.call }) { row->
+                    Row(Modifier.fillMaxWidth().padding(vertical=4.dp),verticalAlignment=Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(row.call,fontWeight=FontWeight.Bold)
+                            Text(if(row.pinned)"${row.sound} (your pick)" else row.sound,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        TextButton(onClick={model.hearActor(row.call);changes++}) { Text("Hear") }
+                        TextButton(onClick={model.nextActor(row.call);changes++}) { Text("Next") }
+                        if(row.pinned)TextButton(onClick={model.autoActor(row.call);changes++}) { Text("Auto") }
+                    }
+                }
+            }
+        } },
+        confirmButton={TextButton(onClick=onDismiss){Text("Done")}})
 }
 
 @Composable

@@ -4,6 +4,17 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Dictation only, asked for the first time the microphone button is pressed. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Reading aloud and dictation: the phone's speech engines, which Android 11 hides unless asked for. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
     <application android:label="Raggety" android:theme="@style/Theme.Ragtime"
         android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round"
         android:allowBackup="false" android:supportsRtl="true">
