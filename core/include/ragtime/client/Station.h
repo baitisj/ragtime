@@ -1,5 +1,5 @@
-#ifndef RAGTIME_ANDROID_CLIENT_H
-#define RAGTIME_ANDROID_CLIENT_H
+#ifndef RAGTIME_CLIENT_STATION_H
+#define RAGTIME_CLIENT_STATION_H
 
 #include <string>
 #include <vector>
@@ -14,18 +14,30 @@
 #include "ragtime/session/SessionChat.h"
 #include "ragtime/session/SessionLog.h"
 
-namespace ragtime::android
+namespace ragtime::client
 {
-// Socket-free Android adapter. Its owner serializes all calls on one worker.
-// UTF-8 crosses JNI as bytes, avoiding JNI modified-UTF-8's emoji corruption.
-class AndroidClient
+// One station's engines behind a JSON snapshot and string actions, for a
+// screen that is not the desktop's: Raggety on Android today, and what a
+// desktop Ragtime will serve to a phone on the LAN. Socket-free, as the
+// engines are: its owner moves the modem's bytes in and out (receive,
+// output) and serializes every call on one thread. Text crosses as UTF-8
+// bytes, which also keeps JNI's modified UTF-8 away from emoji.
+class Station
 {
 public:
-    AndroidClient(const std::string& call, const std::string& locator, const std::string& directory, uint64_t now,
-                  const std::string& version = "0.1.0");
-    ~AndroidClient();
-    AndroidClient(const AndroidClient&) = delete;
-    AndroidClient& operator=(const AndroidClient&) = delete;
+    struct Options
+    {
+        // How the station's Hello names its program, "Raggety 0.3.0 (4)".
+        std::string program = "Ragtime";
+        // Pictures up to 64 KB come without asking: only where the screen
+        // can show them (its codecs are outside core).
+        bool pictures = false;
+    };
+    Station(const std::string& call, const std::string& locator, const std::string& directory, uint64_t now,
+            const Options& options);
+    ~Station();
+    Station(const Station&) = delete;
+    Station& operator=(const Station&) = delete;
 
     void connected(uint64_t now);
     void disconnected(uint64_t now);
@@ -35,7 +47,7 @@ public:
     void tick(uint64_t now);
     bool action(const std::string& name, const std::string& value, uint64_t now);
     std::string snapshot(uint64_t now) const;
-    // An inline picture's bytes as they stand, for AndroidPictures to decode
+    // An inline picture's bytes as they stand, for the screen to decode
     // off the worker: "s:ID" one in the ragchew, "b:ID" one on D2G (either
     // still arriving, any first part of it the whole picture), or "p:PATH" a
     // finished one, under this station's own folder. Empty if there are none.
@@ -50,7 +62,7 @@ private:
     void collectFiles(uint64_t now);
     bool fileAction(const std::string& name, const std::string& value, uint64_t now);
     std::string fileSnapshot(uint64_t now) const;
-    // The gearshift (AndroidGear.cpp).
+    // The gearshift (StationGear.cpp).
     void loadGear();
     void saveGear();
     void hostModes();
@@ -82,5 +94,5 @@ private:
     uint32_t savedNumber_ = 0;
     uint64_t now_ = 0;
 };
-} // namespace ragtime::android
+} // namespace ragtime::client
 #endif

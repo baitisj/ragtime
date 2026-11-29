@@ -317,8 +317,8 @@ private fun HostControls(model: RadioModel, onConnected: () -> Unit, onAbout:()-
     LazyColumn(Modifier.fillMaxWidth().imePadding(),contentPadding=PaddingValues(start=24.dp,end=24.dp,bottom=32.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
         item { Text("Settings",style=MaterialTheme.typography.headlineSmall) }
         item {
-            Text("Ragtime Android ${BuildConfig.VERSION_NAME} · build ${BuildConfig.VERSION_CODE}",style=MaterialTheme.typography.bodySmall)
-            TextButton(onClick=onAbout) { Text("About Ragtime & release notes") }
+            Text("Raggety ${BuildConfig.VERSION_NAME} · build ${BuildConfig.VERSION_CODE}",style=MaterialTheme.typography.bodySmall)
+            TextButton(onClick=onAbout) { Text("About Raggety & release notes") }
         }
         item { Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
             OutlinedTextField(call,{call=it},Modifier.weight(1f),label={Text("Callsign")},singleLine=true)
@@ -354,7 +354,7 @@ private fun HostControls(model: RadioModel, onConnected: () -> Unit, onAbout:()-
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
                 Column(Modifier.weight(1f).padding(end=12.dp)) {
                     Text("Notify me of calls and messages")
-                    Text(if(model.alertsOn&&!allowed)"Android is blocking Ragtime's notifications." else "When a station calls you, writes to you or offers a file while Ragtime is in the background.",
+                    Text(if(model.alertsOn&&!allowed)"Android is blocking Raggety's notifications." else "When a station calls you, writes to you or offers a file while Raggety is in the background.",
                         style=MaterialTheme.typography.bodySmall,color=if(model.alertsOn&&!allowed)MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                     if(model.alertsOn&&!allowed)TextButton(contentPadding=PaddingValues(0.dp),onClick={
                         context.startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
@@ -395,7 +395,7 @@ private fun HostControls(model: RadioModel, onConnected: () -> Unit, onAbout:()-
         } }
         // Said beside the switch: the fields it complains of are a screen away.
         if(demoError.isNotEmpty())item { Text(demoError,color=MaterialTheme.colorScheme.error) }
-        item { Text(if(demo)"Demo mode keeps its own history, apart from your station's, and starts fresh each time." else "The modem runs on your separate Data2G host. Ragtime keeps running when you switch to other apps. If you have notifications enabled, you can tap the notification to reopen Ragtime, or tap Disconnect on the notification to end the connection.",style=MaterialTheme.typography.bodySmall) }
+        item { Text(if(demo)"Demo mode keeps its own history, apart from your station's, and starts fresh each time." else "The modem runs on your separate Data2G host. Raggety keeps running when you switch to other apps. If you have notifications enabled, you can tap the notification to reopen Raggety, or tap Disconnect on the notification to end the connection.",style=MaterialTheme.typography.bodySmall) }
     }
 }
 

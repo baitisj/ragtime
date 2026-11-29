@@ -13,13 +13,7 @@ function(ragtime_test name)
 endfunction()
 
 ragtime_test(ragtime_version_test VersionTest.cpp)
-ragtime_test(ragtime_android_client_test android/AndroidClientTest.cpp
-    ${PROJECT_SOURCE_DIR}/platform/android/AndroidClient.cpp
-    ${PROJECT_SOURCE_DIR}/platform/android/AndroidFiles.cpp
-        ${PROJECT_SOURCE_DIR}/platform/android/AndroidGear.cpp)
-target_sources(ragtime_android_client_test PRIVATE ${PROJECT_SOURCE_DIR}/platform/android/AndroidPictures.cpp)
-target_link_libraries(ragtime_android_client_test PRIVATE ragtime_image)
-target_include_directories(ragtime_android_client_test PRIVATE ${PROJECT_SOURCE_DIR}/platform/android)
+ragtime_test(ragtime_client_station_test client/StationTest.cpp)
 ragtime_test(ragtime_sha256_test Sha256Test.cpp)
 ragtime_test(ragtime_parity_test ParityTest.cpp)
 ragtime_test(ragtime_ham_text_test HamTextTest.cpp)
@@ -34,41 +28,22 @@ ragtime_test(ragtime_arrival_player_test ArrivalPlayerTest.cpp)
 if(UNIX)
     ragtime_test(ragtime_fake_host_test FakeHostTest.cpp FakeHost.cpp)
     ragtime_test(ragtime_session_host_test SessionHostTest.cpp FakeHost.cpp)
-    # The Android adapter's file transfers, two of them on fake hosts.
-    ragtime_test(ragtime_android_files_test android/AndroidFilesTest.cpp FakeHost.cpp
-        ${PROJECT_SOURCE_DIR}/platform/android/AndroidClient.cpp
-        ${PROJECT_SOURCE_DIR}/platform/android/AndroidFiles.cpp
-        ${PROJECT_SOURCE_DIR}/platform/android/AndroidGear.cpp)
-    target_sources(ragtime_android_files_test PRIVATE ${PROJECT_SOURCE_DIR}/platform/android/AndroidPictures.cpp)
-    target_link_libraries(ragtime_android_files_test PRIVATE ragtime_image)
-    target_include_directories(ragtime_android_files_test PRIVATE ${PROJECT_SOURCE_DIR}/platform/android)
-    # The gearshift through the adapter, on hosts that give thresholds.
-    ragtime_test(ragtime_android_gear_test android/AndroidGearTest.cpp FakeHost.cpp
-        ${PROJECT_SOURCE_DIR}/platform/android/AndroidClient.cpp
-        ${PROJECT_SOURCE_DIR}/platform/android/AndroidFiles.cpp
-        ${PROJECT_SOURCE_DIR}/platform/android/AndroidGear.cpp
-        ${PROJECT_SOURCE_DIR}/platform/android/AndroidPictures.cpp)
-    target_include_directories(ragtime_android_gear_test PRIVATE ${PROJECT_SOURCE_DIR}/platform/android)
-    target_link_libraries(ragtime_android_gear_test PRIVATE ragtime_image)
-    # Inline pictures through the adapter (skips itself without the codecs).
+    # A Station's file transfers, two of them on fake hosts.
+    ragtime_test(ragtime_client_files_test client/StationFilesTest.cpp FakeHost.cpp)
+    # The gearshift through a Station, on hosts that give thresholds.
+    ragtime_test(ragtime_client_gear_test client/StationGearTest.cpp FakeHost.cpp)
+    # Inline pictures through a Station and Android's codec bridge (skips
+    # itself without the codecs).
     ragtime_test(ragtime_android_pictures_test android/AndroidPicturesTest.cpp FakeHost.cpp
-        ${PROJECT_SOURCE_DIR}/platform/android/AndroidClient.cpp
-        ${PROJECT_SOURCE_DIR}/platform/android/AndroidFiles.cpp
-        ${PROJECT_SOURCE_DIR}/platform/android/AndroidGear.cpp
         ${PROJECT_SOURCE_DIR}/platform/android/AndroidPictures.cpp)
     target_include_directories(ragtime_android_pictures_test PRIVATE ${PROJECT_SOURCE_DIR}/platform/android)
     target_link_libraries(ragtime_android_pictures_test PRIVATE ragtime_image)
-    # Android's demo mode: its made-up stations with an adapter among them.
+    # Android's demo mode: its made-up stations with a Station among them.
     ragtime_test(ragtime_android_demo_test android/AndroidDemoTest.cpp FakeHost.cpp
-        ${PROJECT_SOURCE_DIR}/platform/android/AndroidClient.cpp
-        ${PROJECT_SOURCE_DIR}/platform/android/AndroidFiles.cpp
-        ${PROJECT_SOURCE_DIR}/platform/android/AndroidGear.cpp
-        ${PROJECT_SOURCE_DIR}/platform/android/DemoAir.cpp
-        ${PROJECT_SOURCE_DIR}/platform/android/AndroidPictures.cpp)
-    target_include_directories(ragtime_android_demo_test PRIVATE ${PROJECT_SOURCE_DIR}/platform/android
-        ${CMAKE_CURRENT_SOURCE_DIR})
+        ${PROJECT_SOURCE_DIR}/platform/android/DemoAir.cpp)
+    target_include_directories(ragtime_android_demo_test PRIVATE ${PROJECT_SOURCE_DIR}/platform/android)
     find_package(Threads REQUIRED)
-    target_link_libraries(ragtime_android_demo_test PRIVATE Threads::Threads ragtime_image)
+    target_link_libraries(ragtime_android_demo_test PRIVATE Threads::Threads)
     # A flight recording played back to a HostLink on loopback.
     ragtime_test(ragtime_replay_test ReplayTest.cpp ReplayHost.cpp FakeHost.cpp)
 

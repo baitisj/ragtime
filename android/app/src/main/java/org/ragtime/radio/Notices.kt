@@ -56,7 +56,7 @@ private fun legal(text: String)=text.trim('\n').split(Regex("\n\\s*\n")).map { N
 internal fun licenceParts(ragtime: String, apache: String, openjpeg: String = "", coolchic: String = "", soap: String = ""): List<NoticePart> = buildList {
     add(NoticePart(NoticePart.Kind.Title,"Open source licences"))
     add(NoticePart(NoticePart.Kind.Heading,"Ragtime"))
-    add(NoticePart(NoticePart.Kind.Paragraph,"Ragtime for Android is Ragtime's own code throughout: the engines it shares with the desktop app, and this app around them. It is free software under the MIT License."))
+    add(NoticePart(NoticePart.Kind.Paragraph,"Raggety, Ragtime for Android, is Ragtime's own code throughout: the engines it shares with the desktop app, and this app around them. It is free software under the MIT License."))
     addAll(legal(ragtime))
     // The picture codecs, built into the app's own library.
     if(openjpeg.isNotBlank()) {
@@ -79,7 +79,7 @@ internal fun licenceParts(ragtime: String, apache: String, openjpeg: String = ""
     add(NoticePart(NoticePart.Kind.Heading,"Also inside"))
     add(NoticePart(NoticePart.Kind.Bullet,"The LLVM C++ runtime (libc++, libc++abi, libunwind and compiler-rt), from the Android NDK, under the Apache License 2.0 with LLVM Exceptions."))
     add(NoticePart(NoticePart.Kind.Bullet,"Coastlines, borders and lakes from Natural Earth, which are in the public domain."))
-    add(NoticePart(NoticePart.Kind.Paragraph,"Ragtime does not contain Data2G. The modem is a separate program that you run yourself."))
+    add(NoticePart(NoticePart.Kind.Paragraph,"Raggety does not contain Data2G. The modem is a separate program that you run yourself."))
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

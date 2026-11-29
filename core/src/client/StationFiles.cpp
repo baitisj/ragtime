@@ -1,4 +1,5 @@
-#include "AndroidClient.h"
+#include "ragtime/client/Station.h"
+#include "Json.h"
 
 #include <algorithm>
 #include <filesystem>
@@ -7,19 +8,8 @@
 #include <sstream>
 #include <stdexcept>
 
-namespace ragtime::android {
+namespace ragtime::client {
 namespace {
-std::string quote(const std::string& s) {
-    std::string out = "\"";
-    const char* hex = "0123456789abcdef";
-    for (unsigned char c : s) {
-        if (c == '"' || c == '\\') { out += '\\'; out += (char)c; }
-        else if (c < 32) { out += "\\u00"; out += hex[c >> 4]; out += hex[c & 15]; }
-        else out += (char)c;
-    }
-    return out + '"';
-}
-const char* yes(bool value) { return value ? "true" : "false"; }
 void atomicText(const std::string& path, const std::string& text) {
     std::ofstream out(path + ".tmp", std::ios::binary | std::ios::trunc);
     out.write(text.data(), (std::streamsize)text.size()); out.close();
@@ -28,7 +18,7 @@ void atomicText(const std::string& path, const std::string& text) {
 }
 }
 
-void AndroidClient::loadFileState(uint64_t now) {
+void Station::loadFileState(uint64_t now) {
     std::ifstream in(directory_ + "/files.log", std::ios::binary);
     if (in) {
         std::string text((std::istreambuf_iterator<char>(in)), {});
@@ -48,7 +38,7 @@ void AndroidClient::loadFileState(uint64_t now) {
     }
 }
 
-void AndroidClient::saveFileState() {
+void Station::saveFileState() {
     const auto text = files::saveFilesText(fileHistory_, sessionFiles_.keptParts(), fileLogOther_);
     const auto chain = seals_.chain();
     std::ostringstream seal;
@@ -61,7 +51,7 @@ void AndroidClient::saveFileState() {
     savedFileState_ = signature;
 }
 
-void AndroidClient::collectFiles(uint64_t now) {
+void Station::collectFiles(uint64_t now) {
     for (const auto& e : fileTraffic_.takeEvents()) {
         if (e.type != files::FileTraffic::Event::Type::Finished) continue;
         const auto& f = e.finished;
@@ -91,7 +81,7 @@ void AndroidClient::collectFiles(uint64_t now) {
     for (auto& f : broadcastFiles_.takeFinished()) fileHistory_.add(std::move(f));
 }
 
-bool AndroidClient::fileAction(const std::string& action, const std::string& value, uint64_t now) {
+bool Station::fileAction(const std::string& action, const std::string& value, uint64_t now) {
     std::string error;
     // picture-*: the file is an inline picture's codestream (kind 0x01).
     const bool picture = action == "picture-broadcast" || action == "picture-offer";
@@ -152,7 +142,7 @@ bool AndroidClient::fileAction(const std::string& action, const std::string& val
     return ok;
 }
 
-std::string AndroidClient::fileSnapshot(uint64_t now) const {
+std::string Station::fileSnapshot(uint64_t now) const {
     std::ostringstream out;
     out << '[';
     bool first = true;
@@ -163,13 +153,13 @@ std::string AndroidClient::fileSnapshot(uint64_t now) const {
                    bool picture) {
         if (!first) out << ',';
         first = false;
-        out << "{\"key\":" << quote(key) << ",\"via\":" << quote(via) << ",\"name\":" << quote(name)
-            << ",\"peer\":" << quote(peer) << ",\"state\":" << quote(state) << ",\"path\":" << quote(path)
+        out << "{\"key\":" << json::quoted(key) << ",\"via\":" << json::quoted(via) << ",\"name\":" << json::quoted(name)
+            << ",\"peer\":" << json::quoted(peer) << ",\"state\":" << json::quoted(state) << ",\"path\":" << json::quoted(path)
             << ",\"size\":" << size << ",\"done\":" << done << ",\"time\":" << at
-            << ",\"ours\":" << yes(ours) << ",\"live\":" << yes(live) << ",\"checked\":" << yes(checked)
-            << ",\"receive\":" << yes(receive) << ",\"decline\":" << yes(decline) << ",\"cancel\":" << yes(cancel)
-            << ",\"resume\":" << yes(resume) << ",\"forget\":" << yes(forget) << ",\"error\":" << quote(error)
-            << ",\"picture\":" << yes(picture) << '}';
+            << ",\"ours\":" << json::boolean(ours) << ",\"live\":" << json::boolean(live) << ",\"checked\":" << json::boolean(checked)
+            << ",\"receive\":" << json::boolean(receive) << ",\"decline\":" << json::boolean(decline) << ",\"cancel\":" << json::boolean(cancel)
+            << ",\"resume\":" << json::boolean(resume) << ",\"forget\":" << json::boolean(forget) << ",\"error\":" << json::quoted(error)
+            << ",\"picture\":" << json::boolean(picture) << '}';
     };
     for (const auto& r : fileTraffic_.rows(now)) {
         const auto* t = sessionFiles_.transfer(r.id);
@@ -200,4 +190,4 @@ std::string AndroidClient::fileSnapshot(uint64_t now) const {
     }
     return out.str() + ']';
 }
-} // namespace ragtime::android
+} // namespace ragtime::client

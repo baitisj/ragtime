@@ -1,6 +1,6 @@
-# Android
+# Android: Raggety
 
-Ragtime for Android is a phone app in Kotlin and Compose over the same
+Raggety, Ragtime for Android, is a phone app in Kotlin and Compose over the same
 C++ engines as the desktop: the protocol, the logs, the station list,
 seals and the gearshift are shared, and only the screen is new. It needs
 Android 8 or later and an ARM64 phone.
@@ -79,16 +79,19 @@ itself.
 
 ## How it is built
 
-- **The adapter.** `platform/android/AndroidClient` holds the engines
+- **The station.** Core's `client::Station` (`core/src/client/`) holds the engines
   (`HostLink`, `BroadcastChat`, `SessionChat`, `Seals`, `BroadcastFiles`,
   `FileTraffic`, `Stations` and the gearshift) and is socket-free, as
   they are. It takes the bytes that came from the modem and gives back
   the bytes to send, hands the screen one JSON snapshot of everything it
   shows, and takes what the operator does as short strings.
-- **JNI.** `android/app/src/main/cpp/` builds the core, the picture
-  codecs and the adapter into `libragtime_jni.so`.
-- **The worker.** In Kotlin one thread owns the engine and the three
-  nonblocking TCP streams (`HostTransport`, `RadioModel`). Partial writes
+- **JNI.** `android/app/src/main/cpp/` builds the core (the Station
+  with it), the picture codecs and `platform/android/` into
+  `libragtime_jni.so`.
+- **The worker.** In Kotlin one thread owns the seat (`Seat.kt`):
+  where the engines are, and how the modem is reached. Today that is
+  `LocalSeat`, the engines in the app with the three nonblocking TCP
+  streams (`HostTransport`), stepped by `RadioModel`. Partial writes
   stay queued. A failed KISS or command stream reconnects both, after 2,
   4, 8, 15 and then 30 seconds; the session data stream retries by
   itself every 5 seconds.
@@ -145,7 +148,7 @@ it for a picture not yet arrived.
 The desktop's gearshift (`core/src/gearbox/`) picks the mode the phone's
 broadcasts go in: lines, check-ins, files and pictures on D2G, and the
 gears a seal's repairs may use. It is fed as the desktop feeds it
-(`platform/android/AndroidGear.cpp`): the modem's `MODES` with their
+(`core/src/client/StationGear.cpp`): the modem's `MODES` with their
 thresholds, the weakest station heard in 15 minutes, and the 500 Hz
 switch. A ragchew's speed is the modem's own affair.
 

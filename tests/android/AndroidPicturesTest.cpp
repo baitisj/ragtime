@@ -14,7 +14,7 @@
 #include "AndroidPictures.h"
 #include "Check.h"
 #include "FakeHost.h"
-#include "Phone.h"
+#include "client/Phone.h"
 #include "ragtime/picture/Picture.h"
 
 using namespace ragtime;

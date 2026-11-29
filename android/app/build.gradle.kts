@@ -21,9 +21,9 @@ android {
         externalNativeBuild { cmake { targets += "ragtime_jni" } }
     }
     externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.22.1" } }
-    // Shared builds say what they are: ragtime-android-0.1.0-b2-debug.apk.
+    // Shared builds say what they are: raggety-0.2.0-b3-debug.apk.
     // The archive name must come after defaultConfig's version.
-    base.archivesName.set("ragtime-android-${defaultConfig.versionName}-b${defaultConfig.versionCode}")
+    base.archivesName.set("raggety-${defaultConfig.versionName}-b${defaultConfig.versionCode}")
     buildFeatures { compose = true; buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
