@@ -10,7 +10,7 @@ Native audio device discovery requires macOS 14.2 or newer.
 The package recipe follows the Linux and Windows release naming and uses
 the shared dependency recipes. It builds a self-contained app for the Mac it
 runs on (arm64 on Apple Silicon, x86_64 on Intel) and macOS 14.2 or newer, with static wxWidgets, Hamlib, picture libraries and
-RNNoise, plus the sotto and Codec 2 dylibs and third-party licences.
+RNNoise, plus the sotto dylib and third-party licences.
 
 Install the Xcode command-line tools, CMake, Git, Python 3.9 or newer,
 autoconf, automake and GNU libtool. For example, with Homebrew:
@@ -101,8 +101,8 @@ app built against system libraries.
 
 ## Voice codecs
 
-Ragtime loads sotto at run time. Build the pinned sotto and Codec 2
-libraries explicitly, then include them in the app:
+Ragtime loads sotto at run time. Build the pinned sotto (one dylib,
+needing only the system's libm) explicitly, then include it in the app:
 
 ```sh
 packaging/macos/build-sotto.sh
@@ -114,7 +114,7 @@ cmake --install build-macos --prefix "$PWD/dist/macos"
 ```
 
 The pin is shared with the Linux and Windows packages in
-`packaging/sotto.sh`. The dylibs go in `Contents/Frameworks` and their
+`packaging/sotto.sh`. The dylib goes in `Contents/Frameworks` and its
 licences in `Contents/Resources/licences`. The loader checks
 `RAGTIME_SOTTO`, the bundle, the executable directory, then dyld's search
 path. The codec architecture must match the application.

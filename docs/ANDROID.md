@@ -91,8 +91,8 @@ itself.
   shows, and takes what the operator does as short strings.
 - **JNI.** `android/app/src/main/cpp/` builds the core (the Station
   with it), the picture codecs and `platform/android/` into
-  `libragtime_jni.so`, and, beside it, `libsotto.so` and the Codec 2
-  it links, `libcodec2.so` (`cmake/FetchSotto.cmake`, below).
+  `libragtime_jni.so`, and, beside it, `libsotto.so`
+  (`cmake/FetchSotto.cmake`, below).
 - **The worker.** In Kotlin one thread owns the seat (`Seat.kt`):
   where the engines are, and how the modem is reached. Today that is
   `LocalSeat`, the engines in the app with the three nonblocking TCP
@@ -271,15 +271,12 @@ whole; it plays at 16 kHz through the speaker, and reading aloud stops
 while it does. Clips playing as they arrive, the desktop's
 `voice::ArrivalPlayer`, are still to come.
 
-**sotto in the APK.** sotto is MIT, but it links Codec 2's analysis and
-synthesis, which are LGPL-2.1, so it is never linked into Raggety:
-`cmake/FetchSotto.cmake` fetches sotto with git at the commit
-`packaging/sotto.sh` pins and builds `libsotto.so` as sotto's own
-Makefile does for `VARIANT=v3.8` (the same sources, defines and
-`-ffp-contract=off`, so its frames match every other Ragtime's), and
-Codec 2 as its own CMake project, `libcodec2.so`. Cross-compiling,
-Codec 2 first builds its code generator for the build machine, so the
-machine building the APK needs a C compiler and make. `voice::Sotto`
+**sotto in the APK.** sotto is MIT, with KISS FFT (BSD-3) built in, and
+needs only libm. As on the desktop it is a library of its own, never
+linked into Raggety: `cmake/FetchSotto.cmake` fetches sotto with git at
+the commit `packaging/sotto.sh` pins and builds `libsotto.so` as sotto's
+own Makefile does for `VARIANT=v3.8` (the same sources, defines and
+`-ffp-contract=off`, so its frames match every other Ragtime's). `voice::Sotto`
 opens `libsotto.so` at run time from the app's own library folder, and
 takes it only if it says "sotto v3.8, shape 9-9-8-8". A build without it
 says so in the voice sheet.

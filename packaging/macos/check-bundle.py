@@ -32,11 +32,11 @@ def check(app):
         raise ValueError('Missing microphone usage description')
     executable = contents / 'MacOS' / info['CFBundleExecutable']
     frameworks = contents / 'Frameworks'
-    for name in ('libsotto.0.dylib', 'libcodec2.1.2.dylib'):
+    for name in ('libsotto.0.dylib',):
         if not (frameworks / name).is_file():
             raise ValueError(f'Missing voice codec: {name}')
     for name in ('wxWidgets', 'Hamlib', 'OpenJPEG', 'libwebp', 'libde265',
-                 'libheif', 'RNNoise', 'Cool-chic', 'sotto', 'codec2'):
+                 'libheif', 'RNNoise', 'Cool-chic', 'sotto', 'kissfft'):
         if not (contents / 'Resources' / 'licences' / f'{name}.txt').is_file():
             raise ValueError(f'Missing licence: {name}')
     if not executable.is_file():

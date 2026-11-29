@@ -108,7 +108,7 @@ jobs:
   macos:
     # The macOS app (Tim Vetter's port), zipped, for Apple Silicon and
     # Intel: wxWidgets (Cocoa), Hamlib and the picture codecs built
-    # statically, sotto and Codec 2 as dylibs in the bundle, signed ad hoc
+    # statically, sotto as a dylib in the bundle, signed ad hoc
     # (docs/MACOS.md).
     name: macOS (${{ matrix.arch }})
     if: github.event_name == 'workflow_dispatch'

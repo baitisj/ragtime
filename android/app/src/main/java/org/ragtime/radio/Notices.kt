@@ -54,7 +54,7 @@ private fun legal(text: String)=text.trim('\n').split(Regex("\n\\s*\n")).map { N
  * libraries under it. Redo the audit when a dependency changes.
  */
 internal fun licenceParts(ragtime: String, apache: String, openjpeg: String = "", coolchic: String = "", soap: String = "",
-    sotto: String = "", codec2: String = ""): List<NoticePart> = buildList {
+    sotto: String = "", kissfft: String = ""): List<NoticePart> = buildList {
     add(NoticePart(NoticePart.Kind.Title,"Open source licences"))
     add(NoticePart(NoticePart.Kind.Heading,"Ragtime"))
     add(NoticePart(NoticePart.Kind.Paragraph,"Raggety, Ragtime for Android, is Ragtime's own code throughout: the engines it shares with the desktop app, and this app around them. It is free software under the MIT License."))
@@ -71,16 +71,16 @@ internal fun licenceParts(ragtime: String, apache: String, openjpeg: String = ""
         addAll(legal(coolchic))
         if(soap.isNotBlank()) addAll(legal(soap))
     }
-    // Voice messages: two libraries of their own in the APK, opened at run time.
+    // Voice messages: sotto, a library of its own in the APK, opened at run time.
     if(sotto.isNotBlank()) {
         add(NoticePart(NoticePart.Kind.Heading,"sotto"))
         add(NoticePart(NoticePart.Kind.Paragraph,"Voice clips are coded by sotto, a 2,400 bit/s vocoder, under the MIT License. It is its own library in the app, libsotto.so."))
         addAll(legal(sotto))
     }
-    if(codec2.isNotBlank()) {
-        add(NoticePart(NoticePart.Kind.Heading,"Codec 2"))
-        add(NoticePart(NoticePart.Kind.Paragraph,"sotto keeps Codec 2's analysis and synthesis: a fork of Codec 2, copyright David Rowe and the Codec 2 contributors, under the GNU Lesser General Public License 2.1. It is its own library in the app, libcodec2.so, which Raggety opens at run time and never links, so you may replace it with a build of your own. Its source is the codec/codec2 folder of sotto's repository (github.com/baitisj/sotto) at the commit Raggety's packaging/sotto.sh names, and Raggety's own source, which builds both libraries, is github.com/baitisj/ragtime."))
-        addAll(legal(codec2))
+    if(kissfft.isNotBlank()) {
+        add(NoticePart(NoticePart.Kind.Heading,"KISS FFT"))
+        add(NoticePart(NoticePart.Kind.Paragraph,"sotto's Fourier transforms are Mark Borgerding's KISS FFT, built into libsotto.so, under the 3-clause BSD License."))
+        addAll(legal(kissfft))
     }
     add(NoticePart(NoticePart.Kind.Heading,"Libraries under the Apache License 2.0"))
     add(NoticePart(NoticePart.Kind.Bullet,"AndroidX and Jetpack Compose, with Material 3 and the Material icons. The Android Open Source Project."))
@@ -104,7 +104,7 @@ internal fun NoticeSheet(notice: Notice, onDismiss: () -> Unit) {
             Notice.Privacy -> noticeParts(asset("privacy.md"))
             Notice.Licences -> licenceParts(asset("licenses/ragtime-mit.txt"),asset("licenses/apache-2.0.txt"),
                 asset("licenses/openjpeg.txt"),asset("licenses/coolchic-bsd-3.txt"),asset("licenses/soap-mit.txt"),
-                asset("licenses/sotto-mit.txt"),asset("licenses/codec2-lgpl-2.1.txt"))
+                asset("licenses/sotto-mit.txt"),asset("licenses/kissfft-bsd-3.txt"))
         }
     }
     ModalBottomSheet(onDismissRequest=onDismiss,sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true)) {

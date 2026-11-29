@@ -244,18 +244,17 @@ hiss band (codecs 3, 4 and 5), from and to 16 kHz.
 **The build makes it for you.** On Linux, configuring Ragtime (`cmake -S
 . -B build`) builds libsotto when none is found, in about ten seconds,
 into `build/build-sotto/out/`, where the program finds it. It runs once,
-and again only when the pinned commit changes. It needs `git`, `cmake`,
-`make` and a C compiler. If it can't build libsotto
+and again only when the pinned commit changes. It needs `git`, `make`
+and a C compiler. If it can't build libsotto
 (offline, say), configuring goes on with a warning, and the next
 configure tries again. `-DRAGTIME_BUILD_SOTTO=OFF` turns it off.
 
 To build it by hand instead:
 
-    packaging/build-sotto.sh      # build-sotto/out/libsotto.so.0 and libcodec2.so.1.2
+    packaging/build-sotto.sh      # build-sotto/out/libsotto.so.0
 
-Either way, it clones sotto, builds the Codec 2 fork that sotto carries
-(Ubuntu's own `libcodec2` won't do), and leaves `libsotto.so.0` in a
-`build-sotto/out/` folder. Ragtime looks for libsotto in these places,
+Either way, it clones sotto, builds libsotto (which needs only `libm`),
+and leaves `libsotto.so.0` in a `build-sotto/out/` folder. Ragtime looks for libsotto in these places,
 in order:
 
 1. `$RAGTIME_SOTTO`, the full path to the file, for a libsotto kept
@@ -270,20 +269,19 @@ in order:
 It takes the first that loads and says `sotto v3.8`; one from an older
 pin is passed over.
 
-libsotto finds its `libcodec2` in its `build-sotto` folder, so leave
-that folder where it is. The microphone deck shows which sotto loaded (hover
-over its codec line to see the path), or why none did.
+The microphone deck shows which sotto loaded (hover over its codec line
+to see the path), or why none did.
 
-The macOS ZIP carries both dylibs in `Ragtime.app/Contents/Frameworks`;
+The macOS ZIP carries the dylib in `Ragtime.app/Contents/Frameworks`;
 see [macOS voice codecs](docs/MACOS.md#voice-codecs) for building them.
 
-The AppImage carries libsotto and its Codec 2 (`make-appimage.sh` runs
-`build-sotto.sh`). The Windows zip carries `sotto.dll` and
-`libcodec2.dll` beside `ragtime.exe`: `make-zip.sh` cross-builds them
+The AppImage carries libsotto (`make-appimage.sh` runs
+`build-sotto.sh`). The Windows zip carries `sotto.dll` beside
+`ragtime.exe`: `make-zip.sh` cross-builds it
 with `packaging/windows/build-sotto.sh` at the same pinned commit, or
-takes them from `RAGTIME_SOTTO_DLL_DIR`. (Zips up to 0.3.1-beta had none, so
-they couldn't record or play voice: issue #166.) The macOS zip carries `libsotto.0.dylib` and
-its Codec 2 in `Ragtime.app/Contents/Frameworks`, built by
+takes it from `RAGTIME_SOTTO_DLL_DIR`. (Zips up to 0.3.1-beta had none, so
+they couldn't record or play voice: issue #166.) The macOS zip carries `libsotto.0.dylib`
+in `Ragtime.app/Contents/Frameworks`, built by
 `packaging/macos/build-sotto.sh`; the app looks there after
 `$RAGTIME_SOTTO` ([docs/MACOS.md](docs/MACOS.md)).
 
@@ -450,11 +448,14 @@ MIT. See [LICENSE](LICENSE).
 ### Voice
 
 Voice messages are coded with [sotto](https://github.com/baitisj/sotto),
-by Jeff Baitis (AG7EW). Ragtime loads it at run time as a shared library
-(`libsotto.so`, `sotto.dll`, `libsotto.0.dylib`), because sotto's analysis and synthesis come
-from David Rowe's [Codec 2](https://github.com/drowe67/codec2), which is
-LGPL-2.1; the rest of sotto is MIT. sotto's codebook was trained on
-Codec 2's own test recordings and on these datasets, both under
+by Jeff Baitis (AG7EW), MIT. Ragtime loads it at run time as a shared
+library (`libsotto.so`, `sotto.dll`, `libsotto.0.dylib`), so it runs
+without it and an operator can swap in another build. sotto's sinusoidal
+model follows David Rowe's [Codec 2](https://github.com/drowe67/codec2),
+in new code of sotto's own; its FFT is Mark Borgerding's
+[KISS FFT](https://github.com/mborgerding/kissfft) (BSD-3), whose notice
+ships with each package. sotto's codebook was trained on Codec 2's own
+test recordings and on these datasets, both under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/):
 
 - [Speech Commands](https://arxiv.org/abs/1804.03209), Pete Warden,

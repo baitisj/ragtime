@@ -3,7 +3,7 @@
 # Cross-compiles Ragtime for 64-bit Windows and zips it as
 # dist/Ragtime-<version>-beta-<hash>-windows-x86_64.zip: ragtime.exe (one
 # file, with wxWidgets, Hamlib, the picture codecs and the C++ runtime
-# linked in), sotto.dll and libcodec2.dll for voice, README.txt,
+# linked in), sotto.dll for voice, README.txt,
 # LICENSE.txt and the libraries' licences in licences/. There is no
 # installer.
 #
@@ -13,12 +13,11 @@
 # RAGTIME_WX_SOURCE or RAGTIME_HAMLIB_SOURCE to a checkout to use that
 # instead) and takes a while the first time. Set
 # BUILD_DIR to use another build tree. For voice messages it builds
-# sotto.dll and libcodec2.dll at the commit in packaging/sotto.sh
+# sotto.dll at the commit in packaging/sotto.sh
 # (packaging/windows/build-sotto.sh, into $BUILD_DIR/build-sotto/out) and
-# puts them beside ragtime.exe with their licences. Set
-# RAGTIME_SOTTO_DLL_DIR to a folder holding a sotto.dll, its libcodec2 DLL
-# and, if it has them, licences/sotto.txt and licences/codec2.txt to use
-# those instead. With Wine installed, `ctest --test-dir build-win` runs the
+# puts it beside ragtime.exe with its licences. Set RAGTIME_SOTTO_DLL_DIR
+# to a folder holding a sotto.dll and, if it has them, licences/sotto.txt
+# and licences/kissfft.txt to use those instead. With Wine installed, `ctest --test-dir build-win` runs the
 # unit tests as Windows programs, sotto's round trip through that
 # sotto.dll included.
 
@@ -74,8 +73,7 @@ for pair in \
 done
 
 cp "$RAGTIME_SOTTO_DLL_DIR"/sotto.dll "$WORK/$NAME/"
-cp "$RAGTIME_SOTTO_DLL_DIR"/libcodec2*.dll "$WORK/$NAME/"
-for l in sotto codec2; do
+for l in sotto kissfft; do
     if [ -f "$RAGTIME_SOTTO_DLL_DIR/licences/$l.txt" ]; then
         sed 's/$/\r/' "$RAGTIME_SOTTO_DLL_DIR/licences/$l.txt" > "$WORK/$NAME/licences/$l.txt"
     fi

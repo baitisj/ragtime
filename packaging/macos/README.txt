@@ -40,8 +40,8 @@ Libraries and source
 Ragtime is MIT licensed (LICENSE.txt). Third-party licence notices are
 inside Ragtime.app, under Contents/Resources/licences. This package
 includes wxWidgets, Hamlib, OpenJPEG, libwebp, libde265, libheif, RNNoise,
-Cool-chic, sotto and Codec 2. The sotto and Codec 2 dylibs are in
-Contents/Frameworks and can be replaced with compatible builds.
+Cool-chic, sotto and KISS FFT (built into sotto). The sotto dylib is in
+Contents/Frameworks and can be replaced with a compatible build.
 
 Ragtime's source, dependency pins and the recipe for rebuilding this
 package with modified libraries are at https://github.com/baitisj/ragtime,

@@ -44,12 +44,10 @@ Hamlib and the other optional libraries off. For pictures the first
 configure clones OpenJPEG 2.5.3 from GitHub
 (`cmake/FetchOpenJpeg.cmake`), so that build needs the network once.
 For voice it also clones sotto at the commit `packaging/sotto.sh` pins
-and builds `libsotto.so` and its Codec 2, `libcodec2.so`, as libraries
-of their own (`cmake/FetchSotto.cmake`); Codec 2 first builds its code
-generator for the build machine, so that machine needs a C compiler and
-`make` too. sotto's and Codec 2's licences are the assets
-`sotto-mit.txt` and `codec2-lgpl-2.1.txt`, which the build checks
-against the fetched files.
+and builds `libsotto.so`, a library of its own that needs only libm
+(`cmake/FetchSotto.cmake`). sotto's licence and that of KISS FFT, built
+into it, are the assets `sotto-mit.txt` and `kissfft-bsd-3.txt`, which
+the build checks against the fetched files.
 
 The build copies the repository's `LICENSE`, the Cool-chic notices,
 `docs/ANDROID_PRIVACY.md` and `docs/ANDROID_RELEASE_NOTES.md` into the

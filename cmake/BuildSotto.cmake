@@ -1,8 +1,8 @@
 # libsotto for voice messages, built when configuring if no libsotto is
 # found (RAGTIME_BUILD_SOTTO, Linux only).
 #
-# Ragtime loads libsotto at run time and never links it (LGPL through
-# Codec 2), so nothing here is linked: this only puts a libsotto where the
+# Ragtime loads libsotto at run time and never links it, so nothing here
+# is linked: this only puts a libsotto where the
 # program looks for one. packaging/build-sotto.sh builds it at the commit
 # pinned in packaging/sotto.sh into <build>/build-sotto/out, one folder
 # above build/app/ragtime and build/tests/..., where voice::Sotto looks

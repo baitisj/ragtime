@@ -64,8 +64,8 @@ Voice
 The microphone button beside the picture button opens the microphone
 deck: hold Push to talk (or the space bar) to record a voice message for
 the net or the station you're in a session with, and let go to send it.
-It needs sotto.dll and libcodec2.dll, which come in this folder: keep
-them beside ragtime.exe. The radio's sound card is never
+It needs sotto.dll, which comes in this folder: keep it beside
+ragtime.exe. The radio's sound card is never
 offered as a microphone or speaker. The clips you send are kept in
 %APPDATA%\Ragtime\sent-voice.
 
@@ -76,10 +76,9 @@ BSD), libwebp (https://chromium.googlesource.com/webm/libwebp, BSD),
 libde265 and libheif (https://github.com/strukturag, LGPL 3) and RNNoise
 (https://github.com/xiph/rnnoise, BSD), each under its licence in the
 licences folder. Voice messages are coded with sotto
-(https://github.com/baitisj/sotto, MIT), in sotto.dll beside ragtime.exe,
-which links Codec 2 (https://github.com/drowe67/codec2, LGPL 2.1) in its
-own DLL: Ragtime loads them when it starts and works without them, with no
-voice coding, so you can swap in your own build. Ragtime's source and the recipe that
+(https://github.com/baitisj/sotto, MIT, with KISS FFT by Mark Borgerding,
+BSD), in sotto.dll beside ragtime.exe: Ragtime loads it when it starts and
+works without it, with no voice coding, so you can swap in your own build. Ragtime's source and the recipe that
 builds this zip (packaging/windows/make-zip.sh) are at
 https://github.com/baitisj/ragtime, to build it with your own copies of
 these libraries.

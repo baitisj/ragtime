@@ -110,7 +110,7 @@ void* openLibrary(const std::string& file, std::string& error)
     int n = MultiByteToWideChar(CP_UTF8, 0, file.c_str(), -1, nullptr, 0);
     std::wstring wide((size_t)std::max(0, n - 1), L'\0');
     if (n > 1) MultiByteToWideChar(CP_UTF8, 0, file.c_str(), -1, &wide[0], n);
-    // The folder the DLL is in is searched for its own DLLs (libcodec2).
+    // The folder the DLL is in is searched for any DLLs it needs.
     HMODULE lib = LoadLibraryExW(wide.c_str(), nullptr,
                                  file.find_first_of("\\/") != std::string::npos
                                      ? LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS
@@ -262,8 +262,8 @@ Sotto::Sotto(const std::string& path)
     {
         std::string why;
         if (open(file, why)) return;
-        // A library there but refused (a missing libcodec2, the wrong
-        // architecture, an older sotto) says more than "not found" on
+        // A library there but refused (a library it needs missing, the
+        // wrong architecture, an older sotto) says more than "not found" on
         // every other path; the next place may still have a good one.
         bool there = file.find_first_of("\\/") != std::string::npos ? fileExists(file)
                      : why.find("No such file") == std::string::npos

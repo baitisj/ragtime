@@ -172,8 +172,8 @@ into the APK, so rebuild it after changing them.
   (docs/ANDROID.md, "Speech"), and takes dictation (`Dictation.kt`).
   It records, sends and plays voice clips (`Voice.kt`, `VoiceSheet.kt`;
   docs/ANDROID.md, "Voice"): `cmake/FetchSotto.cmake` builds libsotto
-  and its Codec 2 from the pin as libraries of their own in the APK,
-  opened at run time, and core's `client::Station` takes `voice-broadcast`
+  from the pin as a library of its own in the APK (MIT with KISS FFT,
+  since sotto da438c7 no Codec 2), opened at run time, and core's `client::Station` takes `voice-broadcast`
   and `voice-offer` and marks voice rows.
 - Data2G PR #118 (CLEANTXBUFFER, DATA2G ON) gives cuts, for 0.2.0:
   `HostLink` asks for DATA2G ON (WRONG from an older host is fine),
@@ -416,14 +416,16 @@ into the APK, so rebuild it after changing them.
   `packaging/sotto.sh` pins sotto main with `SOTTO_VARIANT=v3.8`;
   Ragtime needs a library saying "sotto v3.8, shape 9-9-8-8" and plays
   codec 1 through its 8 kHz decoder, doubled (the 16 kHz one would read
-  codec 1's pitch as loud hiss). libsotto (LGPL) is loaded at run time,
-  never linked. Its test clip `tests/data/voice/` is LibriSpeech, CC BY
-  4.0.
+  codec 1's pitch as loud hiss). libsotto is loaded at run time, never
+  linked; since sotto da438c7 (2026-11-29, Jeff) it is MIT with KISS FFT
+  (BSD-3) built in and no Codec 2, needs only libm, and gives the same
+  bits as before, so no libcodec2 ships anywhere. Its test clip
+  `tests/data/voice/` is LibriSpeech, CC BY 4.0.
 - Voice rates (2026-11-07, Jeff): the
   deck's Rate picks 2400, 1200, 600 or 400 bit/s, codecs 2 to 5
   (`voice::Codec`, `voice::codecOf`; 40, 80 and 120 ms superframes).
   Since 2026-11-07 (Jeff) codecs 3 to 5 carry v3.8's 4-8 kHz hiss band,
-  16 kHz both ways: the pin (sotto e707134: the low rates pitch fixes, the 600/400 hiss cap, and since 2026-11-24 the better 2400 and 600/400 encoders, same frames) has `sotto_lr_enc16` /
+  16 kHz both ways: the pin (sotto da438c7: the low rates pitch fixes, the 600/400 hiss cap, since 2026-11-24 the better 2400 and 600/400 encoders, same frames, and since 2026-11-29 sotto's own sinusoidal core in place of Codec 2's, same bits) has `sotto_lr_enc16` /
   `_dec16` and `sotto_vlr_enc16` / `_dec16`, which `voice::Sotto` binds
   (a fixed-point build's NULL stubs leave them off).
 - The voice chain (2026-10-31, voice PR 3): `voice::Chain` in `core/src/voice/` takes the
@@ -452,9 +454,9 @@ into the APK, so rebuild it after changing them.
   linked (`voice::Sotto` in `audio/`, `$RAGTIME_SOTTO` to point at
   one); its commit is pinned in `packaging/sotto.sh` and
   `packaging/build-sotto.sh` builds it for the AppImage;
-  `packaging/windows/build-sotto.sh` cross-builds `sotto.dll` and
-  `libcodec2.dll` for the Windows zip (make-zip.sh runs it, or takes
-  them from `RAGTIME_SOTTO_DLL_DIR`; before issue #166's fix the zip had
+  `packaging/windows/build-sotto.sh` cross-builds `sotto.dll` for the
+  Windows zip (make-zip.sh runs it, or takes it from
+  `RAGTIME_SOTTO_DLL_DIR`; before issue #166's fix the zip had
   none). Play and Save as WAV say in a box when sotto won't load.
 - Voice cards (2026-10-31, voice PR 5 of the sotto plan,
   `app/src/VoiceCards`): a
@@ -601,8 +603,8 @@ into the APK, so rebuild it after changing them.
 | `android/` | The Android app, a Gradle project of its own (`android/README.md`): Kotlin and Compose in `app/src/main/java/org/ragtime/radio/` (`MainActivity` draws the four views, `RadioModel` owns the worker and the state, `Seat` is where the engines are (`LocalSeat`: in the app, over `HostTransport`'s sockets), `RadioService` the foreground service, `NativeCore` the JNI calls), the JNI library in `app/src/main/cpp/` (`Jni.cpp`, with a CMake of its own over core, `ragtime_image` and `platform/android/`), device tests in `app/src/androidTest/` and JVM tests in `app/src/test/`. The top-level CMake build never enters it |
 | `tests/` | ctest unit tests for core, plain executables on `tests/Check.h` (`CHECK`, `CHECK_EQ`). Add one with `ragtime_test(<name> <source>)` in `tests/CMakeLists.txt`. `FakeHost.*` is a fake data2g-host on loopback sockets (POSIX, so its test and the bench build only `if(UNIX)`); `FakeAirMain.cpp` is the bench `ragtime_fake_air`, and `ReplayHost.*` its `--replay`; `VoiceSynth.h` makes synthetic voices for the voice tests, and `VoiceChainMain.cpp` is `ragtime_voice_chain` (a WAV through the voice chain); `ChatListTest.cpp` and `RecentWorkPaneTest.cpp` are the wx tests, on real windows (`ragtime_widget_test` in `app/CMakeLists.txt`); `macos/` has the Mac's own tests (Core Audio, sotto in a bundle, the app quitting cleanly); `android/` has the Android adapter's tests (`ragtime_android_*_test`: the client, files, the gearshift, pictures and demo mode on fake hosts, with no phone; `Phone.h` is their pretend phone), built `if(UNIX)` |
 | `tools/` | Reference scripts: `icon/` (`make_leaf_svg.py` draws the icon, the Maple Leaf Rag's leaf going digital, as `app/res/ragtime.svg`; `make_icons.sh` renders its PNG and ICO; `make_android_icon.py` makes the Android app's vector icons from the same SVG), `globe/` (sunlit globe renderer, and the generators of the map tables in `core/src/globus/`: coasts and borders from Natural Earth, the big lakes from `ne_110m_lakes.geojson`, state and province lines from Natural Earth's 1:10m admin-1 lines, fetched for the run, for the countries in `gen_admin1_lines.py`), `gearbox/` (ladders), `ear/` (`pretend_radio.sh`, a pretend radio and data2g-host recorder in PipeWire for the Ear, and `make_radio_noise.py`, its audio), `ham_table/` (text table 0 generator and corpus: `gen_table.py --check`), `gcc16/check.py` (GCC 16 check), `android-smoke.sh` (builds the Android app and runs its device tests against a `ragtime_fake_air` you started), `codecs/` (the 2026-10-29 test of Ragtime's JPEG 2000 against JPEG XL, CompressAI and Cool-chic at 1.6 and 4 kB: scripts, bitstreams and results, its README says how to run them; not built) |
-| `cmake/` | CMake helpers. `ragtime_warnings(<target>)` gives every target `-Wall -Wextra` and, with `RAGTIME_WERROR` (on by default), `-Werror`; `Toolchain-mingw64.cmake` (the Windows cross build), `BuildWxWidgets.cmake` (wxWidgets 3.2.9, 3.2.11 on the Mac, cloned and built statically with `-DRAGTIME_BUILD_WX=ON`), `BuildHamlib.cmake` (Hamlib 4.7.2, as Data2G's packages carry, cloned and built statically with autotools, `-DRAGTIME_BUILD_HAMLIB=ON`, for the AppImage, Windows and the Mac; its poll thread, on by default since 4.6, is turned off when the rig opens), `BuildImageLibs.cmake` (OpenJPEG 2.5.3, libwebp 1.4.0, libde265 1.0.15 and libheif 1.18.2 cloned and built statically, `-DRAGTIME_BUILD_IMAGE_LIBS=ON`), `EmbedFile.cmake` (the window icon built in), `BuildSotto.cmake` (libsotto built when configuring, if missing), `FetchOpenJpeg.cmake` (OpenJPEG 2.5.3 alone, cloned and built in, `-DRAGTIME_FETCH_OPENJPEG=ON`: JPEG 2000 with no WebP or HEIF, as the Android app builds its pictures), `FetchSotto.cmake` (libsotto and its Codec 2 fetched at the pin and built as libraries of their own, for the Android app) |
-| `packaging/` | Release recipes: `linux/make-appimage.sh` (with `ragtime.desktop`), `windows/make-zip.sh` (with the zip's `README.txt`), `macos/make-zip.sh` (on a Mac; the bundle's CMake, `Info.plist.in`, the icon, `check-bundle.py`, `entitlements.plist` and `build-sotto.sh` for the dylibs are beside it; Developer ID signing and notarization with `MACOS_SIGN_IDENTITY` and `MACOS_NOTARY_PROFILE`). All write to `dist/`, named by `release-name.sh`. `sotto.sh` pins sotto's commit and `build-sotto.sh` builds libsotto with its Codec 2 |
+| `cmake/` | CMake helpers. `ragtime_warnings(<target>)` gives every target `-Wall -Wextra` and, with `RAGTIME_WERROR` (on by default), `-Werror`; `Toolchain-mingw64.cmake` (the Windows cross build), `BuildWxWidgets.cmake` (wxWidgets 3.2.9, 3.2.11 on the Mac, cloned and built statically with `-DRAGTIME_BUILD_WX=ON`), `BuildHamlib.cmake` (Hamlib 4.7.2, as Data2G's packages carry, cloned and built statically with autotools, `-DRAGTIME_BUILD_HAMLIB=ON`, for the AppImage, Windows and the Mac; its poll thread, on by default since 4.6, is turned off when the rig opens), `BuildImageLibs.cmake` (OpenJPEG 2.5.3, libwebp 1.4.0, libde265 1.0.15 and libheif 1.18.2 cloned and built statically, `-DRAGTIME_BUILD_IMAGE_LIBS=ON`), `EmbedFile.cmake` (the window icon built in), `BuildSotto.cmake` (libsotto built when configuring, if missing), `FetchOpenJpeg.cmake` (OpenJPEG 2.5.3 alone, cloned and built in, `-DRAGTIME_FETCH_OPENJPEG=ON`: JPEG 2000 with no WebP or HEIF, as the Android app builds its pictures), `FetchSotto.cmake` (libsotto fetched at the pin and built as a library of its own, for the Android app) |
+| `packaging/` | Release recipes: `linux/make-appimage.sh` (with `ragtime.desktop`), `windows/make-zip.sh` (with the zip's `README.txt`), `macos/make-zip.sh` (on a Mac; the bundle's CMake, `Info.plist.in`, the icon, `check-bundle.py`, `entitlements.plist` and `build-sotto.sh` for the dylibs are beside it; Developer ID signing and notarization with `MACOS_SIGN_IDENTITY` and `MACOS_NOTARY_PROFILE`). All write to `dist/`, named by `release-name.sh`. `sotto.sh` pins sotto's commit and `build-sotto.sh` builds libsotto (needing only libm; its licences, sotto's and KISS FFT's, go beside it) |
 | `docs/` | The specs and how-tos: the protocol, Data2G, the gearshift, seals, Cool-chic, the flight recorder, the Mac and Android. Change them in the same PR as the code they describe. `docs/images/readme/` holds the README's screenshots, taken on the bench (`ragtime_fake_air`) at 1366×768 and squeezed with `pngquant`; retake one when its screen changes much |
 
 The version is `project(ragtime VERSION ...)` in the top-level
@@ -760,8 +762,8 @@ back. Never point them at a modem that is on a radio.
 4. Draft release notes: say whether it talks to the last release (a
    protocol change breaks that), that data2g-host is the operator's to run
    (never bundled or started), and how the gearshift finds Data2G's
-   `mode_thresholds.json`. From the release with voice on: credit sotto,
-   Codec 2 (LGPL-2.1, why libsotto is a shared library) and the CC BY 4.0
+   `mode_thresholds.json`. From the release with voice on: credit sotto
+   (MIT, with KISS FFT, BSD-3; from da438c7 no Codec 2) and the CC BY 4.0
    datasets its codebook was trained on, as the README's "Credits" does.
 5. Jeff tags `v<version>-beta` on the merge commit and publishes.
 
