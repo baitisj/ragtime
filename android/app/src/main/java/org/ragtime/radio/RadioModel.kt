@@ -117,12 +117,12 @@ internal class RadioModel(application: Application) : AndroidViewModel(applicati
         speakerMade=true
         Speaker(application,File(application.filesDir,"cast.json")).also { it.onSpeaking={ on->main.post { speaking=on } } }
     }
-    fun setReadMode(mode:ReadMode) {
+    fun chooseReadMode(mode:ReadMode) {
         readMode=mode;reading=mode
         preferences.edit().putString("read",mode.name).apply()
         if(mode==ReadMode.Off)hush() else speaker.start()
     }
-    fun setPhonetics(on:Boolean) { phonetics=on;spelling=on;preferences.edit().putBoolean("phonetics",on).apply() }
+    fun choosePhonetics(on:Boolean) { phonetics=on;spelling=on;preferences.edit().putBoolean("phonetics",on).apply() }
     fun hush() { if(speakerMade)speaker.hush() }
     /** Why nothing can be read aloud, or empty. */
     val speechProblem: String get() = if(speakerMade)speaker.problem else ""

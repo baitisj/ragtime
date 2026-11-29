@@ -423,7 +423,7 @@ private fun HostControls(model: RadioModel, onConnected: () -> Unit, onAbout:()-
                 Text("Read aloud")
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                     ReadMode.values().forEach { mode->
-                        FilterChip(selected=model.readMode==mode,onClick={model.setReadMode(mode)},label={Text(mode.label)},modifier=Modifier.testTag("read-${mode.name}"))
+                        FilterChip(selected=model.readMode==mode,onClick={model.chooseReadMode(mode)},label={Text(mode.label)},modifier=Modifier.testTag("read-${mode.name}"))
                     }
                 }
                 val problem=model.speechProblem
@@ -438,7 +438,7 @@ private fun HostControls(model: RadioModel, onConnected: () -> Unit, onAbout:()-
                         Text("Spell callsigns phonetically")
                         Text("Kilo Charlie Two Golf, not K C 2 G.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Switch(checked=model.phonetics,onCheckedChange={model.setPhonetics(it)})
+                    Switch(checked=model.phonetics,onCheckedChange={model.choosePhonetics(it)})
                 }
                 TextButton(onClick={actors=true},enabled=model.readMode!=ReadMode.Off,contentPadding=PaddingValues(0.dp)) { Text("Voice actors…") }
             }
