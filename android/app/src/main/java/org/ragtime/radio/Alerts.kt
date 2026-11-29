@@ -58,7 +58,7 @@ internal class AlertNotifier(private val context: Context) {
 
     init {
         manager.createNotificationChannel(NotificationChannel(CHANNEL,"Calls and messages",NotificationManager.IMPORTANCE_HIGH).apply {
-            description="A station called you, wrote to you, or offers you a file while Ragtime is in the background."
+            description="A station called you, wrote to you, or offers you a file while Raggety is in the background."
         })
     }
 

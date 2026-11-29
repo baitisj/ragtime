@@ -5,14 +5,14 @@
 #include <mutex>
 #include <stdexcept>
 
-#include "AndroidClient.h"
 #include "AndroidPictures.h"
 #include "DemoAir.h"
+#include "ragtime/client/Station.h"
 
 namespace
 {
 std::mutex mutex;
-std::map<jlong, std::unique_ptr<ragtime::android::AndroidClient>> clients;
+std::map<jlong, std::unique_ptr<ragtime::client::Station>> clients;
 jlong nextId = 1;
 
 std::vector<uint8_t> bytes(JNIEnv* env, jbyteArray array)
@@ -49,7 +49,12 @@ Java_org_ragtime_radio_NativeCore_create(JNIEnv* env, jobject, jbyteArray call, 
     try
     {
         std::lock_guard<std::mutex> lock(mutex);
-        auto client = std::make_unique<ragtime::android::AndroidClient>(string(env, call), string(env, locator), string(env, path), (uint64_t)now, string(env,version));
+        // The Hello names Raggety and its build; pictures come without asking
+        // only where this library has the codecs to show them.
+        const ragtime::client::Station::Options options{"Raggety " + string(env, version),
+                                                        ragtime::android::picturesAvailable()};
+        auto client = std::make_unique<ragtime::client::Station>(string(env, call), string(env, locator), string(env, path),
+                                                                 (uint64_t)now, options);
         auto id = nextId++;
         clients.emplace(id, std::move(client));
         return id;

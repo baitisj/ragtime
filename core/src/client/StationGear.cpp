@@ -1,8 +1,9 @@
-// The gearshift for the Android app: the desktop's own (core gearbox), fed
+// The gearshift for a Station: the desktop's own (core gearbox), fed
 // as MainFrame feeds it. The gears come from the thresholds data2g-host
 // gives with MODES (Data2G 0.5.1 on); a host that gives none has no gears,
 // and Ragtime sends in the group's mode as the host has it.
-#include "AndroidClient.h"
+#include "ragtime/client/Station.h"
+#include "Json.h"
 
 #include <cmath>
 #include <filesystem>
@@ -10,26 +11,9 @@
 #include <sstream>
 #include <stdexcept>
 
-namespace ragtime::android
+namespace ragtime::client
 {
-namespace
-{
-std::string quoted(const std::string& value)
-{
-    std::string out = "\"";
-    constexpr char hex[] = "0123456789abcdef";
-    for (unsigned char c : value)
-    {
-        if (c == '"' || c == '\\') { out += '\\'; out += (char)c; }
-        else if (c < 32) { out += "\\u00"; out += hex[c >> 4]; out += hex[c & 15]; }
-        else out += (char)c;
-    }
-    return out + '"';
-}
-const char* boolean(bool value) { return value ? "true" : "false"; }
-} // namespace
-
-void AndroidClient::loadGear()
+void Station::loadGear()
 {
     // Auto unless the operator has said otherwise: it starts in the most
     // robust gear and shifts up only once a station's S/N is known.
@@ -47,7 +31,7 @@ void AndroidClient::loadGear()
     }
 }
 
-void AndroidClient::saveGear()
+void Station::saveGear()
 {
     std::ostringstream text;
     text << "auto " << (gearshift_.isAuto() ? 1 : 0) << "\npath " << gearbox::pathKey(gearshift_.path()) << '\n';
@@ -65,7 +49,7 @@ void AndroidClient::saveGear()
 
 // data2g-host's MODES list, as the gearshift needs it (MainFrame's
 // ModesChanged).
-void AndroidClient::hostModes()
+void Station::hostModes()
 {
     std::vector<gearbox::HostMode> modes;
     for (const link::ModeInfo& m : link_.modes())
@@ -97,7 +81,7 @@ void AndroidClient::hostModes()
 
 // The weakest station heard lately sets what Auto dares, and the gear in
 // effect is what the seals and their repairs go in.
-void AndroidClient::updateGear(uint64_t now)
+void Station::updateGear(uint64_t now)
 {
     gearshift_.setNarrowOnly(link_.settings().narrow);
     const std::optional<broadcast::PathReport> path = stations_.weakestPath(now);
@@ -109,7 +93,7 @@ void AndroidClient::updateGear(uint64_t now)
 
 // The gear's mode, when data2g-host offers it; else the group's mode as it
 // stands, rather than a mode the host would refuse.
-std::string AndroidClient::broadcastMode() const
+std::string Station::broadcastMode() const
 {
     // Auto with nobody heard yet has nothing to go by. The gearshift would
     // sit in its lowest gear, which at 29 bit/s keys the transmitter for
@@ -125,12 +109,12 @@ std::string AndroidClient::broadcastMode() const
     return std::string();
 }
 
-bool AndroidClient::autoWaiting() const
+bool Station::autoWaiting() const
 {
     return gearshift_.isAuto() && !gearshift_.pathSnr();
 }
 
-bool AndroidClient::gearAction(const std::string& action, const std::string& value)
+bool Station::gearAction(const std::string& action, const std::string& value)
 {
     bool ok = false;
     if (action == "gear-auto")
@@ -159,28 +143,28 @@ bool AndroidClient::gearAction(const std::string& action, const std::string& val
     return ok;
 }
 
-std::string AndroidClient::gearSnapshot() const
+std::string Station::gearSnapshot() const
 {
     std::ostringstream out;
     // No gear is in effect while Auto waits to hear a station.
     const std::optional<gearbox::Gear> current = autoWaiting() ? std::nullopt : gearshift_.current();
     const std::optional<double> snr = gearshift_.pathSnr();
-    out << "{\"auto\":" << boolean(gearshift_.isAuto()) << ",\"waiting\":" << boolean(autoWaiting() && !gearshift_.ladder().empty()) << ",\"path\":" << quoted(gearbox::pathKey(gearshift_.path()))
-        << ",\"pathLabel\":" << quoted(gearbox::pathLabel(gearshift_.path()))
-        << ",\"hostThresholds\":" << boolean(gearshift_.hostThresholds())
-        << ",\"mode\":" << quoted(current ? current->mode : std::string())
-        << ",\"label\":" << quoted(current ? gearbox::gearLabel(*current) : std::string())
-        << ",\"speed\":" << quoted(current ? gearbox::formatSpeed(current->bitsPerSecond) : std::string())
+    out << "{\"auto\":" << json::boolean(gearshift_.isAuto()) << ",\"waiting\":" << json::boolean(autoWaiting() && !gearshift_.ladder().empty()) << ",\"path\":" << json::quoted(gearbox::pathKey(gearshift_.path()))
+        << ",\"pathLabel\":" << json::quoted(gearbox::pathLabel(gearshift_.path()))
+        << ",\"hostThresholds\":" << json::boolean(gearshift_.hostThresholds())
+        << ",\"mode\":" << json::quoted(current ? current->mode : std::string())
+        << ",\"label\":" << json::quoted(current ? gearbox::gearLabel(*current) : std::string())
+        << ",\"speed\":" << json::quoted(current ? gearbox::formatSpeed(current->bitsPerSecond) : std::string())
         << ",\"bps\":" << (current ? std::lround(current->bitsPerSecond) : 0L)
-        << ",\"snr\":" << quoted(snr ? gearbox::formatDb(*snr) : std::string())
-        << ",\"snrFrom\":" << quoted(gearshift_.snrFrom()) << ",\"snrBursts\":" << gearshift_.snrBursts()
+        << ",\"snr\":" << json::quoted(snr ? gearbox::formatDb(*snr) : std::string())
+        << ",\"snrFrom\":" << json::quoted(gearshift_.snrFrom()) << ",\"snrBursts\":" << gearshift_.snrBursts()
         << ",\"paths\":[";
     bool first = true;
     for (gearbox::Path path : gearbox::ALL_PATHS)
     {
         if (!first) out << ',';
         first = false;
-        out << "{\"key\":" << quoted(gearbox::pathKey(path)) << ",\"label\":" << quoted(gearbox::pathLabel(path)) << '}';
+        out << "{\"key\":" << json::quoted(gearbox::pathKey(path)) << ",\"label\":" << json::quoted(gearbox::pathLabel(path)) << '}';
     }
     out << "],\"ladder\":[";
     first = true;
@@ -190,15 +174,15 @@ std::string AndroidClient::gearSnapshot() const
         first = false;
         // How far short the weakest path is for this gear, with Auto's margin.
         const double shortBy = snr ? gearbox::dbShort(gear.threshold, *snr) : 0.0;
-        out << "{\"mode\":" << quoted(gear.mode) << ",\"label\":" << quoted(gearbox::gearLabel(gear))
-            << ",\"speed\":" << quoted(gearbox::formatSpeed(gear.bitsPerSecond))
-            << ",\"needs\":" << quoted(gearbox::formatDb(gear.threshold))
-            << ",\"perKb\":" << quoted(gearbox::formatDuration(gearbox::secondsPerKilobyte(gear.bitsPerSecond)))
+        out << "{\"mode\":" << json::quoted(gear.mode) << ",\"label\":" << json::quoted(gearbox::gearLabel(gear))
+            << ",\"speed\":" << json::quoted(gearbox::formatSpeed(gear.bitsPerSecond))
+            << ",\"needs\":" << json::quoted(gearbox::formatDb(gear.threshold))
+            << ",\"perKb\":" << json::quoted(gearbox::formatDuration(gearbox::secondsPerKilobyte(gear.bitsPerSecond)))
             << ",\"width\":" << gear.widthHz
-            << ",\"short\":" << quoted(shortBy > 0.0 ? gearbox::formatDb(shortBy) : std::string())
-            << ",\"current\":" << boolean(current && current->mode == gear.mode) << '}';
+            << ",\"short\":" << json::quoted(shortBy > 0.0 ? gearbox::formatDb(shortBy) : std::string())
+            << ",\"current\":" << json::boolean(current && current->mode == gear.mode) << '}';
     }
     out << "]}";
     return out.str();
 }
-} // namespace ragtime::android
+} // namespace ragtime::client

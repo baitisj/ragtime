@@ -1,7 +1,7 @@
 name: Build and test
 
 # Each PR gets the quick Ubuntu build and tests. The rest (GCC 16, Windows,
-# AppImage, macOS) runs only when started by hand: Actions > Build and test >
+# AppImage, macOS, Android) runs only when started by hand: Actions > Build and test >
 # Run workflow, which runs every job. Jeff chose this on 2026-10-22, since
 # threads build, test and run tools/gcc16/check.py before every push.
 on:
@@ -133,4 +133,33 @@ jobs:
       with:
         name: ragtime-macos-${{ matrix.arch }}
         path: dist/*.zip
+        if-no-files-found: error
+
+  android:
+    # Raggety, the Android app (Kotlin and Compose over core's
+    # client::Station): the debug APK, lint and the JVM's unit tests. The
+    # device tests need a phone or an emulator and the bench
+    # (tools/android-smoke.sh), so they are not here.
+    name: Android (Raggety)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '17'
+    - name: Install the SDK parts the build pins
+      run: |
+        yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+        "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" \
+          "ndk;28.2.13676358" "cmake;3.22.1" > /dev/null
+    - name: Build, lint and test
+      run: packaging/android/make-apk.sh
+    - name: Checksum
+      run: (cd dist && sha256sum *.apk) | tee -a "$GITHUB_STEP_SUMMARY"
+    - uses: actions/upload-artifact@v4
+      with:
+        name: raggety-android-arm64
+        path: dist/*.apk
         if-no-files-found: error

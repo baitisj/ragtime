@@ -91,13 +91,13 @@ internal fun GearSheet(model: RadioModel, onDismiss: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall) }
             if(gear.ladder.isEmpty()) item {
                 Text(if(!state.ready) "Connect to see the gears."
-                     else "The modem gave no thresholds with its modes, so there are no gears to choose from: Ragtime sends in the mode the modem is set to. Data2G gives thresholds from version 0.5.1.")
+                     else "The modem gave no thresholds with its modes, so there are no gears to choose from: Raggety sends in the mode the modem is set to. Data2G gives thresholds from version 0.5.1.")
             } else {
                 item { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Column(Modifier.weight(1f).padding(end = 12.dp)) {
                         Text("Auto")
                         Text(if(gear.snr.isNotEmpty()) "Going by ${gear.snrFrom}, the weakest station heard lately: ${gear.snr} over ${gear.snrBursts} burst${if(gear.snrBursts == 1) "" else "s"}, with 3 dB to spare."
-                             else "Picks the fastest gear the weakest station heard lately can copy. No station has been heard yet, so for now Ragtime sends in the mode the modem is set to.",
+                             else "Picks the fastest gear the weakest station heard lately can copy. No station has been heard yet, so for now Raggety sends in the mode the modem is set to.",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Switch(checked = gear.auto, onCheckedChange = { model.action("gear-auto", it.toString()) }, modifier = Modifier.testTag("gear-auto"))
