@@ -21,7 +21,8 @@ Building and testing are in [android/README.md](../android/README.md).
 - Request roll call.
 - Notifications of calls, `@` lines, ragchew lines and file offers while
   the app is out of sight.
-- Reading the net aloud, each station in a voice of its own.
+- Reading the net aloud, each station in a voice of its own, and
+  dictation into the message line.
 - Demo mode: simulated stations, to try it with no modem.
 
 Not yet: voice (a clip arrives as a plain file), reactions, editing a
@@ -231,6 +232,19 @@ the stations with how each sounds; Hear says "This is" and the call in
 that voice, Next picks the next actor and keeps it for that station,
 and Auto lets Raggety cast it again. An actor the operator picked is
 nobody else's.
+
+**Dictation.** The microphone button beside the message line listens
+for one utterance with the phone's speech recogniser (`Dictation.kt`),
+on the phone where Android can (12 and later), told to expect the
+phonetic alphabet, the commands and the calls about (Android 13 and
+later). The words so far show under the line. What it heard goes
+through `speech::fromDictation` ("kilo charlie two golf" is KC2G, "at"
+before a call is `@`, "seventy three" is 73) and is added to the draft;
+nothing is sent by dictating. Said on their own, three phrases are
+commands: "send it" presses Send (and the narrator says "Sent"),
+"scratch that" clears the draft, and "read it back" has the narrator
+read the draft. Reading aloud stops while it listens. The microphone
+permission is asked for the first time the button is pressed.
 
 ## Demo mode
 

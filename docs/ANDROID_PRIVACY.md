@@ -1,6 +1,6 @@
 # Ragtime for Android: privacy
 
-Effective 21 November 2026.
+Effective 29 November 2026.
 
 ## The short version
 
@@ -29,7 +29,11 @@ Your settings, your conversations, the stations you have heard and the files you
 - Network access, to reach the Data2G modem. Ragtime makes no other connection.
 - Notifications and a foreground service, to keep the connection while you use other apps. An ongoing notification shows while it runs and can end it. While Ragtime is in the background, a notification also tells you when a station calls you, writes to you or offers you a file; it shows the station's callsign and what it sent, as your phone's notification settings allow.
 
-Ragtime asks for no location, microphone, camera, contacts or storage permission.
+- The microphone, only for dictation, asked for the first time you press the microphone button beside a message. What you say goes to your phone's speech recogniser, which turns it into text for the message line; nothing is sent until you press Send or say "send it". Where your phone can recognise speech on the phone itself (Android 12 and later, with its recogniser's language installed) Ragtime asks for that, and nothing you say leaves the phone. Otherwise your phone's recogniser may send the sound to its maker's service, under that service's own privacy terms. Ragtime records nothing and keeps no sound.
+
+Reading aloud uses your phone's own text-to-speech engine, and only voices installed on the phone, so the lines it reads do not leave the phone. Which station is read in which voice is kept in the app's private storage with the rest.
+
+Ragtime asks for no location, camera, contacts or storage permission.
 
 ## Demo mode
 

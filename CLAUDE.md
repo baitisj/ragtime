@@ -169,7 +169,7 @@ into the APK, so rebuild it after changing them.
   name on the launcher and About, and its Hello naming Raggety. It reads
   the net aloud (Settings > Read aloud; `Speech.kt` and `Speaker.kt`), each
   station in a voice actor of its own, through core's `speech::Lexicon`
-  (docs/ANDROID.md, "Speech").
+  (docs/ANDROID.md, "Speech"), and takes dictation (`Dictation.kt`).
 - Data2G PR #118 (CLEANTXBUFFER, DATA2G ON) gives cuts, for 0.2.0:
   `HostLink` asks for DATA2G ON (WRONG from an older host is fine),
   `SessionChat` cuts and mends the stream from `session::StreamLog`,
