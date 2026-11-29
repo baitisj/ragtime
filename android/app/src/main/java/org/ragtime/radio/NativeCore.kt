@@ -15,6 +15,10 @@ internal object NativeCore {
     external fun encodePicture(rgba: ByteArray, width: Int, height: Int, maxSide: Int, maxBytes: Int): ByteArray
     /** Width and height (4 bytes each, little-endian), then RGBA rows; empty if there is no picture yet. */
     external fun decodePicture(coded: ByteArray, maxSide: Int): ByteArray
+    /** A chat line as words a voice says well (core's speech::Lexicon): callsigns spelled, abbreviations said in full. */
+    external fun speakable(text: ByteArray, phonetics: Boolean): ByteArray
+    /** What a speech recogniser heard, as ham text for the entry line ("kilo charlie two golf" is KC2G). */
+    external fun dictated(heard: ByteArray): ByteArray
 }
 
 internal class Engine(call: String, locator: String, directory: String) : AutoCloseable {
@@ -24,7 +28,7 @@ internal class Engine(call: String, locator: String, directory: String) : AutoCl
         check(id != 0L) { "Engine is closed" }
         return NativeCore.invoke(id, operation, input, System.currentTimeMillis())
     }
-    /** A picture's bytes as they stand: "s:ID", "b:ID" or "p:PATH" (AndroidClient::pictureBytes). */
+    /** A picture's bytes as they stand: "s:ID", "b:ID" or "p:PATH" (client::Station::pictureBytes). */
     fun pictureBytes(source: String) = invoke(31, source.toByteArray())
     fun action(name: String, value: String = "") = invoke(40, "$name\u0000$value".toByteArray()).firstOrNull() == 1.toByte()
     override fun close() { if (id != 0L) { NativeCore.destroy(id); id = 0 } }

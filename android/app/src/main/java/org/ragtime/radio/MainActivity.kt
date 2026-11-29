@@ -125,6 +125,8 @@ private fun RadioApp(model: RadioModel) {
             // Demo mode says so across the very top, status bar and all.
             if(demo) DemoBanner(onClick={radio=true})
             TopAppBar(windowInsets=if(demo)WindowInsets(0,0,0,0) else TopAppBarDefaults.windowInsets,title={Text(view)},navigationIcon={if(returnTo!=null)IconButton(onClick={view=returnTo!!;returnTo=null}){Icon(Icons.Default.ArrowBack,"Back to $returnTo")}},actions={
+                // Reading aloud stops at once, and what waits to be read is dropped.
+                if(model.speaking)TextButton(onClick={model.hush()},modifier=Modifier.testTag("hush")) { Text("Hush") }
                 IconButton(onClick={radio=true}) { Icon(Icons.Default.Settings,"Settings") }
             })
             Surface(color=MaterialTheme.colorScheme.surfaceContainer) {
@@ -300,6 +302,7 @@ private fun MessageRow(row: ChatRow, compact: Boolean, model: RadioModel, files:
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HostControls(model: RadioModel, onConnected: () -> Unit, onAbout:()->Unit, onPrivacy:()->Unit, asked:Int, onAskNotifications:()->Unit) {
     val state=model.snapshot
@@ -367,6 +370,34 @@ private fun HostControls(model: RadioModel, onConnected: () -> Unit, onAbout:()-
                 })
             }
         }
+        // The net read aloud, each station in a voice of its own.
+        item {
+            var actors by rememberSaveable { mutableStateOf(false) }
+            Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                Text("Read aloud")
+                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    ReadMode.values().forEach { mode->
+                        FilterChip(selected=model.readMode==mode,onClick={model.setReadMode(mode)},label={Text(mode.label)},modifier=Modifier.testTag("read-${mode.name}"))
+                    }
+                }
+                val problem=model.speechProblem
+                Text(when {
+                    problem.isNotEmpty() -> problem
+                    model.readMode==ReadMode.Off -> "Raggety reads nothing aloud."
+                    model.readMode==ReadMode.Mine -> "Ragchews, and Broadcast lines to you, each station in a voice of its own. Hush in the top bar stops it."
+                    else -> "Every line on Broadcast and in ragchews, each station in a voice of its own. Hush in the top bar stops it."
+                },style=MaterialTheme.typography.bodySmall,color=if(problem.isNotEmpty())MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
+                    Column(Modifier.weight(1f).padding(end=12.dp)) {
+                        Text("Spell callsigns phonetically")
+                        Text("Kilo Charlie Two Golf, not K C 2 G.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Switch(checked=model.phonetics,onCheckedChange={model.setPhonetics(it)})
+                }
+                TextButton(onClick={actors=true},enabled=model.readMode!=ReadMode.Off,contentPadding=PaddingValues(0.dp)) { Text("Voice actors…") }
+            }
+            if(actors)CastDialog(model,state.stations.map { it.call },onDismiss={actors=false})
+        }
         item { Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
             Text("500 Hz modes only");Switch(checked=state.narrow,onCheckedChange={model.action("narrow",it.toString())},enabled=state.ready)
         } }
@@ -397,6 +428,34 @@ private fun HostControls(model: RadioModel, onConnected: () -> Unit, onAbout:()-
         if(demoError.isNotEmpty())item { Text(demoError,color=MaterialTheme.colorScheme.error) }
         item { Text(if(demo)"Demo mode keeps its own history, apart from your station's, and starts fresh each time." else "The modem runs on your separate Data2G host. Raggety keeps running when you switch to other apps. If you have notifications enabled, you can tap the notification to reopen Raggety, or tap Disconnect on the notification to end the connection.",style=MaterialTheme.typography.bodySmall) }
     }
+}
+
+/** Settings > Voice actors: who sounds like whom, heard and changed. */
+@Composable
+private fun CastDialog(model: RadioModel, heard: List<String>, onDismiss: () -> Unit) {
+    // Counted, so the list is read again after each change.
+    var changes by remember { mutableStateOf(0) }
+    val rows=remember(changes,heard) { model.castRows(heard) }
+    AlertDialog(onDismissRequest=onDismiss,title={Text("Voice actors")},
+        text={ Column {
+            Text("Each station is read in a voice of its own, kept from day to day. Next tries another and keeps it for that station.",
+                style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            if(rows.isEmpty())Text("Stations appear here once they are heard.",Modifier.padding(top=12.dp))
+            LazyColumn(Modifier.heightIn(max=420.dp).padding(top=8.dp)) {
+                items(rows,key={ it.call }) { row->
+                    Row(Modifier.fillMaxWidth().padding(vertical=4.dp),verticalAlignment=Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(row.call,fontWeight=FontWeight.Bold)
+                            Text(if(row.pinned)"${row.sound} (your pick)" else row.sound,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        TextButton(onClick={model.hearActor(row.call);changes++}) { Text("Hear") }
+                        TextButton(onClick={model.nextActor(row.call);changes++}) { Text("Next") }
+                        if(row.pinned)TextButton(onClick={model.autoActor(row.call);changes++}) { Text("Auto") }
+                    }
+                }
+            }
+        } },
+        confirmButton={TextButton(onClick=onDismiss){Text("Done")}})
 }
 
 @Composable

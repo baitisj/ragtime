@@ -168,7 +168,10 @@ into the APK, so rebuild it after changing them.
   for ARM64 only, tested on one phone so far, and not on Google Play;
   the full CI run's `android` job builds it. Since 2026-11-29 it is
   being grown into Raggety (Jeff's name): the same app, with the Raggety
-  name on the launcher and About, and its Hello naming Raggety.
+  name on the launcher and About, and its Hello naming Raggety. It reads
+  the net aloud (Settings > Read aloud; `Speech.kt` and `Speaker.kt`), each
+  station in a voice actor of its own, through core's `speech::Lexicon`
+  (docs/ANDROID.md, "Speech").
 - Data2G PR #118 (CLEANTXBUFFER, DATA2G ON) gives cuts, for 0.2.0:
   `HostLink` asks for DATA2G ON (WRONG from an older host is fine),
   `SessionChat` cuts and mends the stream from `session::StreamLog`,
