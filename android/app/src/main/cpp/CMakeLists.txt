@@ -24,15 +24,14 @@ target_include_directories(ragtime_jni PRIVATE "${RAGTIME_ROOT}/platform/android
 target_link_libraries(ragtime_jni PRIVATE ragtime_core ragtime_image ragtime_audio)
 ragtime_warnings(ragtime_jni)
 target_link_options(ragtime_jni PRIVATE "-Wl,-z,max-page-size=16384")
-# Voice messages: libsotto (MIT) and the Codec 2 fork it links (LGPL-2.1),
-# built from sotto's pinned commit as two libraries of their own beside
-# libragtime_jni in the APK. ragtime_jni never links them: voice::Sotto
-# opens libsotto.so at run time, so Codec 2 stays a library an operator
-# can swap (docs/ANDROID_LICENSES.md).
+# Voice messages: libsotto (MIT, with kiss_fft, BSD-3, built in), built
+# from sotto's pinned commit as a library of its own beside libragtime_jni
+# in the APK. ragtime_jni never links it: voice::Sotto opens libsotto.so at
+# run time, as the desktop does (docs/ANDROID_LICENSES.md).
 include("${RAGTIME_ROOT}/cmake/FetchSotto.cmake")
 # The app shows the two licences from checked-in copies (its assets are
 # packed before this build runs): they must be the fetched ones.
-foreach(pair "${RAGTIME_SOTTO_LICENSE}=sotto-mit.txt" "${RAGTIME_CODEC2_LICENSE}=codec2-lgpl-2.1.txt")
+foreach(pair "${RAGTIME_SOTTO_LICENSE}=sotto-mit.txt" "${RAGTIME_KISSFFT_LICENSE}=kissfft-bsd-3.txt")
     string(REPLACE "=" ";" pair "${pair}")
     list(GET pair 0 fetched)
     list(GET pair 1 asset)
