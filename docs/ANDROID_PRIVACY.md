@@ -13,7 +13,7 @@ Ragtime connects only to the Data2G modem you name in Settings, which is often a
 
 - Your callsign, with everything you send. Identifying your station is a condition of an amateur licence. In many countries anyone can look a callsign up in a public register and find the licensee's name and postal address.
 - Your locator, if you enter one. It is a Maidenhead grid square that you type yourself: four characters place you within about 100 by 200 km, six within about 5 by 10 km. Ragtime never reads this phone's location.
-- The messages you type and the files you choose to send.
+- The messages you type, the files you choose to send, and the voice clips you record and send.
 - Small records that make the net work: check-ins, acknowledgements, whether you are in a ragchew or free, the checks and repair requests that go with files, and the name and version of this app.
 
 All of it is sent in the clear. Amateur radio rules do not allow messages to be hidden by encryption, so Ragtime has none. A message addressed to one station is still heard by every station on the net, and a ragchew, though it is between two stations, can be received by anyone listening.
@@ -22,14 +22,16 @@ Other stations may store what they hear. Another operator's Ragtime keeps a log 
 
 ## What stays on this phone
 
-Your settings, your conversations, the stations you have heard and the files you have sent and received are kept in the app's private storage. They are not part of Android's backups. Clearing the app's storage or uninstalling it removes them. A copy you make with Save a copy goes where you put it and is yours to look after.
+Your settings, your conversations, the stations you have heard and the files and voice clips you have sent and received are kept in the app's private storage. They are not part of Android's backups. Clearing the app's storage or uninstalling it removes them. A copy you make with Save a copy goes where you put it and is yours to look after.
 
 ## Permissions
 
 - Network access, to reach the Data2G modem. Ragtime makes no other connection.
 - Notifications and a foreground service, to keep the connection while you use other apps. An ongoing notification shows while it runs and can end it. While Ragtime is in the background, a notification also tells you when a station calls you, writes to you or offers you a file; it shows the station's callsign and what it sent, as your phone's notification settings allow.
 
-- The microphone, only for dictation, asked for the first time you press the microphone button beside a message. What you say goes to your phone's speech recogniser, which turns it into text for the message line; nothing is sent until you press Send or say "send it". Where your phone can recognise speech on the phone itself (Android 12 and later, with its recogniser's language installed) Ragtime asks for that, and nothing you say leaves the phone. Otherwise your phone's recogniser may send the sound to its maker's service, under that service's own privacy terms. Ragtime records nothing and keeps no sound.
+- The microphone, for dictation and for voice clips, asked for the first time you press the microphone button beside a message or record a clip.
+  - Dictation: what you say goes to your phone's speech recogniser, which turns it into text for the message line; nothing is sent until you press Send or say "send it". Where your phone can recognise speech on the phone itself (Android 12 and later, with its recogniser's language installed) Ragtime asks for that, and nothing you say leaves the phone. Otherwise your phone's recogniser may send the sound to its maker's service, under that service's own privacy terms. Ragtime keeps no sound from dictation.
+  - Voice clips: the microphone is on only between Record and Stop. The clip is coded on the phone, and goes nowhere until you press Send; then it goes on the air like any file, and a copy stays with your sent files. Throw away discards it.
 
 Reading aloud uses your phone's own text-to-speech engine, and only voices installed on the phone, so the lines it reads do not leave the phone. Which station is read in which voice is kept in the app's private storage with the rest.
 

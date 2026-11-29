@@ -129,7 +129,11 @@ void closeLibrary(void* lib)
     FreeLibrary((HMODULE)lib);
 }
 #else
-#ifndef __APPLE__
+#if defined(__ANDROID__)
+// Android keeps an app's libraries unversioned, in its own folder, where
+// dlopen finds them by name (Raggety builds libsotto.so into the APK).
+constexpr const char* LIBRARY_NAME = "libsotto.so";
+#elif !defined(__APPLE__)
 constexpr const char* LIBRARY_NAME = "libsotto.so.0";
 
 std::string programFolder()
@@ -208,9 +212,11 @@ std::vector<std::string> sottoCandidates()
     {
         if (*env) out.push_back(env);
     }
-#ifdef __APPLE__
+#if defined(__APPLE__)
     const auto native = macosSottoCandidates();
     out.insert(out.end(), native.begin(), native.end());
+#elif defined(__ANDROID__)
+    out.push_back(LIBRARY_NAME);    // the app's own library folder
 #else
     std::string here = programFolder();
     if (!here.empty())
@@ -261,7 +267,9 @@ Sotto::Sotto(const std::string& path)
         // every other path; the next place may still have a good one.
         bool there = file.find_first_of("\\/") != std::string::npos ? fileExists(file)
                      : why.find("No such file") == std::string::npos
-                           && why.find("Windows error 126") == std::string::npos;
+                           && why.find("Windows error 126") == std::string::npos
+                           // Android's linker: the library itself, not one it needs.
+                           && why.find("\"libsotto.so\" not found") == std::string::npos;
         if (there && foundWhy.empty()) foundWhy = why;
     }
     if (!foundWhy.empty())
@@ -271,6 +279,8 @@ Sotto::Sotto(const std::string& path)
     else
 #ifdef _WIN32
         info_.why = "sotto.dll isn't installed: put it beside ragtime.exe, or set RAGTIME_SOTTO to its path";
+#elif defined(__ANDROID__)
+        info_.why = "This copy of Raggety was built without libsotto";
 #elif defined(__APPLE__)
         info_.why = "libsotto isn't installed: put libsotto.0.dylib in Ragtime.app/Contents/Frameworks, "
                     "or set RAGTIME_SOTTO to its path";

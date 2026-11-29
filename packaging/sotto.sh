@@ -20,7 +20,10 @@
 # Makefile. From this commit sotto's generated C tables are committed, so
 # the build needs no Python. Ragtime loads libsotto at run time and never
 # links it (LGPL through Codec 2); the packages carry it beside ragtime with
-# its licences. Sourced by build-sotto.sh.
+# its licences. Sourced by build-sotto.sh; cmake/FetchSotto.cmake (the
+# Android app's libsotto) reads the two lines below as they stand, so keep
+# their form. A new pin may change sotto's LICENSE or Codec 2's COPYING:
+# copy them to android/app/src/main/assets/licenses/ if it does.
 SOTTO_REPO=${SOTTO_REPO:-https://github.com/baitisj/sotto.git}
 SOTTO_COMMIT=e707134fd7f9e2721b55b9d983b77a8aa5593552
 SOTTO_VARIANT=v3.8

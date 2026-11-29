@@ -23,9 +23,11 @@ Building and testing are in [android/README.md](../android/README.md).
   the app is out of sight.
 - Reading the net aloud, each station in a voice of its own, and
   dictation into the message line.
+- Voice messages, recorded, sent and played, coded with sotto.
 - Demo mode: simulated stations, to try it with no modem.
 
-Not yet: voice (a clip arrives as a plain file), reactions, editing a
+Not yet: a voice clip playing while it arrives (it plays once whole),
+reactions, editing a
 line already sent, refusing a call, the dial and rig control, the Ear,
 Globus and Recent work. The app's Hello says what it takes (text,
 status, seals, pings and files), so other stations send it nothing it
@@ -89,7 +91,8 @@ itself.
   shows, and takes what the operator does as short strings.
 - **JNI.** `android/app/src/main/cpp/` builds the core (the Station
   with it), the picture codecs and `platform/android/` into
-  `libragtime_jni.so`.
+  `libragtime_jni.so`, and, beside it, `libsotto.so` and the Codec 2
+  it links, `libcodec2.so` (`cmake/FetchSotto.cmake`, below).
 - **The worker.** In Kotlin one thread owns the seat (`Seat.kt`):
   where the engines are, and how the modem is reached. Today that is
   `LocalSeat`, the engines in the app with the three nonblocking TCP
@@ -245,6 +248,41 @@ commands: "send it" presses Send (and the narrator says "Sent"),
 "scratch that" clears the draft, and "read it back" has the narrator
 read the draft. Reading aloud stops while it listens. The microphone
 permission is asked for the first time the button is pressed.
+
+## Voice
+
+Voice messages are the desktop's (docs/PROTOCOL.md, "Voice"): a clip
+is a `.sot` file of sotto's frames, file kind `0x03`, sent and
+repaired as any file. The + beside the entry line has Voice clip, which
+opens a sheet: the Rate (2400, 1200, 600 or 400 bit/s, codecs 2 to 5;
+the last one picked is kept), Record and Stop, the clip's length and
+bytes, Hear it (the clip decoded from the very bytes that will go, as
+the far end will hear it), Send and Throw away. On Broadcast the clip
+goes to the net; in a ragchew it is offered to the partner. A clip is
+at most five minutes. A clip of nothing but silence is not sent.
+
+The microphone is read at the best rate the phone gives (48 kHz where
+it can) with Android's noise suppressor on where the phone has one, then
+the clip goes through core's `voice::Chain` (the high-pass, the
+leveller and the limiter, aimed at sotto's levels; the desktop's
+RNNoise is not in the app) and sotto's encoder at 16 kHz. A voice clip
+among the messages, or on a Files card, has Play once its file is
+whole; it plays at 16 kHz through the speaker, and reading aloud stops
+while it does. Clips playing as they arrive, the desktop's
+`voice::ArrivalPlayer`, are still to come.
+
+**sotto in the APK.** sotto is MIT, but it links Codec 2's analysis and
+synthesis, which are LGPL-2.1, so it is never linked into Raggety:
+`cmake/FetchSotto.cmake` fetches sotto with git at the commit
+`packaging/sotto.sh` pins and builds `libsotto.so` as sotto's own
+Makefile does for `VARIANT=v3.8` (the same sources, defines and
+`-ffp-contract=off`, so its frames match every other Ragtime's), and
+Codec 2 as its own CMake project, `libcodec2.so`. Cross-compiling,
+Codec 2 first builds its code generator for the build machine, so the
+machine building the APK needs a C compiler and make. `voice::Sotto`
+opens `libsotto.so` at run time from the app's own library folder, and
+takes it only if it says "sotto v3.8, shape 9-9-8-8". A build without it
+says so in the voice sheet.
 
 ## Demo mode
 
