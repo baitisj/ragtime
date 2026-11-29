@@ -1,0 +1,174 @@
+package org.ragtime.radio
+
+/**
+ * Reading the net aloud. Each station gets a voice actor of its own, a
+ * voice of the phone's text-to-speech engine at a pitch and a pace, so
+ * stations can be told apart by ear. The narrator, the engine's own voice
+ * as it stands, is kept for Raggety's own words ("K7QTH called you") and
+ * is never a station's. Nothing here touches Android: Speaker.kt does the
+ * speaking.
+ */
+internal enum class ReadMode(val label: String) {
+    Off("Off"), Mine("To me"), Everything("Everything");
+    companion object { fun of(name: String?) = values().firstOrNull { it.name==name } ?: Mine }
+}
+
+/** A voice, with its pitch and pace in percent of the engine's own. */
+internal data class Actor(val voice: String, val pitch: Int = 100, val rate: Int = 100) {
+    val key: String get() = "$voice|$pitch|$rate"
+}
+
+/** One line to say. announce: say who it is first. narrator: Raggety speaking, not a station. */
+internal data class Utterance(val call: String, val text: String, val announce: Boolean, val narrator: Boolean = false)
+
+/**
+ * Who plays whom. A new station gets the first actor no station heard in
+ * the last hour plays, best actors first: every voice at its own pitch and
+ * pace, then each pitch and pace in turn. Where it starts among the voices
+ * comes from the callsign, so the same station tends to get the same voice
+ * on every phone. Once cast, a station keeps its actor (kept on disk with
+ * save and load) unless another station heard in the last hour has it.
+ * The operator can pin an actor to a station, which nothing else takes.
+ */
+internal class Cast {
+    internal data class Role(val actor: Actor, val heard: Long, val pinned: Boolean)
+    companion object {
+        /** Pitches and paces, the nearest to the engine's own first. */
+        val PITCHES = listOf(100, 85, 118, 92, 125, 80)
+        val RATES = listOf(100, 112, 92)
+        const val HOUR = 3_600_000L
+        const val MONTH = 30L*24*HOUR
+
+        /** FNV-1a over the callsign's upper-case bytes: the same on every phone. */
+        fun hash(call: String): Int {
+            var h = 0x811c9dc5.toInt()
+            for (b in call.uppercase().toByteArray()) { h = h xor (b.toInt() and 0xff); h *= 0x01000193 }
+            return h and 0x7fffffff
+        }
+    }
+
+    private val roles = HashMap<String, Role>()
+    private var voices: List<String> = listOf("")
+    var narrator = Actor("")
+        private set
+
+    /**
+     * The voices the engine has (by name), and the one it speaks with as it
+     * stands, the narrator's. A station cast with a voice that is gone is
+     * cast again when next heard.
+     */
+    @Synchronized fun setVoices(names: List<String>, narratorVoice: String) {
+        voices = names.filter { it.isNotEmpty() }.distinct().sorted().ifEmpty { listOf("") }
+        narrator = Actor(if(narratorVoice in voices) narratorVoice else voices.first())
+    }
+
+    /** Every actor there is, best first, the narrator left out. */
+    @Synchronized fun pool(): List<Actor> = order(0)
+
+    private fun order(start: Int): List<Actor> {
+        val out = ArrayList<Actor>()
+        for (rate in RATES) for (pitch in PITCHES) for (i in voices.indices) {
+            val actor = Actor(voices[(i+start)%voices.size], pitch, rate)
+            if (actor != narrator) out += actor
+        }
+        return out
+    }
+
+    /** The actor for a station heard now, casting it if it needs one. */
+    @Synchronized fun actorFor(call: String, now: Long): Actor {
+        val key = call.uppercase()
+        val held = roles[key]
+        val others = roles.filterKeys { it != key }
+        fun clashes(actor: Actor) = others.values.any { it.actor == actor && (it.pinned || now-it.heard < HOUR) }
+        val actor = if (held != null && held.actor.voice in voices && (held.pinned || !clashes(held.actor))) held.actor else {
+            val candidates = order(hash(key)%voices.size).ifEmpty { listOf(narrator) }
+            candidates.firstOrNull { c -> others.values.none { it.actor == c && (it.pinned || now-it.heard < MONTH) } }
+                ?: candidates.firstOrNull { !clashes(it) } ?: candidates.first()
+        }
+        roles[key] = Role(actor, now, held?.pinned == true && held.actor == actor)
+        return actor
+    }
+
+    /** The operator's pick for a station; null lets Raggety cast it again. */
+    @Synchronized fun pin(call: String, actor: Actor?, now: Long) {
+        val key = call.uppercase()
+        if (actor == null) { roles.remove(key); return }
+        roles[key] = Role(actor, roles[key]?.heard ?: now, true)
+    }
+
+    /** The actor after this station's in the pool, for the operator trying voices. */
+    @Synchronized fun next(call: String, now: Long): Actor {
+        val all = pool().ifEmpty { listOf(narrator) }
+        val current = roles[call.uppercase()]?.actor ?: actorFor(call, now)
+        return all[(all.indexOf(current)+1)%all.size]
+    }
+
+    @Synchronized fun roles(): Map<String, Role> = HashMap(roles)
+
+    /** One line a station: call, voice, pitch, pace, last heard, pinned. */
+    @Synchronized fun save(): String = roles.entries.sortedBy { it.key }.joinToString("") { (call, r) ->
+        "$call\t${r.actor.voice}\t${r.actor.pitch}\t${r.actor.rate}\t${r.heard}\t${if(r.pinned) 1 else 0}\n"
+    }
+
+    @Synchronized fun load(text: String) {
+        roles.clear()
+        for (line in text.lines()) {
+            val f = line.split('\t')
+            if (f.size < 6 || f[0].isEmpty()) continue
+            val pitch = f[2].toIntOrNull() ?: continue
+            val rate = f[3].toIntOrNull() ?: continue
+            roles[f[0]] = Role(Actor(f[1], pitch, rate), f[4].toLongOrNull() ?: 0, f[5] == "1")
+        }
+    }
+}
+
+/**
+ * Finds what to read aloud in each new snapshot, told every snapshot as
+ * AlertTracker is: what was there when the connection started, and what a
+ * new ragchew reads back from its log, is never read. Our own lines are
+ * not read. A station's call is said before its line unless it said the
+ * line before too, in the same place and lately.
+ */
+internal class ReadAloud {
+    companion object {
+        /** A burst of lines at once (a repair, a busy net) is cut to its last few. */
+        const val MAX_AT_ONCE = 6
+        const val AGAIN_MS = 120_000L
+    }
+    private var primed = false
+    private var broadcastSeen = 0L
+    private var sessionSeen = 0L
+    private var inRagchewWith = ""
+    private var lastCall = ""
+    private var lastPlace = ""
+    private var lastTime = 0L
+
+    fun reset() { primed=false;broadcastSeen=0;sessionSeen=0;inRagchewWith="";lastCall="";lastPlace="";lastTime=0 }
+
+    fun update(s: RadioSnapshot, call: String, mode: ReadMode): List<Utterance> {
+        val broadcastMax = s.broadcast.maxOfOrNull { it.id } ?: 0L
+        val sessionMax = s.session.filter { it.kind==0 }.maxOfOrNull { it.id } ?: 0L
+        val connected = if(s.phase==2) s.peer else ""
+        val out = mutableListOf<Utterance>()
+        if (primed && mode != ReadMode.Off) {
+            if (connected.isNotEmpty() && connected != inRagchewWith && s.incoming)
+                out += Utterance("", "$connected called you.", announce=false, narrator=true)
+            val lines = mutableListOf<Pair<String, ChatRow>>()
+            for (row in s.broadcast) if (row.id>broadcastSeen && !row.ours && row.kind==0 &&
+                (mode==ReadMode.Everything || (row.to==call && call.isNotEmpty()))) lines += "Broadcast" to row
+            for (row in s.session) if (row.id>sessionSeen && !row.ours && row.kind==0 && !row.past) lines += "Ragchew" to row
+            for ((place, row) in lines.sortedBy { it.second.time }) {
+                val again = row.from==lastCall && place==lastPlace && row.time-lastTime < AGAIN_MS
+                // A line to someone else says so; one to us needs no telling.
+                val text = if (row.to.isNotEmpty() && row.to != call) "@${row.to} ${row.text}" else row.text
+                out += Utterance(row.from, text, announce=!again)
+                lastCall=row.from;lastPlace=place;lastTime=row.time
+            }
+        }
+        primed=true;broadcastSeen=maxOf(broadcastSeen,broadcastMax);sessionSeen=maxOf(sessionSeen,sessionMax);inRagchewWith=connected
+        if (out.size <= MAX_AT_ONCE) return out
+        val kept = out.takeLast(MAX_AT_ONCE).toMutableList()
+        if (!kept[0].narrator) kept[0] = kept[0].copy(announce=true)
+        return kept
+    }
+}

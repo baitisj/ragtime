@@ -4,10 +4,13 @@
 #include <memory>
 #include <mutex>
 #include <stdexcept>
+#include <string>
+#include <vector>
 
 #include "AndroidPictures.h"
 #include "DemoAir.h"
 #include "ragtime/client/Station.h"
+#include "ragtime/speech/Lexicon.h"
 
 namespace
 {
@@ -132,6 +135,32 @@ Java_org_ragtime_radio_NativeCore_decodePicture(JNIEnv* env, jobject, jbyteArray
     }
     catch (const std::exception& e) { fail(env, e); }
     catch (...) { env->ThrowNew(env->FindClass("java/lang/IllegalStateException"), "The picture could not be read"); }
+    return nullptr;
+}
+// Speech (core's speech::Lexicon): a line as words the voice says well, and
+// what the recogniser heard as ham text. Pure functions: no client, no lock.
+extern "C" JNIEXPORT jbyteArray JNICALL
+Java_org_ragtime_radio_NativeCore_speakable(JNIEnv* env, jobject, jbyteArray text, jboolean phonetics)
+{
+    try
+    {
+        ragtime::speech::SpeakOptions options;
+        options.phonetics = phonetics == JNI_TRUE;
+        const auto said = ragtime::speech::speakable(string(env, text), options);
+        return array(env, std::vector<uint8_t>(said.begin(), said.end()));
+    }
+    catch (const std::exception& e) { fail(env, e); }
+    return nullptr;
+}
+extern "C" JNIEXPORT jbyteArray JNICALL
+Java_org_ragtime_radio_NativeCore_dictated(JNIEnv* env, jobject, jbyteArray heard)
+{
+    try
+    {
+        const auto text = ragtime::speech::fromDictation(string(env, heard));
+        return array(env, std::vector<uint8_t>(text.begin(), text.end()));
+    }
+    catch (const std::exception& e) { fail(env, e); }
     return nullptr;
 }
 // Demo mode's net: one at a time, on a thread of its own. Returns its

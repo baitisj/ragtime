@@ -21,6 +21,7 @@ Building and testing are in [android/README.md](../android/README.md).
 - Request roll call.
 - Notifications of calls, `@` lines, ragchew lines and file offers while
   the app is out of sight.
+- Reading the net aloud, each station in a voice of its own.
 - Demo mode: simulated stations, to try it with no modem.
 
 Not yet: voice (a clip arrives as a plain file), reactions, editing a
@@ -190,6 +191,46 @@ last.
 Settings has the switch, "Notify me of calls and messages", on by
 default. When Android itself is blocking Ragtime's notifications the
 switch says so and offers Android's settings.
+
+## Speech
+
+Raggety reads the net aloud with the phone's own text-to-speech engine,
+in sight or not. Settings > Read aloud picks how much: Off, To me (the
+ragchew, and Broadcast lines addressed to the operator; the default) or
+Everything (every Broadcast line too). The operator's own lines are
+never read, nor what was on the screen when the connection started, nor
+what a new ragchew reads back from its log, and a burst of lines at
+once is cut to its last six. Hush, in the top bar while something is
+being said, stops it and drops what waits. Other sound ducks while a
+line is said.
+
+Each line goes through core's `speech::Lexicon` first
+(`core/include/ragtime/speech/Lexicon.h`): a callsign is spelled ("K C
+2 G", or "Kilo Charlie Two Golf" with "Spell callsigns phonetically"
+on), `@KC2G` is "to K C 2 G", a Q code is spelled, and the common
+abbreviations are said in full ("FB" is "fine business", "73" is
+"seventy-three"). A station's call is said before its line unless it
+said the line before too, in the same place and in the last two
+minutes. A line to another station says so ("to W 1 A W").
+
+**Voice actors.** Each station is read by an actor of its own, so
+stations can be told apart by ear on a busy net (`Speech.kt`, with
+`Speaker.kt` doing the speaking). An actor is one of the engine's
+voices on the phone (never one that needs the network) in the phone's
+language and any accent of it, at one of six pitches and three paces.
+The engine's own voice as it stands is the narrator's, for Raggety's
+own words ("K 7 Q T H called you"), and plays no station. A new station
+gets the best actor that no station heard in the last month plays,
+else one that no station heard in the last hour plays: every voice at
+its own pitch and pace first, then the other pitches and paces. Where
+it starts among the voices comes from the callsign (FNV-1a), so a
+station tends to sound the same on every phone. A station keeps its
+actor from day to day (`cast.json` in the app's files) unless another
+station heard in the last hour has it. Settings > Voice actors... lists
+the stations with how each sounds; Hear says "This is" and the call in
+that voice, Next picks the next actor and keeps it for that station,
+and Auto lets Raggety cast it again. An actor the operator picked is
+nobody else's.
 
 ## Demo mode
 
