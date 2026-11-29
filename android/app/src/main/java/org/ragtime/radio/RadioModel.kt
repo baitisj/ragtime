@@ -138,6 +138,8 @@ internal class RadioModel(application: Application) : AndroidViewModel(applicati
     fun hearActor(call:String) { speaker.start();speaker.preview(call,speaker.cast.actorFor(call,System.currentTimeMillis()),spelling) }
     /** The next actor in the pool, picked for this station by the operator, and heard. */
     fun nextActor(call:String) { val actor=speaker.cast.next(call,System.currentTimeMillis());speaker.pin(call,actor);speaker.preview(call,actor,spelling) }
+    /** Raggety's own words in the narrator's voice, read aloud or not: dictation's read-back. */
+    fun readBack(text:String) { speaker.start();speaker.say(Utterance("",text,announce=false,narrator=true),spelling) }
     /** Lets Raggety cast the station again. */
     fun autoActor(call:String) { speaker.pin(call,null) }
     /** Demo mode is running: made-up stations on a net inside the app, no modem. */

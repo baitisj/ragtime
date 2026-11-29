@@ -154,4 +154,22 @@ class SpeechTest {
         assertEquals(ReadMode.Mine, ReadMode.of(null))
         assertEquals(ReadMode.Everything, ReadMode.of("Everything"))
     }
+
+    @Test fun aCommandIsTheWholeUtterance() {
+        assertEquals(Spoken.Send, Spoken.of("Send it."))
+        assertEquals(Spoken.Send, Spoken.of("  send   IT "))
+        assertEquals(Spoken.Scratch, Spoken.of("Scratch that!"))
+        assertEquals(Spoken.ReadBack, Spoken.of("read it back"))
+        assertEquals(Spoken.Words, Spoken.of("send it to kilo charlie two golf"))
+        assertEquals(Spoken.Words, Spoken.of("I will send it later"))
+    }
+
+    @Test fun dictationJoinsTheDraft() {
+        assertEquals("KC2G", DictationText.join("", " KC2G "))
+        assertEquals("hello KC2G", DictationText.join("hello  ", "KC2G"))
+        assertEquals("hello", DictationText.join("hello", "  "))
+        val bias = DictationText.biasing(listOf("kc2g", "KC2G", ""))
+        assertTrue("send it" in bias && "Kilo" in bias && "KC2G" in bias)
+        assertEquals(1, bias.count { it == "KC2G" })
+    }
 }

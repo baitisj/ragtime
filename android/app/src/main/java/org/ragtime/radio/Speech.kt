@@ -172,3 +172,33 @@ internal class ReadAloud {
         return kept
     }
 }
+
+/** What a dictated utterance means when it is a command, not words for the line. */
+internal enum class Spoken { Words, Send, Scratch, ReadBack;
+    companion object {
+        /** Only the whole utterance counts, so "send it to KC2G" is words. */
+        fun of(heard: String): Spoken = when (heard.lowercase().filter { it.isLetter() || it == ' ' }.trim().replace(Regex(" +"), " ")) {
+            "send it", "send" -> Send
+            "scratch that", "scratch it", "clear it" -> Scratch
+            "read it back", "read back", "read it" -> ReadBack
+            else -> Words
+        }
+    }
+}
+
+internal object DictationText {
+    /** The words the recogniser is told to expect: the commands, the phonetic alphabet, and the calls about. */
+    fun biasing(calls: List<String>): List<String> =
+        listOf("send it", "scratch that", "read it back", "seventy-three", "stroke", "niner") +
+            listOf("Alfa","Bravo","Charlie","Delta","Echo","Foxtrot","Golf","Hotel","India","Juliett","Kilo","Lima","Mike",
+                "November","Oscar","Papa","Quebec","Romeo","Sierra","Tango","Uniform","Victor","Whiskey","X-ray","Yankee","Zulu") +
+            calls.filter { it.isNotEmpty() }.map { it.uppercase() }.distinct().take(30)
+
+    /** The draft with dictated text added after it. */
+    fun join(draft: String, words: String): String {
+        val w = words.trim()
+        if (w.isEmpty()) return draft
+        if (draft.isBlank()) return w
+        return draft.trimEnd() + " " + w
+    }
+}

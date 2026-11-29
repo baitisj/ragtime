@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -108,6 +109,47 @@ private fun RadioApp(model: RadioModel) {
     fun pickFile(target:String) { pickTarget=target;pickStation=model.settings.call;picker.launch(arrayOf("*/*")) }
     fun saveFile(row:TransferRow) { exportPath=row.path;exportName=row.name;saver.launch(row.name) }
     val chat=view=="Conversations"||view=="Field desk"
+    fun send(sendingThread:String) {
+        val draft=if(sendingThread=="Broadcast")broadcastDraft else sessionDraft
+        if(draft.isBlank())return
+        model.action(if(sendingThread=="Broadcast")"broadcast" else "session",draft) { ok ->
+            if(ok) { if(sendingThread=="Broadcast"&&broadcastDraft==draft)broadcastDraft="" else if(sendingThread=="Ragchew"&&sessionDraft==draft)sessionDraft="" }
+        }
+    }
+    // Dictation into the entry line (Dictation.kt). It only fills the draft;
+    // "send it", said on its own, is the operator pressing Send.
+    val context=LocalContext.current
+    val dictation=remember { Dictation(context) }
+    DisposableEffect(Unit) { onDispose { dictation.cancel() } }
+    var listening by remember { mutableStateOf(false) }
+    var heardSoFar by remember { mutableStateOf("") }
+    var dictationNote by remember { mutableStateOf("") }
+    fun listen() {
+        if(!dictation.available()) { dictationNote="This phone has no speech recogniser";return }
+        model.hush()
+        val into=thread
+        val ready=state.ready&&(into=="Broadcast"||state.phase==2)
+        listening=true;heardSoFar="";dictationNote=""
+        dictation.listen(state.stations.map { it.call }+state.peer,partial={ heardSoFar=it },heard={ words,spoken->
+            listening=false;heardSoFar=""
+            val current=if(into=="Broadcast")broadcastDraft else sessionDraft
+            when(spoken) {
+                Spoken.Words -> {
+                    val joined=DictationText.join(current,words)
+                    if(joined.toByteArray().size>2000)dictationNote="That would make the line too long"
+                    else if(into=="Broadcast")broadcastDraft=joined else sessionDraft=joined
+                }
+                Spoken.Scratch -> { if(into=="Broadcast")broadcastDraft="" else sessionDraft="";dictationNote="Scratched" }
+                Spoken.ReadBack -> model.readBack(current.ifBlank { "Nothing to read." })
+                Spoken.Send -> if(current.isBlank())model.readBack("Nothing to send.")
+                    else if(!ready)model.readBack("Not sent: there is no connection.")
+                    else { send(into);model.readBack("Sent.") }
+            }
+        },failed={ listening=false;heardSoFar="";dictationNote=it })
+    }
+    val microphone=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted->
+        if(granted)listen() else dictationNote="Raggety needs the microphone to take dictation"
+    }
     // A notification's tap lands on what it was about.
     LaunchedEffect(model.openRequest) {
         when(model.openRequest) {
@@ -223,13 +265,17 @@ private fun RadioApp(model: RadioModel) {
                         onValueChange={if(it.toByteArray().size<=2000){if(thread=="Broadcast")broadcastDraft=it else sessionDraft=it}},
                         modifier=Modifier.weight(1f),maxLines=4,label={Text(if(thread=="Broadcast")"To everyone on D2G" else "To ${state.peer.ifEmpty { "station" }}")})
                     val draft=if(thread=="Broadcast")broadcastDraft else sessionDraft
-                    FilledIconButton(enabled=canSend&&draft.isNotBlank(),onClick={
-                        val sendingThread=thread
-                        model.action(if(sendingThread=="Broadcast")"broadcast" else "session",draft) { ok ->
-                            if(ok) { if(sendingThread=="Broadcast"&&broadcastDraft==draft)broadcastDraft="" else if(sendingThread=="Ragchew"&&sessionDraft==draft)sessionDraft="" }
-                        }
-                    }) { Icon(Icons.Default.Send,"Send message") }
+                    val mic=painterResource(R.drawable.ic_mic)
+                    if(listening)FilledTonalIconButton(onClick={dictation.stop()},modifier=Modifier.testTag("dictate")) { Icon(mic,"Stop dictating") }
+                    else IconButton(onClick={
+                        if(androidx.core.content.ContextCompat.checkSelfPermission(context,Manifest.permission.RECORD_AUDIO)==android.content.pm.PackageManager.PERMISSION_GRANTED)listen()
+                        else microphone.launch(Manifest.permission.RECORD_AUDIO)
+                    },modifier=Modifier.testTag("dictate")) { Icon(mic,"Dictate") }
+                    FilledIconButton(enabled=canSend&&draft.isNotBlank(),onClick={ send(thread) }) { Icon(Icons.Default.Send,"Send message") }
                 }
+                if(listening||dictationNote.isNotEmpty())
+                    Text(if(listening)"Listening… $heardSoFar" else dictationNote,Modifier.fillMaxWidth().padding(start=16.dp,end=16.dp,bottom=8.dp),
+                        style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=2)
             } else {
                 FilesPage(model,onPick={pickFile(it)},onSave={saveFile(it)})
             }
