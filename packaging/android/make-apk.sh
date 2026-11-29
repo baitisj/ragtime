@@ -5,7 +5,9 @@
 #
 # Needs JDK 17 (JAVA_HOME) and an Android SDK (ANDROID_HOME) holding the
 # platform, NDK and CMake that android/README.md pins; the Gradle wrapper
-# fetches Gradle, and the first build clones OpenJPEG. The APK is signed
+# fetches Gradle, and the first build clones OpenJPEG and sotto. The APK
+# must carry libsotto and the Codec 2 it links, each a library of its own,
+# or voice is missing: that is checked here. The APK is signed
 # with the debug key: there is no store signing yet.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -20,6 +22,14 @@ commit=$(git rev-parse --short=7 HEAD 2>/dev/null || echo nogit)
 
 mkdir -p dist
 apk=$(ls android/app/build/outputs/apk/debug/*-debug.apk | head -1)
+# The native libraries, voice's two among them.
+listing=$(unzip -l "$apk")
+for lib in libragtime_jni.so libsotto.so libcodec2.so; do
+    if ! grep -q "lib/arm64-v8a/$lib\$" <<<"$listing"; then
+        echo "$apk has no lib/arm64-v8a/$lib" >&2
+        exit 1
+    fi
+done
 out="dist/Raggety-$name-b$code-$commit-arm64-debug.apk"
 cp "$apk" "$out"
 echo "$out"
