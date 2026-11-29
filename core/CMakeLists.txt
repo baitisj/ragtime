@@ -63,6 +63,10 @@ add_library(ragtime_core STATIC
     src/session/SessionLog.cpp
     # Searching the Broadcast and session logs (the Search tab, Ctrl+F).
     src/search/HistorySearch.cpp
+    # One station's engines behind a snapshot and actions (Raggety).
+    src/client/Station.cpp
+    src/client/StationFiles.cpp
+    src/client/StationGear.cpp
     # The radio's dial from rigctld (read only), the US data segments, and
     # the path log: src/radio/.
     src/radio/Bands.cpp

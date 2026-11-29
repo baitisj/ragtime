@@ -108,15 +108,13 @@ internal class RadioModel(application: Application) : AndroidViewModel(applicati
     private val main = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadScheduledExecutor { r -> Thread(r,"ragtime-host") }
     private val documents=Executors.newSingleThreadExecutor { r->Thread(r,"ragtime-documents") }
-    private var engine: Engine? = null
-    private var transport: HostTransport? = null
+    // Where the engines are (Seat.kt). The worker owns it.
+    private var seat: Seat? = null
     // Where the worker connects: the settings, or demo mode's loopback ports.
     private var link = HostSettings()
     @Volatile private var stationDirectory: File? = null
     @Volatile var requested = false
         private set
-    private var retryAt = 0L
-    private var failures = 0
     private var status = "Disconnected"
     private var error = ""
     private var lastJson = ""
@@ -130,8 +128,7 @@ internal class RadioModel(application: Application) : AndroidViewModel(applicati
     private fun failed(message: String) {
         // A failing native/storage operation must not recursively fail cleanup
         // or kill the scheduled worker, leaving a stale Connected screen.
-        runCatching { transport?.close() };transport=null
-        runCatching { engine?.invoke(1) }
+        runCatching { seat?.disconnect() }
         val wasDemo=link.demo
         stopDemo()
         error=message;status="Disconnected";requested=false
@@ -146,7 +143,7 @@ internal class RadioModel(application: Application) : AndroidViewModel(applicati
         val valid=value.validated();settings=valid
         requested=true
         worker.execute { guarded {
-            releaseSession();disconnectTransport(); engine?.close(); engine=null;stopDemo()
+            seat?.let { it.releaseSession();it.disconnect();it.close() };seat=null;stopDemo()
             val files=getApplication<Application>().filesDir
             val directory:File
             if(valid.demo) {
@@ -166,8 +163,8 @@ internal class RadioModel(application: Application) : AndroidViewModel(applicati
             }
             stationDirectory=directory
             alertTracker.reset();forgetPictures()
-            engine=Engine(valid.call,valid.locator,directory.absolutePath)
-            lastJson="";requested=true;failures=0;retryAt=0;error="";status="Connecting";publish()
+            seat=LocalSeat(link,valid.call,valid.locator,directory)
+            lastJson="";requested=true;error="";status="Connecting";publish()
         } }
     }
     /**
@@ -183,15 +180,15 @@ internal class RadioModel(application: Application) : AndroidViewModel(applicati
     private fun stopDemo() {
         // What the demo's stations said goes with the banner: none of it is
         // left on the screen to be taken for the air.
-        if(link.demo) { runCatching { engine?.close() };engine=null;link=HostSettings();stationDirectory=null;lastJson="";forgetPictures() }
+        if(link.demo) { runCatching { seat?.close() };seat=null;link=HostSettings();stationDirectory=null;lastJson="";forgetPictures() }
         runCatching { NativeCore.demoStop() }
         main.post { demoActive=false }
     }
-    fun disconnect() { worker.execute { guarded { requested=false;releaseSession();disconnectTransport();stopDemo();status="Disconnected";error="";publish() } } }
+    fun disconnect() { worker.execute { guarded { requested=false;seat?.let { it.releaseSession();it.disconnect() };stopDemo();status="Disconnected";error="";publish() } } }
     fun connectionFailed(message:String) { worker.execute { failed(message) } }
     fun action(name: String, value: String = "", completed: (Boolean) -> Unit = {}) {
         worker.execute {
-            val ok=try { engine?.action(name,value) ?: false } catch(e:Exception) { error=e.message ?: "Could not complete action";false }
+            val ok=try { seat?.action(name,value) ?: false } catch(e:Exception) { error=e.message ?: "Could not complete action";false }
             if(ok)error="" else if(error.isEmpty())error="Action unavailable: check the host connection and session state"
             guarded { publish() };main.post { completed(ok) }
         }
@@ -223,21 +220,9 @@ internal class RadioModel(application: Application) : AndroidViewModel(applicati
             } catch(e:Exception) { main.post { documentStatus=e.message ?: "Could not save file" } }
         }
     }
-    /**
-     * Closing the sockets does not end the modem's ARQ link: leave the
-     * ragchew while the command port is still open, as the desktop does on
-     * quit, so the next Connect can call again. Never on a broken transport.
-     */
-    private fun releaseSession() {
-        val open=transport ?: return
-        runCatching { engine?.action("abort");open.flush() }
-    }
-    private fun disconnectTransport() {
-        try { transport?.close() } finally { transport=null;engine?.invoke(1) }
-    }
 
     // Inline pictures. A picture's bytes are fetched on the worker, which
-    // owns the engine, and decoded on a thread of their own: a Cool-chic
+    // owns the seat, and decoded on a thread of their own: a Cool-chic
     // picture takes seconds, and the link must not wait for it.
     /** Decoded pictures by source: "s:ID" and "b:ID" while they move, "p:PATH" once saved. */
     val pictures = mutableStateMapOf<String, ImageBitmap>()
@@ -253,7 +238,7 @@ internal class RadioModel(application: Application) : AndroidViewModel(applicati
         if(pictureShown[source]==stamp||source in pictureBusy)return
         pictureBusy+=source
         worker.execute {
-            val bytes=runCatching { engine?.pictureBytes(source) }.getOrNull() ?: ByteArray(0)
+            val bytes=runCatching { seat?.pictureBytes(source) }.getOrNull() ?: ByteArray(0)
             pictureThread.execute {
                 val bitmap=runCatching { Pictures.decode(bytes) }.getOrNull()
                 main.post {
@@ -348,27 +333,14 @@ internal class RadioModel(application: Application) : AndroidViewModel(applicati
     }
     fun cancelPicture() { draftSerial++;pictureDraft=null;draftPixels=null;draftCoded=null }
     private fun step() {
-        val current=engine ?: return
+        val current=seat ?: return
         if(!requested)return
-        val now=System.currentTimeMillis()
-        if(transport==null && now>=retryAt) {
-            try { status="Connecting";transport=HostTransport(link,current) }
-            catch(e: Exception) { retry(e.message ?: "Could not reach host") }
-        }
-        try {
-            transport?.step()
-            if(transport?.ready==true&&status!="Connected") { status="Connected";failures=0;error="" }
-        } catch(e: Exception) { disconnectTransport();retry(e.message ?: "Host disconnected") }
-        if(transport==null && retryAt>now)status="Reconnecting in ${((retryAt-now+999)/1000).coerceAtLeast(1)} s"
+        val state=current.step(System.currentTimeMillis())
+        status=state.status;state.error?.let { error=it }
         publish()
     }
-    private fun retry(reason: String) {
-        failures++
-        val seconds=listOf(2,4,8,15,30)[(failures-1).coerceAtMost(4)]
-        retryAt=System.currentTimeMillis()+seconds*1000;error=reason
-    }
     private fun publish() {
-        val json=engine?.invoke(30)?.toString(Charsets.UTF_8) ?: ""
+        val json=seat?.snapshotJson() ?: ""
         val signature="$status\u0000$error\u0000$json"
         if(signature==lastJson)return
         lastJson=signature
@@ -383,7 +355,7 @@ internal class RadioModel(application: Application) : AndroidViewModel(applicati
     }
     override fun onCleared() {
         poll.cancel(false)
-        worker.execute { try { releaseSession();disconnectTransport() } finally { engine?.close();engine=null;stopDemo() } }
+        worker.execute { try { seat?.let { it.releaseSession();it.disconnect() } } finally { seat?.close();seat=null;stopDemo() } }
         worker.shutdown()
         documents.shutdown()
         pictureThread.shutdown()

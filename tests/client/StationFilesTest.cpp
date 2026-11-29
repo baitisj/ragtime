@@ -1,4 +1,4 @@
-// Two Android adapters, each on real sockets to its own fake data2g-host:
+// Two Stations, each on real sockets to its own fake data2g-host:
 // a session file offered, accepted, saved and checked; one declined; a
 // broadcast file received and checked; the Files rows kept across a restart;
 // and a path outside the station's own folder refused.
@@ -16,7 +16,7 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
-#include "AndroidClient.h"
+#include "ragtime/client/Station.h"
 #include "Check.h"
 #include "FakeHost.h"
 #include "Phone.h"

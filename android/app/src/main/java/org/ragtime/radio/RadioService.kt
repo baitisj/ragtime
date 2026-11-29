@@ -58,7 +58,7 @@ class RadioService : Service() {
     private fun notification(text:String):Notification {
         val open=PendingIntent.getActivity(this,0,Intent(this,MainActivity::class.java),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val stop=PendingIntent.getService(this,1,Intent(this,RadioService::class.java).setAction(STOP),PendingIntent.FLAG_IMMUTABLE)
-        return Notification.Builder(this,CHANNEL).setContentTitle(if(model.settings.demo)"Ragtime demo mode" else "Ragtime connected")
+        return Notification.Builder(this,CHANNEL).setContentTitle(if(model.settings.demo)"Raggety demo mode" else "Raggety connected")
             .setContentText(text).setSmallIcon(R.drawable.ic_stat_ragtime).setContentIntent(open)
             .setOngoing(true).setOnlyAlertOnce(true)
             .addAction(Notification.Action.Builder(null,if(model.settings.demo)"End demo" else "Disconnect",stop).build()).build()

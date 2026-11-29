@@ -17,8 +17,8 @@ get_filename_component(RAGTIME_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../../../.."
 add_subdirectory("${RAGTIME_ROOT}" ragtime)
 # Demo mode's net is the bench's fake data2g-host (tests/FakeHost.*, POSIX
 # sockets on loopback) with made-up stations on it: no modem and no radio.
-add_library(ragtime_jni SHARED Jni.cpp "${RAGTIME_ROOT}/platform/android/AndroidClient.cpp" "${RAGTIME_ROOT}/platform/android/AndroidFiles.cpp"
-    "${RAGTIME_ROOT}/platform/android/AndroidPictures.cpp" "${RAGTIME_ROOT}/platform/android/AndroidGear.cpp"
+# The engines behind the snapshot are core's client::Station.
+add_library(ragtime_jni SHARED Jni.cpp "${RAGTIME_ROOT}/platform/android/AndroidPictures.cpp"
     "${RAGTIME_ROOT}/platform/android/DemoAir.cpp" "${RAGTIME_ROOT}/tests/FakeHost.cpp")
 target_include_directories(ragtime_jni PRIVATE "${RAGTIME_ROOT}/platform/android" "${RAGTIME_ROOT}/tests")
 target_link_libraries(ragtime_jni PRIVATE ragtime_core ragtime_image)
