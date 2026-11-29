@@ -150,6 +150,9 @@ private fun RadioApp(model: RadioModel) {
     val microphone=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted->
         if(granted)listen() else dictationNote="Raggety needs the microphone to take dictation"
     }
+    val voiceMicrophone=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted->
+        if(!granted) { model.cancelVoice();dictationNote="Raggety needs the microphone to record a voice clip" }
+    }
     // A notification's tap lands on what it was about.
     LaunchedEffect(model.openRequest) {
         when(model.openRequest) {
@@ -259,6 +262,11 @@ private fun RadioApp(model: RadioModel) {
                             val target=if(thread=="Broadcast")"" else state.peer
                             DropdownMenuItem(text={Text("Picture")},onClick={attach=false;pickPicture(target)})
                             DropdownMenuItem(text={Text("File")},onClick={attach=false;pickFile(target)})
+                            DropdownMenuItem(text={Text("Voice clip")},onClick={
+                                attach=false;model.startVoice(target,model.settings.call)
+                                if(androidx.core.content.ContextCompat.checkSelfPermission(context,Manifest.permission.RECORD_AUDIO)!=android.content.pm.PackageManager.PERMISSION_GRANTED)
+                                    voiceMicrophone.launch(Manifest.permission.RECORD_AUDIO)
+                            })
                         }
                     }
                     OutlinedTextField(value=if(thread=="Broadcast")broadcastDraft else sessionDraft,
@@ -292,6 +300,7 @@ private fun RadioApp(model: RadioModel) {
             onAskNotifications={ if(Build.VERSION.SDK_INT>=33)notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS) })
     }
     model.pictureDraft?.let { PictureSheet(model,it) }
+    model.voiceDraft?.let { VoiceSheet(model,it) }
     if(gears) GearSheet(model) { gears=false }
     if(about) AboutRagtime(onNotice={notice=it}) { about=false }
     notice?.let { NoticeSheet(it) { notice=null } }
@@ -342,6 +351,8 @@ private fun MessageRow(row: ChatRow, compact: Boolean, model: RadioModel, files:
             // An inline picture, under its line: sharper each time more of it has come.
             if(row.pictureSource.isNotEmpty()) InlinePicture(model,row.pictureSource,
                 files.firstOrNull { it.key==row.file }?.done ?: 1L,"Picture from ${row.from}",maxWidth=if(compact)160 else 280)
+            // A voice clip, once its file is whole.
+            if(row.voice&&row.path.isNotEmpty()) VoiceButton(model,row.path)
             if(row.kind==1)TextButton(onClick=onFile) { Text("View in Files") }
             if(row.state.isNotEmpty())Text(row.state,style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
         }

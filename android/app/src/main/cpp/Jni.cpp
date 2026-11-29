@@ -11,6 +11,9 @@
 #include "DemoAir.h"
 #include "ragtime/client/Station.h"
 #include "ragtime/speech/Lexicon.h"
+#include "ragtime/voice/Chain.h"
+#include "ragtime/voice/Sotto.h"
+#include "ragtime/voice/Voice.h"
 
 namespace
 {
@@ -159,6 +162,98 @@ Java_org_ragtime_radio_NativeCore_dictated(JNIEnv* env, jobject, jbyteArray hear
     {
         const auto text = ragtime::speech::fromDictation(string(env, heard));
         return array(env, std::vector<uint8_t>(text.begin(), text.end()));
+    }
+    catch (const std::exception& e) { fail(env, e); }
+    return nullptr;
+}
+// Voice messages: libsotto, built beside this library into the APK and
+// loaded at run time (ragtime/voice/Sotto.h), never linked. No client and
+// no lock: each call makes its own encoder or decoder.
+extern "C" JNIEXPORT jbyteArray JNICALL
+Java_org_ragtime_radio_NativeCore_voiceProblem(JNIEnv* env, jobject)
+{
+    const auto& sotto = ragtime::voice::Sotto::library();
+    const std::string why = sotto.available() ? "" : sotto.info().why;
+    return array(env, std::vector<uint8_t>(why.begin(), why.end()));
+}
+extern "C" JNIEXPORT jintArray JNICALL
+Java_org_ragtime_radio_NativeCore_voiceSends(JNIEnv* env, jobject)
+{
+    const auto& sotto = ragtime::voice::Sotto::library();
+    std::vector<jint> codecs;
+    if (sotto.available())
+        for (uint8_t codec : sotto.info().sends) codecs.push_back(codec);
+    auto result = env->NewIntArray((jsize)codecs.size());
+    if (result && !codecs.empty()) env->SetIntArrayRegion(result, 0, (jsize)codecs.size(), codecs.data());
+    return result;
+}
+// A .sot file, or as much of it as has come, to its sound: 16 kHz mono,
+// sample 0 the clip's start. Empty when there is nothing to play.
+extern "C" JNIEXPORT jshortArray JNICALL
+Java_org_ragtime_radio_NativeCore_decodeVoice(JNIEnv* env, jobject, jbyteArray coded)
+{
+    try
+    {
+        const auto file = bytes(env, coded);
+        ragtime::voice::Clip clip;
+        std::vector<int16_t> sound;
+        if (ragtime::voice::readSot(file, clip) == ragtime::voice::ReadResult::Ok && !clip.frames.empty())
+            if (auto decoder = ragtime::voice::Sotto::library().decoder(clip.codec))
+                sound = decoder->decodeClip(clip.frames, clip.good);
+        auto result = env->NewShortArray((jsize)sound.size());
+        if (result && !sound.empty())
+            env->SetShortArrayRegion(result, 0, (jsize)sound.size(), reinterpret_cast<const jshort*>(sound.data()));
+        return result;
+    }
+    catch (const std::exception& e) { fail(env, e); }
+    return nullptr;
+}
+// The microphone's clip, at its own rate, through the voice chain (the
+// high-pass, the leveller and the limiter, aimed at sotto's levels; the
+// phone's own noise suppressor stands in for RNNoise) and sotto, as the
+// .sot file to send: empty for nothing but silence, or a clip too long.
+extern "C" JNIEXPORT jbyteArray JNICALL
+Java_org_ragtime_radio_NativeCore_encodeVoice(JNIEnv* env, jobject, jshortArray pcm, jint rate, jint codec)
+{
+    try
+    {
+        if (!pcm) throw std::invalid_argument("Missing sound");
+        if (rate < 8000 || rate > 96000) throw std::invalid_argument("Unusable sample rate");
+        const auto& sotto = ragtime::voice::Sotto::library();
+        if (!sotto.available()) throw std::runtime_error(sotto.info().why);
+        if (!sotto.sends((uint8_t)codec)) throw std::invalid_argument("This libsotto cannot send that rate");
+        const jsize count = env->GetArrayLength(pcm);
+        std::vector<int16_t> in((size_t)count);
+        env->GetShortArrayRegion(pcm, 0, count, reinterpret_cast<jshort*>(in.data()));
+        ragtime::voice::Chain chain(rate);
+        auto settings = chain.settings();
+        settings.noiseIn = false;
+        chain.setSettings(settings);
+        chain.startClip();
+        auto encoder = sotto.encoder((uint8_t)codec);
+        if (!encoder) throw std::runtime_error("libsotto gave no encoder");
+        std::vector<ragtime::voice::SottoFrame> frames;
+        std::vector<float> block, out;
+        std::vector<int16_t> samples;
+        auto code = [&] {
+            samples.resize(out.size());
+            ragtime::voice::toPcm16(out.data(), out.size(), samples.data());
+            encoder->push(samples.data(), samples.size(), frames);
+            out.clear();
+        };
+        constexpr size_t STEP = 4800;
+        for (size_t at = 0; at < in.size(); at += STEP)
+        {
+            const size_t n = std::min(STEP, in.size() - at);
+            block.resize(n);
+            for (size_t i = 0; i < n; i++) block[i] = in[at + i] / 32768.0f;
+            chain.process(block.data(), n, out);
+            code();
+        }
+        chain.finish(out);
+        code();
+        encoder->flush(frames);
+        return array(env, ragtime::voice::makeSot(frames, ragtime::voice::PauseGate(), (uint8_t)codec));
     }
     catch (const std::exception& e) { fail(env, e); }
     return nullptr;

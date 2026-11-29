@@ -83,10 +83,12 @@ void Station::collectFiles(uint64_t now) {
 
 bool Station::fileAction(const std::string& action, const std::string& value, uint64_t now) {
     std::string error;
-    // picture-*: the file is an inline picture's codestream (kind 0x01).
+    // picture-*: the file is an inline picture's codestream (kind 0x01);
+    // voice-*: a voice message, a .sot file (kind 0x03).
     const bool picture = action == "picture-broadcast" || action == "picture-offer";
-    const bool offer = action == "file-offer" || action == "picture-offer";
-    if (action == "file-broadcast" || offer || picture) {
+    const bool voice = action == "voice-broadcast" || action == "voice-offer";
+    const bool offer = action == "file-offer" || action == "picture-offer" || action == "voice-offer";
+    if (action == "file-broadcast" || offer || picture || voice) {
         std::string path = value, peer;
         if (offer) {
             auto split = value.find('\0');
@@ -100,8 +102,8 @@ bool Station::fileAction(const std::string& action, const std::string& value, ui
         const auto relative = source.lexically_relative(base);
         if (relative.empty() || *relative.begin() == ".." || !std::filesystem::is_regular_file(source))
             throw std::invalid_argument("Choose an app-private imported file");
-        auto id = offer ? sessionFiles_.offer(peer, path, now, error, picture)
-                        : broadcastFiles_.send(path, broadcastMode(), now, error, picture);
+        auto id = offer ? sessionFiles_.offer(peer, path, now, error, picture, voice)
+                        : broadcastFiles_.send(path, broadcastMode(), now, error, picture, voice);
         if (!id && !error.empty()) throw std::runtime_error(error);
         fileTraffic_.update(now);
         return id != 0;
@@ -150,7 +152,7 @@ std::string Station::fileSnapshot(uint64_t now) const {
                    const std::string& peer, const std::string& state, const std::string& path,
                    uint64_t size, uint64_t done, uint64_t at, bool ours, bool live, bool checked,
                    bool receive, bool decline, bool cancel, bool resume, bool forget, const std::string& error,
-                   bool picture) {
+                   bool picture, bool voice) {
         if (!first) out << ',';
         first = false;
         out << "{\"key\":" << json::quoted(key) << ",\"via\":" << json::quoted(via) << ",\"name\":" << json::quoted(name)
@@ -159,7 +161,7 @@ std::string Station::fileSnapshot(uint64_t now) const {
             << ",\"ours\":" << json::boolean(ours) << ",\"live\":" << json::boolean(live) << ",\"checked\":" << json::boolean(checked)
             << ",\"receive\":" << json::boolean(receive) << ",\"decline\":" << json::boolean(decline) << ",\"cancel\":" << json::boolean(cancel)
             << ",\"resume\":" << json::boolean(resume) << ",\"forget\":" << json::boolean(forget) << ",\"error\":" << json::quoted(error)
-            << ",\"picture\":" << json::boolean(picture) << '}';
+            << ",\"picture\":" << json::boolean(picture) << ",\"voice\":" << json::boolean(voice) << '}';
     };
     for (const auto& r : fileTraffic_.rows(now)) {
         const auto* t = sessionFiles_.transfer(r.id);
@@ -168,7 +170,7 @@ std::string Station::fileSnapshot(uint64_t now) const {
         add(std::string(kept ? "k:" : "s:") + std::to_string(r.id), "Session", r.name, r.peer, r.state,
             "", r.size, r.done, r.atMs, r.outgoing, !kept, false, asking, asking, !kept,
             kept && r.outgoing && session_.peer() == r.peer && session_.phase() == session::SessionChat::Phase::Connected,
-            kept, t ? t->error : std::string(), t != nullptr && t->picture);
+            kept, t ? t->error : std::string(), t != nullptr && t->picture, t != nullptr && t->voice);
     }
     for (const auto& r : broadcastFiles_.rows(now)) {
         broadcast::BroadcastFile f;
@@ -177,7 +179,7 @@ std::string Station::fileSnapshot(uint64_t now) const {
         const bool receive = !f.outgoing && (f.state == S::Heard || f.state == S::Incomplete);
         add("b:" + std::to_string(r.id), "Broadcast", r.name, r.peer, r.state, "", r.size, r.done,
             r.atMs, r.outgoing, true, f.complete, receive, receive,
-            f.outgoing || f.state == S::Receiving, false, false, f.error, f.picture);
+            f.outgoing || f.state == S::Receiving, false, false, f.error, f.picture, f.voice);
     }
     for (const auto& f : fileHistory_.entries()) {
         const bool saved = f.result == files::FinishedFile::Result::Saved;
@@ -186,7 +188,7 @@ std::string Station::fileSnapshot(uint64_t now) const {
             f.name, f.peer, files::resultLabel(f), saved || sent ? f.path : std::string(), f.size,
             saved || sent ? f.size : 0, f.atMs, f.outgoing, false,
             files::checkedWhole(f) || (f.via == files::Via::Broadcast && saved),
-            false, false, false, false, true, f.reason, f.picture);
+            false, false, false, false, true, f.reason, f.picture, f.voice);
     }
     return out.str() + ']';
 }

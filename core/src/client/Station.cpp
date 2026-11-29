@@ -164,7 +164,7 @@ bool Station::action(const std::string& name, const std::string& value, uint64_t
 {
     now_ = now;
     bool ok = false;
-    if (name.compare(0, 5, "file-") == 0 || name.compare(0, 8, "picture-") == 0) ok = fileAction(name, value, now);
+    if (name.compare(0, 5, "file-") == 0 || name.compare(0, 8, "picture-") == 0 || name.compare(0, 6, "voice-") == 0) ok = fileAction(name, value, now);
     else if (name == "gear" || name.compare(0, 5, "gear-") == 0) ok = gearAction(name, value);
     else if (name == "broadcast") ok = link_.groupOpen() && !broadcast_.send(value, broadcastMode(), now).empty();
     else if (name == "session") ok = session_.send(value, now) != 0;
@@ -237,16 +237,19 @@ std::string Station::snapshot(uint64_t now) const
         // bytes as they come), or a line from the log (its path).
         std::string file;
         bool isPicture = m.picture;
+        bool isVoice = m.voice;
         broadcast::BroadcastFile live;
         if (m.kind == broadcast::Message::Kind::File && m.file != 0 && broadcastFiles_.find(m.file, now, live))
         {
             file = "b:" + std::to_string(m.file);
             isPicture = live.picture;
+            isVoice = live.voice;
         }
         out << "{\"id\":" << m.id << ",\"from\":" << json::quoted(m.from) << ",\"text\":" << json::quoted(text)
             << ",\"to\":" << json::quoted(m.to) << ",\"ours\":" << json::boolean(m.ours) << ",\"time\":" << m.atMs
             << ",\"state\":" << json::quoted(m.kind == broadcast::Message::Kind::File ? m.outcome : broadcast::stateLabel(m.state)) << ",\"kind\":" << (int)m.kind
-            << ",\"file\":" << json::quoted(file) << ",\"path\":" << json::quoted(m.path) << ",\"picture\":" << json::boolean(isPicture) << '}';
+            << ",\"file\":" << json::quoted(file) << ",\"path\":" << json::quoted(m.path) << ",\"picture\":" << json::boolean(isPicture)
+            << ",\"voice\":" << json::boolean(isVoice) << '}';
     }
     out << "],\"session\":["; first = true;
     auto sessionRow = [&](const session::Message& m, const std::string& file) {
@@ -256,7 +259,8 @@ std::string Station::snapshot(uint64_t now) const
             << ",\"ours\":" << json::boolean(m.ours) << ",\"time\":" << m.atMs
             << ",\"state\":" << json::quoted(m.kind == session::Message::Kind::File ? std::string() : session::stateLabel(m.state))
             << ",\"kind\":" << (int)m.kind << ",\"past\":" << json::boolean(m.past)
-            << ",\"file\":" << json::quoted(file) << ",\"path\":" << json::quoted(m.path) << ",\"picture\":" << json::boolean(m.picture) << '}';
+            << ",\"file\":" << json::quoted(file) << ",\"path\":" << json::quoted(m.path) << ",\"picture\":" << json::boolean(m.picture)
+            << ",\"voice\":" << json::boolean(m.voice) << '}';
     };
     // This ragchew's files go in among its lines, by time: the finished
     // ones, and the pictures still coming or going, which show as they do.

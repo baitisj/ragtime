@@ -42,6 +42,7 @@ private fun TransferCard(model:RadioModel,row:TransferRow,connected:Boolean,acti
             Text("${row.via} · ${if(row.ours)"To" else "From"} ${row.peer}",style=MaterialTheme.typography.bodySmall)
             Text(row.shownState,style=MaterialTheme.typography.bodyMedium)
             if(row.pictureSource.isNotEmpty())InlinePicture(model,row.pictureSource,row.done,"Picture ${row.name}",maxWidth=200)
+            if(row.voice&&row.path.isNotEmpty()&&!row.live)VoiceButton(model,row.path)
             if(row.size>0) {
                 LinearProgressIndicator(progress={(row.done.toFloat()/row.size).coerceIn(0f,1f)},modifier=Modifier.fillMaxWidth())
                 Text("${row.done} / ${row.size} bytes",style=MaterialTheme.typography.labelSmall)

@@ -18,26 +18,51 @@ an engineering audit, not legal advice.
 | LLVM libc++, libc++abi, libunwind and compiler-rt builtins, linked statically from NDK 28.2 | inside `libragtime_jni.so` | Apache-2.0 with LLVM exceptions | Nothing: the exception lifts the notice conditions for runtime code a compiler embeds. Listing it is a courtesy. |
 | OpenJPEG 2.5.3, for JPEG 2000 pictures | inside `libragtime_jni.so` | BSD-2-Clause, © Université catholique de Louvain and others | Its copyright notices, conditions and disclaimer with the binary: in Open source licences, from `assets/licenses/openjpeg.txt`. |
 | Ragtime's port of Cool-chic, for pictures a desktop sends that way (`image/src/coolchic/`) | inside `libragtime_jni.so` | BSD-3-Clause, © Orange; its fitting code follows SOAP, MIT, © Nikhil Vyas | Both notices with the binary: in Open source licences, read from `image/src/coolchic/` when the APK is built. |
+| sotto, for voice messages (fetched at the commit `packaging/sotto.sh` pins) | `libsotto.so`, a library of its own | MIT, © 2026 baitisj and contributors | Its notice with the binary: in Open source licences, from `assets/licenses/sotto-mit.txt`. |
+| Codec 2 (sotto's fork, `codec/codec2/` in sotto's repository), which sotto links | `libcodec2.so`, a library of its own | LGPL-2.1, © David Rowe and the Codec 2 contributors | See "Codec 2 and the LGPL" below. |
 | Natural Earth coast, border, lake and admin-1 lines | tables in the core (`core/src/globus/`) | Public domain | Nothing. A credit is welcome. |
 | HamText table 0 | a table in the core | Ragtime's own | Built from Ragtime's and Glissando's own chat lines and docs (`tools/ham_table/`). |
 
 83 Java and Kotlin modules resolve, every one Apache-2.0. The native
-library needs only `libm`, `libdl` and `libc` from the system.
+libraries need only `libm`, `libdl` and `libc` from the system, and
+`libsotto.so` needs `libcodec2.so` beside it.
 
 ## What is not in it
 
-Checked by the library's strings and its build flags
+Checked by the libraries' strings and the build flags
 (`android/app/src/main/cpp/CMakeLists.txt` turns each off): Hamlib
-(LGPL), sotto (MIT, with KISS FFT, BSD-3), libheif and libde265 (LGPL-3),
-RNNoise and libwebp (BSD), wxWidgets, and anything of Data2G's
-(Artistic-2.0 with its interface exception). So the APK carries **no
-copyleft code** and owes nobody source. Pictures do not change that:
-the phone reads WebP and HEIF with Android's own decoders, so neither
-libwebp nor the LGPL libheif comes with them.
+(LGPL), libheif and libde265 (LGPL-3), RNNoise and libwebp (BSD),
+wxWidgets, and anything of Data2G's (Artistic-2.0 with its interface
+exception). Pictures bring no copyleft code: the phone reads WebP and
+HEIF with Android's own decoders, so neither libwebp nor the LGPL libheif
+comes with them.
 
-Bringing voice to Android would not change that. Since sotto da438c7
-libsotto has no Codec 2 in it: it is MIT, with KISS FFT (BSD-3) built in,
-so the APK would owe their two notices and nothing more.
+## Codec 2 and the LGPL
+
+Codec 2, through sotto, is the APK's only copyleft code. LGPL-2.1 lets a
+program use a library under it, on terms, without the program coming
+under it; Raggety meets them this way:
+
+- **A library of its own, never linked.** `libcodec2.so` sits beside
+  `libsotto.so` in the APK. `libragtime_jni.so` links neither: core's
+  `voice::Sotto` opens `libsotto.so` with `dlopen`, as the desktop does
+  (section 6(b), "a suitable shared library mechanism"). Raggety works
+  without them, saying voice is missing.
+- **Replaceable.** Raggety's whole source is public and MIT, and builds
+  both libraries from source (`cmake/FetchSotto.cmake`), so anyone can
+  build the APK with a Codec 2 of their own. A signed APK can't have
+  one file swapped inside it, but a rebuilt one, signed by its builder,
+  installs the same way; that is the usual reading for an app store.
+- **Its source.** The exact source is sotto's repository at the pinned
+  commit, folder `codec/codec2/`. Open source licences names it beside
+  the LGPL's full text (`assets/licenses/codec2-lgpl-2.1.txt`), as
+  section 6 asks. If the APK is ever handed out where that repository
+  might not be reachable, carry the source with it, or a written offer.
+- **Its notices.** The LGPL's text and Codec 2's copyright, in the app.
+
+The two licence files in `android/app/src/main/assets/licenses/` are
+copies of the fetched ones; the native build fails if they differ, so
+the app's notices follow the pin.
 
 ## What appears in the app
 
@@ -51,6 +76,9 @@ All three are in the app (`Notices.kt`, checked by `AboutTest`).
      Project), Kotlin and kotlinx.coroutines (JetBrains), Guava (Google).
    - OpenJPEG's notice and the Cool-chic port's (with SOAP's), each in
      full: BSD and MIT ask for them with every binary.
+   - sotto's MIT notice, and Codec 2's: the LGPL-2.1 in full, its
+     copyright, that it is a library the operator may replace, and where
+     its source is.
    - As courtesies: the LLVM runtime libraries (Apache-2.0 with LLVM
      exceptions) and Natural Earth (public domain).
 

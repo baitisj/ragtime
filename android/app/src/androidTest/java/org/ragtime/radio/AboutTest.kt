@@ -39,6 +39,10 @@ class AboutTest {
         // The picture codecs' notices: OpenJPEG's and the Cool-chic port's.
         app.onNodeWithTag("notice-list").performScrollToNode(hasText("Universite catholique de Louvain",substring=true))
         app.onNodeWithTag("notice-list").performScrollToNode(hasText("Copyright 2023-2026 Orange",substring=true))
+        // Voice: sotto's notice, and Codec 2's LGPL with where its source is.
+        app.onNodeWithTag("notice-list").performScrollToNode(hasText("Copyright (c) 2026 baitisj and contributors",substring=true))
+        app.onNodeWithTag("notice-list").performScrollToNode(hasText("so you may replace it with a build of your own",substring=true))
+        app.onNodeWithTag("notice-list").performScrollToNode(hasText("GNU LESSER GENERAL PUBLIC LICENSE",substring=true))
         app.onNodeWithTag("notice-list").performScrollToNode(hasText("Libraries under the Apache License 2.0"))
         app.onNodeWithTag("notice-list").performScrollToNode(hasText("END OF TERMS AND CONDITIONS",substring=true))
         app.onNodeWithTag("notice-list").performScrollToNode(hasText("Raggety does not contain Data2G.",substring=true))
