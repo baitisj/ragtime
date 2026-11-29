@@ -14,13 +14,17 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.AndroidViewModel
 import org.json.JSONObject
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 internal data class ChatRow(val id: Long, val from: String, val text: String, val to: String, val ours: Boolean, val time: Long, val state: String, val kind: Int,
     val past: Boolean = false,
-    // A file's row: its key while the file engines have it, its path once saved, and whether it is an inline picture.
-    val file: String = "", val path: String = "", val picture: Boolean = false) {
+    // A file's row: its key while the file engines have it, its path once saved, and whether it is an inline picture or a voice clip.
+    val file: String = "", val path: String = "", val picture: Boolean = false, val voice: Boolean = false) {
     /** Where an inline picture's bytes are, for RadioModel.wantPicture; empty if this is no picture. */
     val pictureSource: String get() = if(!picture) "" else if(file.isNotEmpty()) file else if(path.isNotEmpty()) "p:$path" else ""
 }
@@ -30,7 +34,7 @@ internal data class StationRow(val call: String, val where: String, val status: 
 internal data class TransferRow(val key:String,val via:String,val name:String,val peer:String,val state:String,val path:String,
     val size:Long,val done:Long,val time:Long,val ours:Boolean,val live:Boolean,val checked:Boolean,
     val receive:Boolean,val decline:Boolean,val cancel:Boolean,val resume:Boolean,val forget:Boolean,val error:String,
-    val picture:Boolean=false) {
+    val picture:Boolean=false,val voice:Boolean=false) {
     val pictureSource: String get() = if(!picture) "" else if(live&&(key.startsWith("s:")||key.startsWith("b:"))) key else if(path.isNotEmpty()) "p:$path" else ""
     /**
      * The state as the phone says it. A file of ours on D2G that has all gone stays open for a
@@ -61,7 +65,7 @@ internal data class RadioSnapshot(
                 val array = j.getJSONArray(name)
                 return (0 until array.length()).map { i -> array.getJSONObject(i).let {
                     ChatRow(it.getLong("id"),it.getString("from"),it.getString("text"),it.optString("to"),it.getBoolean("ours"),it.getLong("time"),it.getString("state"),it.getInt("kind"),it.optBoolean("past"),
-                        it.optString("file"),it.optString("path"),it.optBoolean("picture"))
+                        it.optString("file"),it.optString("path"),it.optBoolean("picture"),it.optBoolean("voice"))
                 } }
             }
             val stations = j.getJSONArray("stations")
@@ -71,7 +75,7 @@ internal data class RadioSnapshot(
                     TransferRow(it.getString("key"),it.getString("via"),it.getString("name"),it.getString("peer"),it.getString("state"),it.getString("path"),
                         it.getLong("size"),it.getLong("done"),it.getLong("time"),it.getBoolean("ours"),it.getBoolean("live"),it.getBoolean("checked"),
                         it.getBoolean("receive"),it.getBoolean("decline"),it.getBoolean("cancel"),it.getBoolean("resume"),it.getBoolean("forget"),it.getString("error"),
-                        it.optBoolean("picture"))
+                        it.optBoolean("picture"),it.optBoolean("voice"))
                 } },
                 gear=GearState.parse(j.optJSONObject("gear")))
         }
@@ -79,7 +83,7 @@ internal data class RadioSnapshot(
 }
 
 internal class RadioModel(application: Application) : AndroidViewModel(application) {
-    private companion object { const val MAX_PICTURES=24 }
+    companion object { private const val MAX_PICTURES=24; const val DRAFT_VOICE="\u0000draft" }
     private val preferences = application.getSharedPreferences("radio", 0)
     var settings by mutableStateOf(HostSettings(preferences.getString("host", "")!!, preferences.getString("call", "")!!, preferences.getString("locator", "")!!, preferences.getInt("kiss",8100),preferences.getInt("command",8300),preferences.getBoolean("demo",false)))
         private set
@@ -377,6 +381,129 @@ internal class RadioModel(application: Application) : AndroidViewModel(applicati
         }
     }
     fun cancelPicture() { draftSerial++;pictureDraft=null;draftPixels=null;draftCoded=null }
+
+    // Voice clips (Voice.kt): sotto through the engines' own library.
+    /** Why voice can't be used here, or empty. */
+    val voiceProblem:String by lazy { runCatching { String(NativeCore.voiceProblem()) }.getOrElse { it.message ?: "Voice could not be loaded" } }
+    /** The rates (codecs) this phone's libsotto sends, fastest first. */
+    val voiceRates:List<Int> by lazy { runCatching { NativeCore.voiceSends().toList() }.getOrDefault(emptyList()) }
+    /** The clip being recorded or made ready (VoiceSheet), or none. */
+    var voiceDraft by mutableStateOf<VoiceDraft?>(null)
+        private set
+    /** The path of the clip playing, DRAFT_VOICE for the draft, or empty. */
+    var playingVoice by mutableStateOf("")
+        private set
+    private val voicePlayer by lazy { VoicePlayer(getApplication<Application>()) }
+    private var recorder:VoiceRecorder?=null
+    private var voicePcm:ShortArray?=null
+    private var voicePcmRate=0
+    private var voiceCoded:ByteArray?=null
+    private var voiceSerial=0
+    private var playSerial=0
+    fun startVoice(target:String,station:String) {
+        cancelVoice()
+        val codec=preferences.getInt("voiceRate",2).takeIf { it in voiceRates } ?: voiceRates.firstOrNull() ?: 2
+        voiceDraft=VoiceDraft(target,station,codec)
+    }
+    fun chooseVoiceRate(codec:Int) {
+        val draft=voiceDraft ?: return
+        preferences.edit().putInt("voiceRate",codec).apply()
+        voiceDraft=draft.copy(codec=codec)
+        codeVoice()
+    }
+    /** The caller has RECORD_AUDIO. */
+    fun recordVoice() {
+        val draft=voiceDraft ?: return
+        stopVoice();hush()
+        voicePcm=null;voiceCoded=null;voiceSerial++
+        val r=VoiceRecorder { seconds->
+            voiceDraft=voiceDraft?.copy(seconds=seconds)
+            // Stopped by itself at its longest.
+            if(recorder?.recording==false&&voiceDraft?.recording==true)stopRecording()
+        }
+        try { r.start();recorder=r;voiceDraft=draft.copy(recording=true,seconds=0.0,bytes=0,ready=false,error="") }
+        catch(e:Exception) { voiceDraft=draft.copy(recording=false,error=e.message ?: "The microphone could not be opened") }
+    }
+    fun stopRecording() {
+        val r=recorder ?: return
+        recorder=null
+        val pcm=r.stop()
+        voicePcm=pcm;voicePcmRate=r.rate
+        voiceDraft=voiceDraft?.copy(recording=false,seconds=pcm.size.toDouble()/maxOf(1,r.rate))
+        codeVoice()
+    }
+    private fun codeVoice() {
+        val draft=voiceDraft ?: return
+        val pcm=voicePcm ?: return
+        val rate=voicePcmRate
+        val serial=++voiceSerial
+        voiceCoded=null
+        voiceDraft=draft.copy(busy=true,ready=false,error="")
+        documents.execute {
+            val result=runCatching { NativeCore.encodeVoice(pcm,rate,draft.codec) }
+            main.post { if(serial==voiceSerial) {
+                val coded=result.getOrNull()
+                voiceCoded=coded?.takeIf { it.isNotEmpty() }
+                voiceDraft=voiceDraft?.copy(busy=false,ready=voiceCoded!=null,bytes=coded?.size ?: 0,error=when {
+                    coded==null -> result.exceptionOrNull()?.message ?: "The clip could not be coded"
+                    coded.isEmpty() -> "Nothing but silence: there is nothing to send"
+                    else -> ""
+                })
+            } }
+        }
+    }
+    /** The draft as the far end will hear it: decoded from the very bytes that go. */
+    fun hearDraftVoice() { voiceCoded?.let { play(DRAFT_VOICE,it) } }
+    /** A clip on a card or in Files, from its file. */
+    fun playVoice(path:String) {
+        val serial=++playSerial
+        playingVoice=path
+        documents.execute {
+            val coded=runCatching { File(path).readBytes() }.getOrNull()
+            main.post { if(serial==playSerial) { if(coded==null) { playingVoice="";documentStatus="The voice clip could not be read" } else play(path,coded) } }
+        }
+    }
+    private fun play(key:String,coded:ByteArray) {
+        hush()
+        val serial=++playSerial
+        playingVoice=key
+        documents.execute {
+            val sound=runCatching { NativeCore.decodeVoice(coded) }.getOrNull()
+            main.post { if(serial==playSerial) {
+                if(sound==null||sound.isEmpty()) { playingVoice="";documentStatus=voiceProblem.ifEmpty { "This voice clip cannot be played" };return@post }
+                voicePlayer.play(sound) { if(serial==playSerial)playingVoice="" }
+            } }
+        }
+    }
+    fun stopVoice() { playSerial++;playingVoice="";voicePlayer.stop() }
+    fun sendVoice() {
+        val draft=voiceDraft ?: return
+        val coded=voiceCoded ?: return
+        val base=stationDirectory
+        if(base==null||settings.call!=draft.station) { voiceDraft=draft.copy(error="Connect before sending the clip");return }
+        val name="voice-"+SimpleDateFormat("yyyyMMdd-HHmmss",Locale.ROOT).apply { timeZone=TimeZone.getTimeZone("UTC") }.format(Date())+".sot"
+        cancelVoice()
+        documentStatus="Queuing $name…"
+        documents.execute {
+            val directory=File(base,"outgoing/"+java.util.UUID.randomUUID()).apply { mkdirs() }
+            val file=File(directory,name)
+            try {
+                file.writeBytes(coded)
+                main.post {
+                    action(if(draft.target.isEmpty())"voice-broadcast" else "voice-offer",
+                        if(draft.target.isEmpty())file.absolutePath else "${draft.target}\u0000${file.absolutePath}") { ok->
+                        documentStatus=if(ok)"Queued $name" else "The voice clip was not queued"
+                        if(!ok)directory.deleteRecursively()
+                    }
+                }
+            } catch(e:Exception) { directory.deleteRecursively();main.post { documentStatus=e.message ?: "Could not queue the voice clip" } }
+        }
+    }
+    fun cancelVoice() {
+        recorder?.stop();recorder=null
+        if(playingVoice==DRAFT_VOICE)stopVoice()
+        voiceSerial++;voiceDraft=null;voicePcm=null;voiceCoded=null
+    }
     private fun step() {
         val current=seat ?: return
         if(!requested)return
@@ -408,6 +535,7 @@ internal class RadioModel(application: Application) : AndroidViewModel(applicati
         documents.shutdown()
         pictureThread.shutdown()
         if(speakerMade)speaker.shutdown()
+        recorder?.stop();voicePlayer.stop()
         super.onCleared()
     }
 }

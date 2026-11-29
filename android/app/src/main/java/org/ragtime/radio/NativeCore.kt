@@ -19,6 +19,14 @@ internal object NativeCore {
     external fun speakable(text: ByteArray, phonetics: Boolean): ByteArray
     /** What a speech recogniser heard, as ham text for the entry line ("kilo charlie two golf" is KC2G). */
     external fun dictated(heard: ByteArray): ByteArray
+    /** Voice messages, through libsotto (its own library in the APK, opened at run time). Why voice can't be used, or empty. */
+    external fun voiceProblem(): ByteArray
+    /** The codecs this libsotto sends, fastest first (2 is 2400 bit/s, 3 1200, 4 600, 5 400). */
+    external fun voiceSends(): IntArray
+    /** A .sot file to its sound, 16 kHz mono from the clip's start; empty if there is nothing to play. */
+    external fun decodeVoice(coded: ByteArray): ShortArray
+    /** The microphone's clip at its rate, through the voice chain and sotto, as the .sot file to send; empty for silence. */
+    external fun encodeVoice(pcm: ShortArray, rate: Int, codec: Int): ByteArray
 }
 
 internal class Engine(call: String, locator: String, directory: String) : AutoCloseable {

@@ -18,7 +18,8 @@ android {
         versionName = "0.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += "arm64-v8a" }
-        externalNativeBuild { cmake { targets += "ragtime_jni" } }
+        // libsotto (and the Codec 2 it brings) for voice messages, beside the JNI library.
+        externalNativeBuild { cmake { targets += listOf("ragtime_jni", "ragtime_sotto") } }
     }
     externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.22.1" } }
     // Shared builds say what they are: raggety-0.2.0-b3-debug.apk.
