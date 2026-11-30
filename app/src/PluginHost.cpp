@@ -252,6 +252,7 @@ void PluginHost::setOn(const std::string& id, bool on)
     if (!p->dev) setPluginOn(id, on);
     if (!on)
     {
+        p->raiseAfterRestart = false;
         if (p->process != nullptr)
             stop(*p, false);
         else
@@ -292,6 +293,7 @@ void PluginHost::restart(const std::string& id)
     if (p == nullptr || p->state == State::Broken || !p->on) return;
     p->crashes = 0;
     p->problem.clear();
+    p->raiseAfterRestart = true;
     if (p->process != nullptr)
         stop(*p, true);
     else
@@ -644,6 +646,14 @@ void PluginHost::tick()
                                                    : std::string()));
         }
         setState(p, link.answering() ? State::Running : State::NotAnswering);
+        if (p.raiseAfterRestart)
+        {
+            // The hello reply was written before this notification, so the
+            // plugin's on_ready handlers will run before on_window_raise.
+            // Ordinary app startup must not steal focus.
+            p.raiseAfterRestart = false;
+            link.raiseWindow(now);
+        }
     }
     appsMayHaveChanged();
     board_.pump(now);

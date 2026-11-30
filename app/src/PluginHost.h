@@ -93,6 +93,9 @@ public:
         std::string errLine;
         uint64_t stopByMs = 0;          // Stopping: killed if still there by then
         bool restartAfterStop = false;
+        // An explicit Settings > Plugins Restart should also show the plugin
+        // once its new process finishes the hello handshake.
+        bool raiseAfterRestart = false;
     };
 
     static constexpr size_t LOG_LINES = 200;

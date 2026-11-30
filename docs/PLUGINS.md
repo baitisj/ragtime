@@ -23,7 +23,9 @@ record (`0x50`) and the app number table.
 - **A plugin is a child process.** Ragtime starts it from its manifest
   (Installing, below) and stops it when Ragtime quits or the operator
   turns it off. A plugin that crashes is restarted once, then waits for
-  the operator.
+  the operator. **Restart** in Settings > Plugins starts an enabled but
+  stopped plugin (or restarts a running one), then asks it to show its
+  window or tab after its hello. Normal automatic startup leaves focus alone.
 - **Messages are JSON-RPC 2.0, one per line.** Each message is one JSON
   object in UTF-8 on a line of its own, ended by `\n`. JSON escapes any
   newline inside a string, so a line is always one message. Ragtime

@@ -121,6 +121,7 @@ PluginsDialog::PluginsDialog(wxWindow* parent, PluginHost& host)
                        "miss it ask for repairs, as sealed messages are. Each seal is a transmission of its own. "
                        "Untick, and it sends nothing sealed");
     restart_ = new wxButton(this, wxID_ANY, "Restart");
+    restart_->SetToolTip("Start or restart this enabled plugin and show its window or tab");
     uninstall_ = new wxButton(this, wxID_ANY, "Uninstall...");
     uninstall_->SetToolTip("Stops it and takes it out of the plugins folder, after asking");
     row->Add(on_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 16);
