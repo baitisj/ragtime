@@ -7,7 +7,7 @@
 // and in a ragchew: 73 to a 73, a wave to a CQ, and otherwise a thumbs
 // up, a laugh, a cheer or FB.
 //
-//   ragtime_fake_air [--bots N] [--airtime MS] [--call CALL] [--fade] [--rate BPS]
+//   ragtime_fake_air [--port-offset N] [--bots N] [--airtime MS] [--call CALL] [--fade] [--rate BPS]
 //                    [--loss PCT] [--files] [--voice] [--voice-file FILE.sot] [--no-snr] [--no-cut]
 //                    [--no-reasons] [--no-hands] [--lose-headers PCT] [--app-bot tictactoe|telautograph] [--plain-kiss [BYTES]]
 //                    [--rig PORT [--dial HZ] [--dial-hop] [--rig-vfo] [--rig-yaesu] [--rig-swr X]
@@ -1234,6 +1234,7 @@ int main(int argc, char** argv)
 {
     int bots = 4;
     int airtimeMs = 1500;
+    int portOffset = 0;
     std::string callWho;
     std::vector<std::string> appBots;
     bool fades = false;
@@ -1262,6 +1263,8 @@ int main(int argc, char** argv)
             bots = std::atoi(argv[++i]);
         else if (std::strcmp(argv[i], "--airtime") == 0 && i + 1 < argc)
             airtimeMs = std::atoi(argv[++i]);
+        else if (std::strcmp(argv[i], "--port-offset") == 0 && i + 1 < argc)
+            portOffset = std::atoi(argv[++i]);
         else if (std::strcmp(argv[i], "--call") == 0 && i + 1 < argc)
             callWho = argv[++i];
         else if (std::strcmp(argv[i], "--fade") == 0)
@@ -1321,7 +1324,7 @@ int main(int argc, char** argv)
             replayOptions.speed = std::atof(argv[++i]);
         else
         {
-            std::fprintf(stderr, "usage: ragtime_fake_air [--bots N] [--airtime MS] [--call CALL] [--fade] "
+            std::fprintf(stderr, "usage: ragtime_fake_air [--port-offset N] [--bots N] [--airtime MS] [--call CALL] [--fade] "
                                  "[--rate BPS] [--loss PCT] [--files] [--voice] [--voice-file FILE.sot] "
                                  "[--no-snr] [--no-cut] [--no-reasons] [--no-hands] [--lose-headers PCT] [--app-bot tictactoe|telautograph] [--plain-kiss [BYTES]] "
                                  "[--rig PORT [--dial HZ] [--dial-hop] [--rig-vfo] [--rig-yaesu] [--rig-swr X] "
@@ -1332,6 +1335,11 @@ int main(int argc, char** argv)
         }
     }
     if (!replayPaths.empty()) return replay(replayPaths, replayOptions);
+    if (portOffset < 0 || portOffset > 57000)
+    {
+        std::fprintf(stderr, "ragtime_fake_air: --port-offset must be between 0 and 57000\n");
+        return 2;
+    }
     const int maxBots = (int)(sizeof(PROFILES) / sizeof(PROFILES[0]));
     if (bots < 0) bots = 0;
     if (bots > maxBots) bots = maxBots;
@@ -1344,8 +1352,8 @@ int main(int argc, char** argv)
     std::unique_ptr<FakeRig> rig;
     try
     {
-        a = std::make_unique<FakeHost>(air, 2, 8100, 8300);
-        b = std::make_unique<FakeHost>(air, 2, 8110, 8310);
+        a = std::make_unique<FakeHost>(air, 2, 8100 + portOffset, 8300 + portOffset);
+        b = std::make_unique<FakeHost>(air, 2, 8110 + portOffset, 8310 + portOffset);
         if (rigPort > 0) rig = std::make_unique<FakeRig>(rigPort, dialHz, dialHop, rigVfo, rigYaesu, rigSwr, rigNoise,
                                                         [&a]() { return a->txPowerDb(); });
     }
@@ -1428,9 +1436,11 @@ int main(int argc, char** argv)
         break;
     }
 
-    std::printf("Fake data2g-hosts on 127.0.0.1: A KISS 8100, commands 8300, session data 8301;\n"
-                "B KISS 8110, commands 8310, session data 8311.\n"
+    std::printf("Fake data2g-hosts on 127.0.0.1: A KISS %d, commands %d, session data %d;\n"
+                "B KISS %d, commands %d, session data %d.\n"
                 "%d bot station%s on the air. Ctrl-C to stop.\n",
+                8100 + portOffset, 8300 + portOffset, 8301 + portOffset,
+                8110 + portOffset, 8310 + portOffset, 8311 + portOffset,
                 bots, bots == 1 ? "" : "s");
     if (rig)
         std::printf("A rigctld%s%s on 127.0.0.1:%d, the dial at %llu Hz%s.\n", rigYaesu ? " playing a Yaesu" : "",

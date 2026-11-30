@@ -339,6 +339,9 @@ stations of its own. Nothing goes on the radio.
 Set any callsign and locator in Settings > Station; the address
 127.0.0.1 and ports 8100 and 8300 are the defaults. A second Ragtime
 with its own `--config` file and ports 8110 and 8310 talks to the first.
+Use `ragtime_fake_air --port-offset 400` to move both fake hosts to
+KISS 8500/8510 and commands 8700/8710 without affecting another active bench.
+
 
 `ragtime_fake_air --plain-kiss` plays modems that aren't Data2G, as
 Mercury is: Ragtime broadcasts KISS without extensions on them.
