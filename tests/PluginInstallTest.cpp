@@ -134,8 +134,13 @@ void testFindPluginFolder()
     CHECK_EQ(plugin::findPluginFolder(root.string()), std::string());
     put(root / "board" / "plugin.json", manifest("board", "1"));
     put(root / "README.txt", "hello");
+    // The GUI file picker passes this exact path, not its containing folder.
+    CHECK_EQ(fs::path(plugin::findPluginFolder((root / "board" / "plugin.json").string())),
+             root / "board");
+    CHECK_EQ(plugin::findPluginFolder((root / "README.txt").string()), std::string());
     CHECK_EQ(fs::path(plugin::findPluginFolder(root.string())), root / "board");
     put(root / "plugin.json", manifest("top", "1"));
+    CHECK_EQ(fs::path(plugin::findPluginFolder((root / "plugin.json").string())), root);
     CHECK_EQ(fs::path(plugin::findPluginFolder(root.string())), root);
     fs::remove(root / "plugin.json");
     put(root / "other" / "plugin.json", manifest("other", "1"));

@@ -111,6 +111,11 @@ std::string findPluginFolder(const std::string& root)
 {
     fs::path base = files::pathFromUtf8(root);
     std::error_code ec;
+    // Settings > Plugins picks a *file* (plugin.json), whereas installing
+    // a ZIP passes an unpacked directory. Accept both through this same
+    // discovery path; other file types aren't plugin manifests.
+    if (fs::is_regular_file(base, ec))
+        return base.filename() == "plugin.json" ? files::utf8FromPath(base.parent_path()) : std::string();
     if (fs::is_regular_file(base / "plugin.json", ec)) return root;
     std::string found;
     for (fs::directory_iterator it(base, ec), end; !ec && it != end; it.increment(ec))
