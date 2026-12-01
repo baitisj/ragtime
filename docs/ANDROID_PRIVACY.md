@@ -1,6 +1,6 @@
 # Ragtime for Android: privacy
 
-Effective 29 November 2026.
+Effective 1 December 2026.
 
 ## The short version
 
@@ -33,9 +33,12 @@ Your settings, your conversations, the stations you have heard and the files and
   - Dictation: what you say goes to your phone's speech recogniser, which turns it into text for the message line; nothing is sent until you press Send or say "send it". Where your phone can recognise speech on the phone itself (Android 12 and later, with its recogniser's language installed) Ragtime asks for that, and nothing you say leaves the phone. Otherwise your phone's recogniser may send the sound to its maker's service, under that service's own privacy terms. Ragtime keeps no sound from dictation.
   - Voice clips: the microphone is on only between Record and Stop. The clip is coded on the phone, and goes nowhere until you press Send; then it goes on the air like any file, and a copy stays with your sent files. Throw away discards it.
 
+- The camera, for the + menu's Camera, asked for the first time you pick it. The camera is on only while its viewfinder is open, and takes one still when you press the shutter. The picture stays in the app's memory, and is not saved to your gallery: it goes nowhere until you press Send or Broadcast, then goes on the air like any picture, and a copy stays with your sent files. Cancel discards it.
+- A second foreground service, while a Cool-chic picture is being fitted, which takes minutes. Its notification shows how far it has got and can stop it. The picture is fitted on the phone and goes nowhere until you send it.
+
 Reading aloud uses your phone's own text-to-speech engine, and only voices installed on the phone, so the lines it reads do not leave the phone. Which station is read in which voice is kept in the app's private storage with the rest.
 
-Ragtime asks for no location, camera, contacts or storage permission.
+Ragtime asks for no location, contacts or storage permission.
 
 ## Demo mode
 

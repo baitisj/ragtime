@@ -98,8 +98,10 @@ add_library(ragtime_core STATIC
     src/voice/Devices.cpp
     src/voice/MicCheck.cpp
     # Inline pictures: the detail-preserving downscaler, orientation and
-    # what fits the air (the codecs are in image/).
+    # what fits the air (the codecs are in image/); the square and subject
+    # crops.
     src/picture/Picture.cpp
+    src/picture/Crop.cpp
     # Voice messages: the .sot file, the pitch strip and what a clip costs
     # the air (no audio, no codec).
     src/voice/Voice.cpp

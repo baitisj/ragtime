@@ -127,13 +127,24 @@ internal class Cast {
  * AlertTracker is: what was there when the connection started, and what a
  * new ragchew reads back from its log, is never read. Our own lines are
  * not read. A station's call is said before its line unless it said the
- * line before too, in the same place and lately.
+ * line before too, in the same place and lately. A picture arriving is
+ * told in the narrator's voice ("K7QTH sent a picture, 8 kilobytes"),
+ * once, when it starts to come; Captions finds the words that go with it.
  */
 internal class ReadAloud {
     companion object {
         /** A burst of lines at once (a repair, a busy net) is cut to its last few. */
         const val MAX_AT_ONCE = 6
         const val AGAIN_MS = 120_000L
+
+        /** "8 kilobytes", "1 kilobyte", "600 bytes"; empty when the size isn't known. */
+        fun sizeWords(bytes: Long): String = when {
+            bytes <= 0 -> ""
+            bytes < 1024 -> if (bytes == 1L) "1 byte" else "$bytes bytes"
+            else -> Math.round(bytes / 1024.0).let { if (it == 1L) "1 kilobyte" else "$it kilobytes" }
+        }
+        fun pictureLine(from: String, bytes: Long): String =
+            sizeWords(bytes).let { if (it.isEmpty()) "$from sent a picture." else "$from sent a picture, $it." }
     }
     private var primed = false
     private var broadcastSeen = 0L
@@ -142,14 +153,27 @@ internal class ReadAloud {
     private var lastCall = ""
     private var lastPlace = ""
     private var lastTime = 0L
+    // Pictures told of (or there at the start): "b" and a broadcast row's id,
+    // or a ragchew picture's file key while it comes.
+    private val picturesSeen = HashSet<String>()
 
-    fun reset() { primed=false;broadcastSeen=0;sessionSeen=0;inRagchewWith="";lastCall="";lastPlace="";lastTime=0 }
+    fun reset() { primed=false;broadcastSeen=0;sessionSeen=0;inRagchewWith="";lastCall="";lastPlace="";lastTime=0;picturesSeen.clear() }
+
+    private fun pictureKey(place: String, row: ChatRow): String? = when {
+        !row.picture || row.kind != 1 -> null
+        place == "Broadcast" -> "b${row.id}"
+        row.file.isNotEmpty() && !row.past -> row.file
+        else -> null   // a ragchew picture already whole, or from its log: told while it came, or never
+    }
 
     fun update(s: RadioSnapshot, call: String, mode: ReadMode): List<Utterance> {
         val broadcastMax = s.broadcast.maxOfOrNull { it.id } ?: 0L
         val sessionMax = s.session.filter { it.kind==0 }.maxOfOrNull { it.id } ?: 0L
         val connected = if(s.phase==2) s.peer else ""
         val out = mutableListOf<Utterance>()
+        val newPictures = mutableListOf<Pair<String, ChatRow>>()
+        for (row in s.broadcast) pictureKey("Broadcast", row)?.let { if (picturesSeen.add(it)) newPictures += "Broadcast" to row }
+        for (row in s.session) pictureKey("Ragchew", row)?.let { if (picturesSeen.add(it)) newPictures += "Ragchew" to row }
         if (primed && mode != ReadMode.Off) {
             if (connected.isNotEmpty() && connected != inRagchewWith && s.incoming)
                 out += Utterance("", "$connected called you.", announce=false, narrator=true)
@@ -157,7 +181,16 @@ internal class ReadAloud {
             for (row in s.broadcast) if (row.id>broadcastSeen && !row.ours && row.kind==0 &&
                 (mode==ReadMode.Everything || (row.to==call && call.isNotEmpty()))) lines += "Broadcast" to row
             for (row in s.session) if (row.id>sessionSeen && !row.ours && row.kind==0 && !row.past) lines += "Ragchew" to row
+            // A picture on D2G is told with Everything, as its lines are; one in a ragchew is to us.
+            for ((place, row) in newPictures) if (!row.ours && (place == "Ragchew" || mode == ReadMode.Everything)) lines += place to row
             for ((place, row) in lines.sortedBy { it.second.time }) {
+                if (row.kind == 1) {
+                    val size = s.files.firstOrNull { it.key == row.file && row.file.isNotEmpty() }?.size ?: 0L
+                    out += Utterance("", pictureLine(row.from, size), announce=false, narrator=true)
+                    // The station's next words come in its own voice, so with its call.
+                    lastCall=""
+                    continue
+                }
                 val again = row.from==lastCall && place==lastPlace && row.time-lastTime < AGAIN_MS
                 // A line to someone else says so; one to us needs no telling.
                 val text = if (row.to.isNotEmpty() && row.to != call) "@${row.to} ${row.text}" else row.text
@@ -170,6 +203,31 @@ internal class ReadAloud {
         val kept = out.takeLast(MAX_AT_ONCE).toMutableList()
         if (!kept[0].narrator) kept[0] = kept[0].copy(announce=true)
         return kept
+    }
+}
+
+/**
+ * A picture's caption, for Describe: the line its sender wrote nearest to
+ * it, before or after, within CAPTION_MS, in the same place. Raggety never
+ * guesses at what is in a picture; it reads what the sender said about it.
+ */
+internal object Captions {
+    const val CAPTION_MS = 120_000L
+
+    fun of(rows: List<ChatRow>, picture: ChatRow): ChatRow? =
+        rows.filter { it.kind == 0 && it.from.equals(picture.from, ignoreCase = true) && it.text.isNotBlank() &&
+            Math.abs(it.time - picture.time) <= CAPTION_MS }
+            .minWithOrNull(compareBy<ChatRow> { Math.abs(it.time - picture.time) }.thenBy { if (it.time >= picture.time) 0 else 1 })
+
+    /** What Describe says: the caption in the sender's own voice, or the narrator saying there is none. */
+    fun describe(rows: List<ChatRow>, picture: ChatRow, call: String): Utterance {
+        val caption = of(rows, picture)
+        val who = if (picture.ours) "You" else picture.from
+        return if (caption == null) Utterance("", "$who sent no words with this picture.", announce=false, narrator=true)
+        else {
+            val text = if (caption.to.isNotEmpty() && caption.to != call) "@${caption.to} ${caption.text}" else caption.text
+            if (picture.ours) Utterance("", text, announce=false, narrator=true) else Utterance(caption.from, text, announce=true)
+        }
     }
 }
 

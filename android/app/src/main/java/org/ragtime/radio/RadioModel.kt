@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -83,7 +84,7 @@ internal data class RadioSnapshot(
 }
 
 internal class RadioModel(application: Application) : AndroidViewModel(application) {
-    companion object { private const val MAX_PICTURES=24; const val DRAFT_VOICE="\u0000draft" }
+    companion object { private const val MAX_PICTURES=24; const val DRAFT_VOICE="\u0000draft"; private const val FIT_POLL_MS=500L }
     private val preferences = application.getSharedPreferences("radio", 0)
     var settings by mutableStateOf(HostSettings(preferences.getString("host", "")!!, preferences.getString("call", "")!!, preferences.getString("locator", "")!!, preferences.getInt("kiss",8100),preferences.getInt("command",8300),preferences.getBoolean("demo",false)))
         private set
@@ -94,7 +95,7 @@ internal class RadioModel(application: Application) : AndroidViewModel(applicati
     private val alertTracker=AlertTracker()
     private val alerts by lazy { AlertNotifier(application) }
     @Volatile private var visible=false
-    fun shown(inSight:Boolean) { visible=inSight;if(inSight)alerts.clear() }
+    fun shown(inSight:Boolean) { visible=inSight;if(inSight) { alerts.clear();FitService.seen(getApplication()) } }
     /** Settings > Notify me of calls and messages. On unless the operator says otherwise. */
     var alertsOn by mutableStateOf(preferences.getBoolean("alerts",true))
         private set
@@ -144,6 +145,11 @@ internal class RadioModel(application: Application) : AndroidViewModel(applicati
     fun nextActor(call:String) { val actor=speaker.cast.next(call,System.currentTimeMillis());speaker.pin(call,actor);speaker.preview(call,actor,spelling) }
     /** Raggety's own words in the narrator's voice, read aloud or not: dictation's read-back. */
     fun readBack(text:String) { speaker.start();speaker.say(Utterance("",text,announce=false,narrator=true),spelling) }
+    /** Describe, on a picture's long press: its sender's words about it, read aloud whatever Read aloud says (Captions). */
+    fun describePicture(row:ChatRow,place:String) {
+        val rows=if(place=="Broadcast")snapshot.broadcast else snapshot.session
+        speaker.start();speaker.say(Captions.describe(rows,row,settings.call),spelling)
+    }
     /** Lets Raggety cast the station again. */
     fun autoActor(call:String) { speaker.pin(call,null) }
     /** Demo mode is running: made-up stations on a net inside the app, no modem. */
@@ -308,6 +314,11 @@ internal class RadioModel(application: Application) : AndroidViewModel(applicati
     /** The picture being made ready to send (PictureSheet), or none. */
     var pictureDraft by mutableStateOf<PictureDraft?>(null)
         private set
+    // The picture as picked or taken, and the crop of it the sheet shows.
+    private var draftWhole:ByteArray?=null
+    private var draftWholeWidth=0
+    private var draftWholeHeight=0
+    private val draftCrops=HashMap<Int,IntArray>()
     private var draftPixels:ByteArray?=null
     private var draftWidth=0
     private var draftHeight=0
@@ -315,8 +326,9 @@ internal class RadioModel(application: Application) : AndroidViewModel(applicati
     private var draftSerial=0
     /** A picture the operator picked: read by Android, shrunk and coded by the engines' own codec. */
     fun pickPicture(uri:Uri,target:String,station:String) {
+        stopFit()
         pictureDraft=PictureDraft(target,station,"picture.j2k")
-        draftPixels=null;draftCoded=null
+        draftWhole=null;draftPixels=null;draftCoded=null
         val serial=++draftSerial
         documents.execute {
             try {
@@ -328,24 +340,58 @@ internal class RadioModel(application: Application) : AndroidViewModel(applicati
             } catch(e:Throwable) { main.post { if(serial==draftSerial)pictureDraft=pictureDraft?.copy(busy=false,error=e.message ?: "Could not read the picture") } }
         }
     }
-    /** A picture already in hand, with no picker. */
+    /** A picture already in hand, with no picker: the camera's still. */
     fun pictureFrom(bitmap:Bitmap,name:String,target:String,station:String) {
+        stopFit()
         pictureDraft=PictureDraft(target,station,Pictures.sentName(name))
         draftSerial++
         drafted(Pictures.pixels(Pictures.opaque(bitmap)),bitmap.width,bitmap.height,Pictures.sentName(name))
     }
     private fun drafted(rgba:ByteArray,width:Int,height:Int,name:String) {
+        draftWhole=rgba;draftWholeWidth=width;draftWholeHeight=height;draftCrops.clear()
         draftPixels=rgba;draftWidth=width;draftHeight=height
-        pictureDraft=pictureDraft?.copy(name=name)
+        pictureDraft=pictureDraft?.copy(name=name,crop=Pictures.CROP_WHOLE)
         codeDraft()
     }
     fun pictureOptions(side:Int,budget:Int) { pictureDraft=pictureDraft?.copy(side=side,budget=budget);codeDraft() }
+    /** The sheet's crops, each one tap: Whole, Square (slid to the busiest part) or Subject. */
+    fun chooseCrop(mode:Int) {
+        val draft=pictureDraft ?: return
+        val whole=draftWhole ?: return
+        if(draft.crop==mode)return
+        stopFit()
+        val width=draftWholeWidth;val height=draftWholeHeight
+        val serial=++draftSerial
+        pictureDraft=draft.copy(crop=mode,busy=true,error="",stopped=false)
+        val known=draftCrops[mode]
+        documents.execute {
+            try {
+                val rect=known ?: if(mode==Pictures.CROP_WHOLE)intArrayOf(0,0,width,height) else NativeCore.cropPicture(whole,width,height,mode)
+                val cut=Pictures.cut(whole,width,rect)
+                main.post { if(serial==draftSerial) {
+                    draftCrops[mode]=rect
+                    draftPixels=cut;draftWidth=rect[2];draftHeight=rect[3]
+                    codeDraft()
+                } }
+            } catch(e:Throwable) { main.post { if(serial==draftSerial)pictureDraft=pictureDraft?.copy(busy=false,error=e.message ?: "The picture could not be cropped") } }
+        }
+    }
+    /** JPEG 2000 (the default, coded at once) or Cool-chic (fitted, minutes of work, at 320 px by default). */
+    fun chooseCodec(codec:PictureCodec) {
+        val draft=pictureDraft ?: return
+        if(draft.codec==codec)return
+        pictureDraft=draft.copy(codec=codec,side=codec.side,name=Pictures.withCodec(draft.name,codec),stopped=false)
+        codeDraft()
+    }
     private fun codeDraft() {
+        stopFit()
         val draft=pictureDraft ?: return
         val rgba=draftPixels ?: return
         val serial=++draftSerial
         val width=draftWidth;val height=draftHeight
-        pictureDraft=draft.copy(busy=true,error="")
+        draftCoded=null
+        if(draft.codec==PictureCodec.CoolChic) { startFit(draft,rgba,width,height,serial);return }
+        pictureDraft=draft.copy(busy=true,error="",stopped=false)
         documents.execute {
             try {
                 val coded=NativeCore.encodePicture(rgba,width,height,draft.side,draft.budget*1024)
@@ -358,6 +404,71 @@ internal class RadioModel(application: Application) : AndroidViewModel(applicati
             } catch(e:Throwable) { main.post { if(serial==draftSerial)pictureDraft=pictureDraft?.copy(busy=false,error=e.message ?: "The picture could not be coded") } }
         }
     }
+
+    // A Cool-chic fit: minutes of CPU on its own native thread, while
+    // FitService keeps the phone awake and shows how far it has got. The
+    // sheet's preview is the picture as the fit has it, as the desktop's is.
+    private var fitId=0L
+    private var fitStarted=0L
+    private val fitPoll=object:Runnable { override fun run() { pollFit() } }
+    private fun startFit(draft:PictureDraft,rgba:ByteArray,width:Int,height:Int,serial:Int) {
+        pictureDraft=draft.copy(busy=true,error="",stopped=false,fit=0.0,fitLeft="",bytes=0)
+        documents.execute {
+            try {
+                val id=NativeCore.fitStart(rgba,width,height,draft.side,draft.budget*1024)
+                main.post {
+                    if(serial!=draftSerial||pictureDraft==null) { documents.execute { NativeCore.fitClose(id) };return@post }
+                    fitId=id;fitStarted=SystemClock.elapsedRealtime()
+                    FitService.start(getApplication())
+                    main.postDelayed(fitPoll,FIT_POLL_MS)
+                }
+            } catch(e:Throwable) { main.post { if(serial==draftSerial)pictureDraft=pictureDraft?.copy(busy=false,fit=-1.0,error=e.message ?: "Cool-chic could not start") } }
+        }
+    }
+    private fun pollFit() {
+        val id=fitId
+        if(id==0L)return
+        val draft=pictureDraft ?: return
+        val done=runCatching { NativeCore.fitDone(id) }.getOrDefault(0.0)
+        val shown=runCatching { NativeCore.fitPreview(id) }.getOrNull()?.let { Pictures.unpack(it)?.asImageBitmap() }
+        val elapsed=(SystemClock.elapsedRealtime()-fitStarted)/1000.0
+        val left=if(done>0.03&&elapsed>5.0)Pictures.secondsWords(elapsed*(1.0-done)/done) else ""
+        pictureDraft=draft.copy(fit=done,fitLeft=left,preview=shown ?: draft.preview)
+        if(!runCatching { NativeCore.fitFinished(id) }.getOrDefault(true)) { main.postDelayed(fitPoll,FIT_POLL_MS);return }
+        fitId=0L
+        val serial=draftSerial
+        val seconds=elapsed
+        documents.execute {
+            val made=runCatching { NativeCore.fitResult(id) }
+            runCatching { NativeCore.fitClose(id) }
+            // Shown as the far end will see it: decoded from the very bytes that go.
+            val preview=made.getOrNull()?.let { Pictures.decode(it)?.asImageBitmap() }
+            main.post { if(serial==draftSerial) {
+                val stream=made.getOrNull()
+                if(stream!=null&&stream.isNotEmpty()&&preview!=null) {
+                    draftCoded=stream
+                    pictureDraft=pictureDraft?.copy(preview=preview,bytes=stream.size,busy=false,fit=-1.0,fitLeft="",fitSeconds=seconds,error="")
+                    if(!visible)FitService.finished(getApplication())
+                } else {
+                    val why=made.exceptionOrNull()?.message ?: "Cool-chic could not fit the picture"
+                    pictureDraft=pictureDraft?.copy(busy=false,fit=-1.0,fitLeft="",stopped=why=="cancelled",error=if(why=="cancelled")"" else why)
+                }
+            } }
+        }
+    }
+    /** Stops a fit under way; the sheet stays, saying so, with Fit again. */
+    fun stopFit() {
+        main.removeCallbacks(fitPoll)
+        val id=fitId
+        if(id==0L)return
+        fitId=0L;draftSerial++
+        runCatching { NativeCore.fitCancel(id) }
+        // Its thread ends in a step or two; waited for off the main thread.
+        documents.execute { runCatching { NativeCore.fitClose(id) } }
+        pictureDraft=pictureDraft?.copy(busy=false,fit=-1.0,fitLeft="",stopped=true)
+    }
+    /** After Stop: the same settings, fitted again. */
+    fun fitAgain() { codeDraft() }
     fun sendPicture() {
         val draft=pictureDraft ?: return
         val coded=draftCoded ?: return
@@ -380,7 +491,7 @@ internal class RadioModel(application: Application) : AndroidViewModel(applicati
             } catch(e:Exception) { directory.deleteRecursively();main.post { documentStatus=e.message ?: "Could not queue the picture" } }
         }
     }
-    fun cancelPicture() { draftSerial++;pictureDraft=null;draftPixels=null;draftCoded=null }
+    fun cancelPicture() { stopFit();draftSerial++;pictureDraft=null;draftWhole=null;draftPixels=null;draftCoded=null;draftCrops.clear() }
 
     // Voice clips (Voice.kt): sotto through the engines' own library.
     /** Why voice can't be used here, or empty. */

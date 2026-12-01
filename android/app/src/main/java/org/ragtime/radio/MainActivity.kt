@@ -99,6 +99,8 @@ private fun RadioApp(model: RadioModel) {
         picturePicker.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
     }
     var attach by remember { mutableStateOf(false) }
+    // The camera (Camera.kt): open while this holds where its still goes ("" for D2G).
+    var camera by remember { mutableStateOf<String?>(null) }
     var gears by rememberSaveable { mutableStateOf(false) }
     val saver=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri:Uri?->
         if(uri!=null)model.exportFile(exportPath,exportName,uri)
@@ -119,6 +121,7 @@ private fun RadioApp(model: RadioModel) {
     // Dictation into the entry line (Dictation.kt). It only fills the draft;
     // "send it", said on its own, is the operator pressing Send.
     val context=LocalContext.current
+    val hasCamera=remember { context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY) }
     val dictation=remember { Dictation(context) }
     DisposableEffect(Unit) { onDispose { dictation.cancel() } }
     var listening by remember { mutableStateOf(false) }
@@ -152,6 +155,15 @@ private fun RadioApp(model: RadioModel) {
     }
     val voiceMicrophone=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted->
         if(!granted) { model.cancelVoice();dictationNote="Raggety needs the microphone to record a voice clip" }
+    }
+    // Asked the first time the camera is wanted, and never before.
+    val cameraPermission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted->
+        if(granted)camera=pickTarget else dictationNote="Raggety needs the camera to take a picture"
+    }
+    fun openCamera(target:String) {
+        pickTarget=target;pickStation=model.settings.call
+        if(androidx.core.content.ContextCompat.checkSelfPermission(context,Manifest.permission.CAMERA)==android.content.pm.PackageManager.PERMISSION_GRANTED)camera=target
+        else cameraPermission.launch(Manifest.permission.CAMERA)
     }
     // A notification's tap lands on what it was about.
     LaunchedEffect(model.openRequest) {
@@ -252,7 +264,7 @@ private fun RadioApp(model: RadioModel) {
                 LaunchedEffect(thread,rows.lastOrNull()?.id) { if(rows.isNotEmpty())listState.scrollToItem(rows.lastIndex) }
                 LazyColumn(Modifier.weight(1f).fillMaxWidth(),state=listState,contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(if(view=="Field desk")8.dp else 16.dp)) {
                     if(rows.isEmpty())item { Text(if(thread=="Broadcast")"Broadcast messages will appear here. @CALL addresses a station on the public net." else "Session history appears here when you call a station.",color=MaterialTheme.colorScheme.onSurfaceVariant) }
-                    items(rows,key={it.id}) { row -> MessageRow(row,view=="Field desk",model,state.files) { view="Files";returnTo=null } }
+                    items(rows,key={it.id}) { row -> MessageRow(row,thread,view=="Field desk",model,state.files) { view="Files";returnTo=null } }
                 }
                 val canSend=state.ready && (thread=="Broadcast"||state.phase==2)
                 Row(Modifier.fillMaxWidth().padding(12.dp),verticalAlignment=Alignment.Bottom,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -261,6 +273,7 @@ private fun RadioApp(model: RadioModel) {
                         DropdownMenu(expanded=attach,onDismissRequest={attach=false}) {
                             val target=if(thread=="Broadcast")"" else state.peer
                             DropdownMenuItem(text={Text("Picture")},onClick={attach=false;pickPicture(target)})
+                            if(hasCamera)DropdownMenuItem(text={Text("Camera")},onClick={attach=false;openCamera(target)},modifier=Modifier.testTag("attach-camera"))
                             DropdownMenuItem(text={Text("File")},onClick={attach=false;pickFile(target)})
                             DropdownMenuItem(text={Text("Voice clip")},onClick={
                                 attach=false;model.startVoice(target,model.settings.call)
@@ -292,6 +305,9 @@ private fun RadioApp(model: RadioModel) {
     // Material's sheet falls back to its half-open stop whenever its content
     // changes height, as the Demo mode switch makes it: this form has no
     // half-open stop to fall back to.
+    camera?.let { target ->
+        CameraCapture(onTaken={ still -> camera=null;model.pictureFrom(still,Camera.stillName(),target,pickStation) },onClose={ camera=null })
+    }
     if(radio) ModalBottomSheet(onDismissRequest={radio=false},sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true)) {
         HostControls(model,onConnected={
             radio=false;tips=true
@@ -338,7 +354,7 @@ private fun FieldStatus(state: RadioSnapshot, onGear: () -> Unit) {
 }
 
 @Composable
-private fun MessageRow(row: ChatRow, compact: Boolean, model: RadioModel, files: List<TransferRow>, onFile:()->Unit) {
+private fun MessageRow(row: ChatRow, place: String, compact: Boolean, model: RadioModel, files: List<TransferRow>, onFile:()->Unit) {
     if(row.kind==2) { HorizontalDivider();return }
     val clock=remember { SimpleDateFormat("HH:mm",Locale.ROOT).apply { timeZone=TimeZone.getTimeZone("UTC") } }
     Surface(color=if(row.ours&&!compact)MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,shape=MaterialTheme.shapes.medium) {
@@ -350,7 +366,8 @@ private fun MessageRow(row: ChatRow, compact: Boolean, model: RadioModel, files:
             Text((if(row.to.isNotEmpty())"@${row.to} " else "")+row.text)
             // An inline picture, under its line: sharper each time more of it has come.
             if(row.pictureSource.isNotEmpty()) InlinePicture(model,row.pictureSource,
-                files.firstOrNull { it.key==row.file }?.done ?: 1L,"Picture from ${row.from}",maxWidth=if(compact)160 else 280)
+                files.firstOrNull { it.key==row.file }?.done ?: 1L,"Picture from ${row.from}",maxWidth=if(compact)160 else 280,
+                onDescribe={ model.describePicture(row,place) })
             // A voice clip, once its file is whole.
             if(row.voice&&row.path.isNotEmpty()) VoiceButton(model,row.path)
             if(row.kind==1)TextButton(onClick=onFile) { Text("View in Files") }

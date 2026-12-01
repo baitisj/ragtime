@@ -3,12 +3,14 @@
 // part; one sent in a ragchew and one on D2G, each taken without asking
 // and shown by the far end from its key while it comes and from its path
 // after. Skipped in a build without the codecs (-DRAGTIME_PICTURES=OFF).
+#include <array>
 #include <chrono>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "AndroidPictures.h"
@@ -115,6 +117,65 @@ int main()
     CHECK(android::decodePicture(junk.data(), junk.size(), 2048, error).empty());
     // Bigger than the screen will take: not decoded at all.
     CHECK(android::decodePicture(coded.data(), coded.size(), 320, error).empty());
+
+    // The crops: the card's mast stands in the middle, so the square is
+    // the middle one; a subject box is inside the picture.
+    const std::array<int, 4> square = android::cropPicture(pixels.data(), 900, 600, android::CROP_SQUARE);
+    CHECK(square[2] == 600 && square[3] == 600 && square[1] == 0);
+    CHECK(square[0] > 50 && square[0] + 600 < 850);
+    const std::array<int, 4> subject = android::cropPicture(pixels.data(), 900, 600, android::CROP_SUBJECT);
+    CHECK(subject[0] >= 0 && subject[1] >= 0 && subject[0] + subject[2] <= 900 && subject[1] + subject[3] <= 600);
+    CHECK(subject[2] >= 240 && subject[3] >= 240);
+    CHECK((android::cropPicture(pixels.data(), 900, 600, android::CROP_WHOLE) == std::array<int, 4>{0, 0, 900, 600}));
+
+    // Cool-chic, fitted on its own thread: a preview as it goes, then a
+    // stream within the bytes that decodes at the size asked. Few steps,
+    // so the test is quick; the app uses the encoder's own count.
+    {
+        android::CoolChicFit fit(pixels.data(), 900, 600, 96, 3000, 40);
+        bool previewed = false;
+        for (int i = 0; i < 6000 && !fit.finished(); i++)
+        {
+            const std::vector<uint8_t> now = fit.preview();
+            if (!now.empty())
+            {
+                previewed = true;
+                CHECK_EQ(le32(now, 0), 96);
+                CHECK_EQ(now.size(), (size_t)8 + (size_t)96 * (size_t)le32(now, 4) * 4);
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        }
+        CHECK(fit.finished());
+        CHECK(fit.done() == 1.0);
+        std::string why;
+        const std::vector<uint8_t> stream = fit.result(why);
+        CHECK(why.empty());
+        CHECK(!stream.empty() && stream.size() <= 3000);
+        CHECK(!picture::isCodestream(stream.data(), stream.size()));
+        const std::vector<uint8_t> fitted = android::decodePicture(stream.data(), stream.size(), 2048, error);
+        CHECK(fitted.size() > 8);
+        CHECK_EQ(le32(fitted, 0), 96);
+        CHECK(le32(fitted, 4) == 64);
+        (void)previewed;
+    }
+    // Cancelled, it says so; dropped while fitting, it stops.
+    {
+        android::CoolChicFit fit(pixels.data(), 900, 600, 96, 3000, 4000);
+        fit.cancel();
+        for (int i = 0; i < 6000 && !fit.finished(); i++) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        std::string why;
+        CHECK(fit.finished());
+        CHECK(fit.result(why).empty());
+        CHECK_EQ(why, std::string("cancelled"));
+    }
+    {
+        android::CoolChicFit dropped(pixels.data(), 900, 600, 96, 3000, 4000);
+    }
+    {
+        android::CoolChicFit nothing(nullptr, 0, 0, 96, 3000);
+        std::string why;
+        CHECK(nothing.finished() && nothing.result(why).empty() && !why.empty());
+    }
 
     const auto base = std::filesystem::temp_directory_path() /
         ("ragtime-android-pictures-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));

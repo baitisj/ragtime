@@ -83,7 +83,7 @@ internal fun licenceParts(ragtime: String, apache: String, openjpeg: String = ""
         addAll(legal(kissfft))
     }
     add(NoticePart(NoticePart.Kind.Heading,"Libraries under the Apache License 2.0"))
-    add(NoticePart(NoticePart.Kind.Bullet,"AndroidX and Jetpack Compose, with Material 3 and the Material icons. The Android Open Source Project."))
+    add(NoticePart(NoticePart.Kind.Bullet,"AndroidX and Jetpack Compose, with Material 3, the Material icons and CameraX. The Android Open Source Project."))
     add(NoticePart(NoticePart.Kind.Bullet,"The Kotlin standard library and kotlinx.coroutines. JetBrains s.r.o. and the Kotlin contributors."))
     add(NoticePart(NoticePart.Kind.Bullet,"JetBrains annotations. JetBrains s.r.o."))
     add(NoticePart(NoticePart.Kind.Bullet,"Guava's ListenableFuture. The Guava Authors."))

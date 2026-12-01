@@ -16,7 +16,8 @@ Building and testing are in [android/README.md](../android/README.md).
 - Broadcast on D2G, with `@CALL` and acknowledgements, and a ragchew with
   one station, started with Call and ended with Leave.
 - Session files and broadcast files up to 300 KB, with seals and repair.
-- Inline pictures, received and sent.
+- Inline pictures, received and sent, from the photo picker or the
+  camera, in JPEG 2000 or Cool-chic.
 - The gearshift, where the modem gives thresholds.
 - Request roll call.
 - Notifications of calls, `@` lines, ragchew lines and file offers while
@@ -128,14 +129,45 @@ and sharper as more of it comes. Up to 64 KB it comes without asking;
 bigger ones wait for Receive like any file. A tap shows it alone, with
 pinch to zoom.
 
-To send one, the + beside the entry line offers Picture. Android's photo
-picker needs no permission, and Android itself reads whatever it can
-(JPEG, PNG, WebP, HEIF, GIF, BMP), the right way up. A sheet shows the
-picture as the far end will see it, decoded from the very bytes that
-will go, with its longest side (320, 640 or 1024) and its size on the
-air (4, 8, 16 or 32 KB) to choose, and for a broadcast about how long it
-will take in the gear in effect. It is shrunk with the desktop's
-downscaler and sent as progressive JPEG 2000.
+To send one, the + beside the entry line offers Picture and Camera.
+Android's photo picker needs no permission, and Android itself reads
+whatever it can (JPEG, PNG, WebP, HEIF, GIF, BMP), the right way up.
+Camera takes one still with CameraX (`Camera.kt`), turned the right way
+up, straight into the sheet; nothing is saved to the phone's gallery,
+and the camera permission is asked the first time Camera is picked. A
+phone with no camera has no Camera item.
+
+A sheet shows the picture as the far end will see it, decoded from the
+very bytes that will go, with its crop, its codec, its longest side
+(320, 640 or 1024) and its size on the air (4, 8, 16 or 32 KB) to
+choose, and for a broadcast about how long it will take in the gear in
+effect. It is shrunk with the desktop's downscaler.
+
+**Crops.** Whole, Square and Subject, one tap each (core's
+`picture/Crop`). Neither crop knows what is in the picture; both go by
+where it is busy, on a grid of at most 64 cells along the longer side:
+the edges' strength and each cell's distance in colour from the
+picture's mean, a little weighted to the middle and blurred. Square is
+the biggest square, slid along the long side to where what stands out
+from the background (the grid over its median) sums most, weighed more
+near the square's own middle so the subject lands there. Subject is a
+box from the 8th to the 92nd hundredth of that each way, with a margin
+of a tenth, at least 40% of the shorter side, between 1:2 and 2:1; a
+picture with nothing standing out stays whole.
+
+**Codecs.** JPEG 2000, the default, is coded at once, progressive. Cool-
+chic fits a small network to the one picture, sharper for its bytes,
+and takes minutes of CPU, so it starts at 320 pixels on the long side.
+The fit runs on a native thread of its own (`CoolChicFit` in
+`platform/android/AndroidPictures`, the desktop's own encoder) while
+`FitService`, a foreground service of its own, keeps the phone awake
+and shows its progress in a notification with Stop, so it carries on
+with the screen off or Raggety out of sight. The sheet's preview is
+the picture as the fit has it, every second or so, as the desktop's
+Reception Preview is; settings wait while it fits, Stop keeps the sheet
+with Fit again, and a quiet notice says when the picture is ready if
+Raggety was out of sight. The file is named `.rcc`, as the desktop
+names it; the far end tells the kinds apart by their bytes.
 
 The codecs are the desktop's own (`image/`): OpenJPEG, built into the
 app's library (`cmake/FetchOpenJpeg.cmake`), and the Cool-chic port.
@@ -143,10 +175,18 @@ app's library (`cmake/FetchOpenJpeg.cmake`), and the Cool-chic port.
 out. A picture is decoded on a thread of its own, since a Cool-chic one
 takes seconds.
 
-Not there: sending Cool-chic (fitting one takes minutes of CPU), and the
-stop sign for a picture that is good enough. A picture that is one flat
-colour is not sent: it codes to so few bytes that the shared codec takes
-it for a picture not yet arrived.
+**Out loud.** With Read aloud on, a picture arriving is told once, in
+the narrator's voice, as it starts to come ("K 7 Q T H sent a picture,
+8 kilobytes"): on D2G with Everything, in a ragchew with To me too. A
+long press on a picture offers Describe, which reads the sender's
+caption: the line the sender wrote nearest to it, before or after,
+within two minutes, in the sender's own voice (`Captions` in
+`Speech.kt`). Raggety never guesses at what is in a picture; with no
+such line the narrator says the sender sent no words with it.
+
+Not there: the stop sign for a picture that is good enough. A picture
+that is one flat colour is not sent: it codes to so few bytes that the
+shared codec takes it for a picture not yet arrived.
 
 ## Gearshift
 
@@ -223,7 +263,8 @@ stations can be told apart by ear on a busy net (`Speech.kt`, with
 voices on the phone (never one that needs the network) in the phone's
 language and any accent of it, at one of six pitches and three paces.
 The engine's own voice as it stands is the narrator's, for Raggety's
-own words ("K 7 Q T H called you"), and plays no station. A new station
+own words ("K 7 Q T H called you", "K 7 Q T H sent a picture"), and
+plays no station. A new station
 gets the best actor that no station heard in the last month plays,
 else one that no station heard in the last hour plays: every voice at
 its own pitch and pace first, then the other pitches and paces. Where
