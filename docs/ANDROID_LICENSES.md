@@ -12,7 +12,7 @@ an engineering audit, not legal advice.
 | --- | --- | --- | --- |
 | Ragtime: the C++ core, the Android adapter, demo mode's stations and the bench's fake host (`tests/FakeHost.*`), the Kotlin app | `libragtime_jni.so`, `classes.dex` | MIT, © 2026 Jeffrey Baitis | The copyright line and the MIT text in every copy: in About > Open source licences, read from the repository's `LICENSE` when the APK is built. |
 | Files ported from Glissando (Data2GLink, SessionFiles, Sha256, HamText, Globe, Airtime's packing) | in the core | MIT here | Their headers say Jeff wrote them for Glissando and relicensed them. Nothing more than Ragtime's own notice. |
-| AndroidX and Jetpack Compose, 74 modules (activity, compose ui/foundation/material3/material-icons-core, lifecycle, core, emoji2, profileinstaller and what they bring) | `classes.dex`, `libandroidx.graphics.path.so` | Apache-2.0 | A copy of the licence. None ships a NOTICE file (every jar and aar was scanned), so there is no NOTICE text to carry. |
+| AndroidX and Jetpack Compose (activity, camera (CameraX: core, camera2, lifecycle, view), compose ui/foundation/material3/material-icons-core, lifecycle, core, emoji2, profileinstaller and what they bring; 74 modules before CameraX) | `classes.dex`, `libandroidx.graphics.path.so` | Apache-2.0 | A copy of the licence. None ships a NOTICE file (every jar and aar was scanned), so there is no NOTICE text to carry. |
 | Kotlin standard library 2.0.0, kotlinx.coroutines 1.7.3, JetBrains annotations 23.0.0 | `classes.dex`, `kotlin/*.kotlin_builtins` | Apache-2.0 | The same. |
 | Guava `listenablefuture` 1.0 (an empty placeholder AndroidX brings) | `classes.dex` | Apache-2.0 | The same. |
 | LLVM libc++, libc++abi, libunwind and compiler-rt builtins, linked statically from NDK 28.2 | inside `libragtime_jni.so` | Apache-2.0 with LLVM exceptions | Nothing: the exception lifts the notice conditions for runtime code a compiler embeds. Listing it is a courtesy. |
@@ -23,7 +23,7 @@ an engineering audit, not legal advice.
 | Natural Earth coast, border, lake and admin-1 lines | tables in the core (`core/src/globus/`) | Public domain | Nothing. A credit is welcome. |
 | HamText table 0 | a table in the core | Ragtime's own | Built from Ragtime's and Glissando's own chat lines and docs (`tools/ham_table/`). |
 
-83 Java and Kotlin modules resolve, every one Apache-2.0. The native
+83 Java and Kotlin modules resolved before CameraX, every one Apache-2.0; CameraX and what it brings are AndroidX, Apache-2.0 too. The native
 libraries need only `libm`, `libdl` and `libc` from the system.
 
 ## What is not in it
@@ -51,8 +51,8 @@ All three are in the app (`Notices.kt`, checked by `AboutTest`).
    - Ragtime, `Copyright (c) 2026 Jeffrey Baitis`, and the MIT licence in
      full.
    - The Apache License 2.0 in full, once, and under it the names it
-     covers: AndroidX and Jetpack Compose (The Android Open Source
-     Project), Kotlin and kotlinx.coroutines (JetBrains), Guava (Google).
+     covers: AndroidX, Jetpack Compose and CameraX (The Android Open
+     Source Project), Kotlin and kotlinx.coroutines (JetBrains), Guava (Google).
    - OpenJPEG's notice and the Cool-chic port's (with SOAP's), each in
      full: BSD and MIT ask for them with every binary.
    - sotto's MIT notice, and KISS FFT's BSD-3 notice in full.

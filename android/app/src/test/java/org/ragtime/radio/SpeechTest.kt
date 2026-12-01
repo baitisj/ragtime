@@ -147,6 +147,61 @@ class SpeechTest {
         assertFalse(said.last().announce)
     }
 
+    private fun picture(id: Long, from: String, file: String = "", ours: Boolean = false, past: Boolean = false, time: Long = id*1000) =
+        ChatRow(id, from, "shack.j2k", "", ours, time, "", 1, past, file, "", picture=true)
+    private fun transfer(key: String, size: Long) = TransferRow(key, "Broadcast", "shack.j2k", "", "Coming", "", size, 0, 0,
+        ours=false, live=true, checked=false, receive=false, decline=false, cancel=false, resume=false, forget=false, error="", picture=true)
+
+    @Test fun aPictureIsToldOnceAsItStartsToCome() {
+        val reader = ReadAloud()
+        val before = net.copy(broadcast=listOf(picture(1, "W1QSO", "b:1")), files=listOf(transfer("b:1", 4000)))
+        // One there at the start is not told.
+        assertTrue(reader.update(before, "N0DEMO", ReadMode.Everything).isEmpty())
+        val coming = before.copy(broadcast=before.broadcast+picture(2, "K7QTH", "b:2")+line(3, "K7QTH", "my shack"),
+            files=before.files+transfer("b:2", 8200))
+        assertEquals(listOf(Utterance("", "K7QTH sent a picture, 8 kilobytes.", false, true), Utterance("K7QTH", "my shack", true)),
+            reader.update(coming, "N0DEMO", ReadMode.Everything))
+        // Whole now, its key gone: not told again.
+        val whole = coming.copy(broadcast=listOf(picture(1, "W1QSO"), picture(2, "K7QTH"), line(3, "K7QTH", "my shack")), files=emptyList())
+        assertTrue(reader.update(whole, "N0DEMO", ReadMode.Everything).isEmpty())
+    }
+
+    @Test fun picturesFollowTheReadMode() {
+        val d2g = net.copy(broadcast=listOf(picture(1, "K7QTH", "b:1"), picture(2, "N0DEMO", "b:2", ours=true)))
+        fun read(snapshot: RadioSnapshot, mode: ReadMode) = ReadAloud().run { update(net, "N0DEMO", mode); update(snapshot, "N0DEMO", mode) }
+        assertEquals(listOf("K7QTH sent a picture."), read(d2g, ReadMode.Everything).map { it.text })
+        assertTrue(read(d2g, ReadMode.Mine).isEmpty())
+        assertTrue(read(d2g, ReadMode.Off).isEmpty())
+        // In a ragchew a picture is to us; its log's and a whole one's are not told.
+        val chew = net.copy(active=true, phase=2, peer="K7QTH",
+            session=listOf(picture(5, "K7QTH", past=true), picture(6, "K7QTH"), picture(7, "K7QTH", "s:3")), files=listOf(transfer("s:3", 600)))
+        assertEquals(listOf("K7QTH sent a picture, 600 bytes."), read(chew, ReadMode.Mine).map { it.text })
+    }
+
+    @Test fun sizesInWords() {
+        assertEquals("", ReadAloud.sizeWords(0))
+        assertEquals("1 byte", ReadAloud.sizeWords(1))
+        assertEquals("1023 bytes", ReadAloud.sizeWords(1023))
+        assertEquals("1 kilobyte", ReadAloud.sizeWords(1024))
+        assertEquals("32 kilobytes", ReadAloud.sizeWords(32 * 1024 + 100))
+    }
+
+    @Test fun describeReadsTheSendersNearestLine() {
+        val shot = picture(10, "K7QTH", time=100_000)
+        val rows = listOf(line(1, "K7QTH", "too early", time=100_000-Captions.CAPTION_MS-1), line(2, "W1QSO", "not the sender", time=99_000),
+            line(3, "K7QTH", "before", time=90_000), shot, line(4, "K7QTH", "my new antenna", time=95_000+10_000))
+        assertEquals("my new antenna", Captions.of(rows, shot)?.text)
+        assertEquals(Utterance("K7QTH", "my new antenna", true), Captions.describe(rows, shot, "N0DEMO"))
+        // A tie goes to the line after: a caption usually follows its picture.
+        val tie = listOf(line(1, "K7QTH", "earlier", time=95_000), shot, line(2, "K7QTH", "later", time=105_000))
+        assertEquals("later", Captions.of(tie, shot)?.text)
+        // No words near it: the narrator says so.
+        val none = listOf(line(1, "W1QSO", "hi", time=100_000), shot)
+        assertEquals(Utterance("", "K7QTH sent no words with this picture.", false, true), Captions.describe(none, shot, "N0DEMO"))
+        // Another picture's line is not a caption, nor a blank one.
+        assertNull(Captions.of(listOf(shot, picture(11, "K7QTH", time=101_000), line(5, "K7QTH", " ", time=100_500)), shot))
+    }
+
     @Test fun theCastIsTheSameOnEveryPhone() {
         assertEquals(Cast.hash("KC2G"), Cast.hash("kc2g"))
         assertNotEquals(Cast.hash("KC2G"), Cast.hash("AG7EW"))

@@ -6,6 +6,9 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Dictation only, asked for the first time the microphone button is pressed. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- The + menu's Camera only, asked for the first time it is picked. A phone with no camera still installs Raggety. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <!-- Reading aloud and dictation: the phone's speech engines, which Android 11 hides unless asked for. -->
     <queries>
         <intent>
@@ -22,6 +25,10 @@
             android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="User-started amateur-radio modem connection with ongoing calls and file transfers" />
+        </service>
+        <service android:name=".FitService" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-started fitting of a picture to send over amateur radio, minutes of CPU with progress and Stop" />
         </service>
         <activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize"
             android:launchMode="singleTop">

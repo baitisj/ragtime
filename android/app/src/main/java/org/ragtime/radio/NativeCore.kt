@@ -1,6 +1,6 @@
 package org.ragtime.radio
 
-/** All calls belong to the connection worker; no callbacks or native threads. */
+/** The client calls belong to the connection worker; no callbacks. A Cool-chic fit runs on a native thread of its own. */
 internal object NativeCore {
     init { System.loadLibrary("ragtime_jni") }
     external fun create(call: ByteArray, locator: ByteArray, path: ByteArray, version:ByteArray, now: Long): Long
@@ -15,6 +15,21 @@ internal object NativeCore {
     external fun encodePicture(rgba: ByteArray, width: Int, height: Int, maxSide: Int, maxBytes: Int): ByteArray
     /** Width and height (4 bytes each, little-endian), then RGBA rows; empty if there is no picture yet. */
     external fun decodePicture(coded: ByteArray, maxSide: Int): ByteArray
+    /** The sheet's crops (mode 1 square, 2 subject): x, y, width and height in the pixels given. */
+    external fun cropPicture(rgba: ByteArray, width: Int, height: Int, mode: Int): IntArray
+    /**
+     * A Cool-chic fit on a native thread of its own, shrunk to maxSide and at most maxBytes:
+     * its number, polled with fitDone, fitFinished, fitPreview (as decodePicture gives, empty
+     * when unchanged) and fitResult (the stream once finished, empty before; throws the
+     * reason if it failed), and dropped with fitClose, which cancels it.
+     */
+    external fun fitStart(rgba: ByteArray, width: Int, height: Int, maxSide: Int, maxBytes: Int): Long
+    external fun fitDone(id: Long): Double
+    external fun fitFinished(id: Long): Boolean
+    external fun fitPreview(id: Long): ByteArray
+    external fun fitResult(id: Long): ByteArray
+    external fun fitCancel(id: Long)
+    external fun fitClose(id: Long)
     /** A chat line as words a voice says well (core's speech::Lexicon): callsigns spelled, abbreviations said in full. */
     external fun speakable(text: ByteArray, phonetics: Boolean): ByteArray
     /** What a speech recogniser heard, as ham text for the entry line ("kilo charlie two golf" is KC2G). */

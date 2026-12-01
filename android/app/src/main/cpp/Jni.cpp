@@ -140,6 +140,118 @@ Java_org_ragtime_radio_NativeCore_decodePicture(JNIEnv* env, jobject, jbyteArray
     catch (...) { env->ThrowNew(env->FindClass("java/lang/IllegalStateException"), "The picture could not be read"); }
     return nullptr;
 }
+// The sheet's crops: x, y, width and height in the pixels given.
+extern "C" JNIEXPORT jintArray JNICALL
+Java_org_ragtime_radio_NativeCore_cropPicture(JNIEnv* env, jobject, jbyteArray rgba, jint width, jint height, jint mode)
+{
+    try
+    {
+        const auto pixels = bytes(env, rgba);
+        if (width <= 0 || height <= 0 || pixels.size() != (size_t)width * (size_t)height * 4)
+            throw std::invalid_argument("The picture's pixels do not match its size");
+        const auto r = ragtime::android::cropPicture(pixels.data(), width, height, mode);
+        const jint out[4] = {r[0], r[1], r[2], r[3]};
+        auto result = env->NewIntArray(4);
+        if (result) env->SetIntArrayRegion(result, 0, 4, out);
+        return result;
+    }
+    catch (const std::exception& e) { fail(env, e); }
+    return nullptr;
+}
+// Cool-chic fits, each on a thread of its own (AndroidPictures.h's
+// CoolChicFit), by a number the app holds until it closes the fit.
+namespace
+{
+std::mutex fitMutex;
+std::map<jlong, std::shared_ptr<ragtime::android::CoolChicFit>> fits;
+jlong nextFit = 1;
+std::shared_ptr<ragtime::android::CoolChicFit> fitOf(jlong id)
+{
+    std::lock_guard<std::mutex> hold(fitMutex);
+    auto found = fits.find(id);
+    if (found == fits.end()) throw std::invalid_argument("No such fit");
+    return found->second;
+}
+} // namespace
+extern "C" JNIEXPORT jlong JNICALL
+Java_org_ragtime_radio_NativeCore_fitStart(JNIEnv* env, jobject, jbyteArray rgba, jint width, jint height, jint maxSide, jint maxBytes)
+{
+    try
+    {
+        const auto pixels = bytes(env, rgba);
+        if (width <= 0 || height <= 0 || pixels.size() != (size_t)width * (size_t)height * 4)
+            throw std::invalid_argument("The picture's pixels do not match its size");
+        auto fit = std::make_shared<ragtime::android::CoolChicFit>(pixels.data(), width, height, maxSide,
+                                                                    (uint64_t)std::max(0, (int)maxBytes));
+        std::lock_guard<std::mutex> hold(fitMutex);
+        const jlong id = nextFit++;
+        fits[id] = std::move(fit);
+        return id;
+    }
+    catch (const std::exception& e) { fail(env, e); }
+    return 0;
+}
+extern "C" JNIEXPORT jdouble JNICALL
+Java_org_ragtime_radio_NativeCore_fitDone(JNIEnv* env, jobject, jlong id)
+{
+    try { return fitOf(id)->done(); }
+    catch (const std::exception& e) { fail(env, e); }
+    return 0.0;
+}
+extern "C" JNIEXPORT jboolean JNICALL
+Java_org_ragtime_radio_NativeCore_fitFinished(JNIEnv* env, jobject, jlong id)
+{
+    try { return fitOf(id)->finished() ? JNI_TRUE : JNI_FALSE; }
+    catch (const std::exception& e) { fail(env, e); }
+    return JNI_TRUE;
+}
+// The picture as the fit has it, as decodePicture gives one; empty when
+// nothing has changed since last asked.
+extern "C" JNIEXPORT jbyteArray JNICALL
+Java_org_ragtime_radio_NativeCore_fitPreview(JNIEnv* env, jobject, jlong id)
+{
+    try { return array(env, fitOf(id)->preview()); }
+    catch (const std::exception& e) { fail(env, e); }
+    return nullptr;
+}
+// The stream once finished (empty before); a fit that failed throws its reason.
+extern "C" JNIEXPORT jbyteArray JNICALL
+Java_org_ragtime_radio_NativeCore_fitResult(JNIEnv* env, jobject, jlong id)
+{
+    try
+    {
+        auto fit = fitOf(id);
+        if (!fit->finished()) return array(env, {});
+        std::string error;
+        const auto stream = fit->result(error);
+        if (stream.empty()) throw std::runtime_error(error.empty() ? "Cool-chic could not fit the picture" : error);
+        return array(env, stream);
+    }
+    catch (const std::exception& e) { fail(env, e); }
+    return nullptr;
+}
+extern "C" JNIEXPORT void JNICALL
+Java_org_ragtime_radio_NativeCore_fitCancel(JNIEnv* env, jobject, jlong id)
+{
+    try { fitOf(id)->cancel(); }
+    catch (const std::exception& e) { fail(env, e); }
+}
+// Drops the fit, cancelling it and waiting for its thread (a step or two),
+// outside the lock.
+extern "C" JNIEXPORT void JNICALL
+Java_org_ragtime_radio_NativeCore_fitClose(JNIEnv*, jobject, jlong id)
+{
+    std::shared_ptr<ragtime::android::CoolChicFit> fit;
+    {
+        std::lock_guard<std::mutex> hold(fitMutex);
+        auto found = fits.find(id);
+        if (found == fits.end()) return;
+        fit = std::move(found->second);
+        fits.erase(found);
+    }
+    fit->cancel();
+    fit.reset();
+}
 // Speech (core's speech::Lexicon): a line as words the voice says well, and
 // what the recogniser heard as ham text. Pure functions: no client, no lock.
 extern "C" JNIEXPORT jbyteArray JNICALL
