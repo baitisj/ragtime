@@ -65,6 +65,8 @@ if(UNIX)
     ragtime_test(ragtime_client_files_test client/StationFilesTest.cpp FakeHost.cpp)
     # The gearshift through a Station, on hosts that give thresholds.
     ragtime_test(ragtime_client_gear_test client/StationGearTest.cpp FakeHost.cpp)
+    # A phone seated on a desktop: client::Wire, with a Station as the desk.
+    ragtime_test(ragtime_client_seat_test client/SeatTest.cpp FakeHost.cpp)
     # Inline pictures through a Station and Android's codec bridge (skips
     # itself without the codecs).
     ragtime_test(ragtime_android_pictures_test android/AndroidPicturesTest.cpp FakeHost.cpp
@@ -85,6 +87,10 @@ if(UNIX)
     add_executable(ragtime_fake_air FakeAirMain.cpp FakeHost.cpp ReplayHost.cpp)
     target_link_libraries(ragtime_fake_air PRIVATE ragtime_core)
     ragtime_warnings(ragtime_fake_air)
+    # A phone seated on a desktop Ragtime, without a phone: the bench's probe.
+    add_executable(ragtime_seat_probe SeatProbeMain.cpp)
+    target_link_libraries(ragtime_seat_probe PRIVATE ragtime_core)
+    ragtime_warnings(ragtime_seat_probe)
 endif()
 
 ragtime_test(ragtime_gearbox_test GearboxTest.cpp)

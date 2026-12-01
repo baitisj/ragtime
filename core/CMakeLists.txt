@@ -67,6 +67,9 @@ add_library(ragtime_core STATIC
     src/client/Station.cpp
     src/client/StationFiles.cpp
     src/client/StationGear.cpp
+    src/client/View.cpp
+    src/client/Mdns.cpp
+    src/client/Wire.cpp
     # Ham chat read aloud and dictation made back into ham text.
     src/speech/Lexicon.cpp
     # The radio's dial from rigctld (read only), the US data segments, and

@@ -8,6 +8,8 @@ Android 8 or later and an ARM64 phone.
 Like the desktop it talks to a separately running Data2G modem and
 neither bundles nor starts one. The modem is a `data2g-host` on the
 network, or Data2G's own Android TNC, a separate app on the same phone.
+Or it sits at a desktop Ragtime on the same network and uses that
+station's engines, modem and radio ([the desktop seat](#the-desktop-seat)).
 
 Building and testing are in [android/README.md](../android/README.md).
 
@@ -26,6 +28,8 @@ Building and testing are in [android/README.md](../android/README.md).
   dictation into the message line.
 - Voice messages, recorded, sent and played, coded with sotto.
 - Demo mode: simulated stations, to try it with no modem.
+- The desktop seat: a second screen for a desktop Ragtime at the shack,
+  over the LAN.
 
 Not yet: a voice clip playing while it arrives (it plays once whole),
 reactions, editing a
@@ -82,6 +86,85 @@ next call refused. A process that Android kills cannot do that; started
 again, Ragtime waits for Connect and never calls the partner back by
 itself.
 
+## The desktop seat
+
+The phone can be a second screen for a desktop Ragtime: the desktop
+keeps the engines, data2g-host, the radio and the history, and Raggety
+shows that station's snapshot and sends its actions over the LAN. It is
+off by default on the desktop.
+
+**On the desktop.** Settings > Station > Phones has "Let phones sit at
+this station" and the TCP port, 8340 by default. Phones... (also View >
+Phones...) shows the pairing code, six digits, and the phones paired,
+with Forget. Pairing works only while that window is open, and the code
+changes after each phone pairs; five wrong codes close pairing until
+the window is opened again. While the seat is on, the desktop answers
+mDNS for `_ragtime._tcp` (`client::Mdns`, a small responder in
+`app/src/SeatServer`), so a phone finds it with no address typed. A
+desktop with no network address to give, or one whose UDP port 5353 is
+taken, says so in Phones..., and the address is typed instead. Up to four
+phones sit at once.
+
+**On the phone.** Settings has "Data2G modem" and "A Ragtime on a
+computer". The second lists the computers found on the network (Android's
+`NsdManager`, `DeskFinder.kt`), or takes an address and port, and the code
+the first time. After that the phone keeps a token for that computer and
+comes back without one; Forget, or the desktop forgetting the phone, asks
+for a code again. The station's callsign is the desktop's. Disconnecting
+leaves the desktop's ragchew alone: it is the desktop's.
+
+**What goes where.** Everything the screen shows comes from the desktop's
+snapshot, the same JSON a phone's own engines give (`client::snapshot`,
+shared by `client::Station` and the desktop's `MainFrame`). A file, a
+picture or a voice clip made on the phone (the picture coded on the phone,
+JPEG 2000 or Cool-chic, the clip coded with sotto) is uploaded first, to
+the desktop's `seat-uploads` folder, and sent from there; a picture,
+voice clip or file the desktop has comes back by its path when the phone
+shows, plays or saves it. Files the desktop receives go to its own
+received folder.
+
+**The wire** (`client::Wire` in core, `SeatWire.kt` on the phone). TCP,
+one JSON object a line, UTF-8:
+
+| From | Message | What |
+|---|---|---|
+| desktop | `hello` | `seat` (1), `program`, `call`, `nonce` (32 hex), `pairing` |
+| phone | `pair` | `name`, `nonce`, `proof` = HMAC(code, `pair|`server nonce`|`phone nonce) |
+| phone | `resume` | `id`, `nonce`, `proof` = HMAC(token, `resume|`server nonce`|`phone nonce) |
+| desktop | `welcome` | `id`, `proof` = HMAC(token, `server|`phone nonce`|`server nonce) |
+| desktop | `refused` | `why`; the connection then closes |
+| desktop | `snap` | `rev`, and `whole` with `snapshot`, or `base` (the last `rev`) with `changed`, the snapshot's top-level members that changed |
+| phone | `resync` | a `snap` that didn't follow on: the whole snapshot again |
+| phone | `act` | `id`, `name`, `value`: an action as Raggety names them |
+| desktop | `done` | `id`, `ok`, `error` |
+| phone | `get` | `id`, `key` (`s:ID`, `b:ID` or `p:PATH`), `from` |
+| desktop | `bytes` | `id`, `total`, `from`, `data` (base64, 48 KB a chunk), `last`, or `error` |
+| phone | `put` | `id`, `name`, `size`, `from`, `data`, `last`: an upload, 300 KB at most |
+| desktop | `put-done` | `id`, `ok`, `error`, `path` (on the desktop) |
+| either | `ping`, `pong`, `bye` | a ping after 15 s quiet; 45 s of silence ends it |
+
+HMAC is HMAC-SHA256 in lower-case hex, keyed with the code's digits or
+the token's hex as text. On pairing both ends derive the token as
+HMAC(code, `token|`server nonce`|`phone nonce); neither the code nor the
+token crosses the wire, and the desktop's proof shows the phone it knew
+the code too. The desktop sends the snapshot at most four times a
+second, only when it changed. It serves a `p:` path only if a snapshot
+it sent that phone named it, and sends a file on a phone's say-so only
+from its upload folder.
+
+Nothing is encrypted, which keeps to the spirit of the rule against
+encrypting on the air and is fine on a home network. It also means that
+someone recording the pairing exchange could try the million codes
+against it and learn the token: pair on a network you trust, and Forget
+a phone you no longer use.
+
+**The bench.** `build/tests/ragtime_seat_probe` is a phone without a
+phone: `--find` asks mDNS, `--code` pairs, `--id` and `--token` come
+back, `--say` and `--send-file` act. Point it at a desktop Ragtime on
+`ragtime_fake_air` with the seat on (`[Seat] On=1` in its `--config`
+file). `ragtime_client_seat_test` (ctest) runs the wire with a Station as
+the desk.
+
 ## How it is built
 
 - **The station.** Core's `client::Station` (`core/src/client/`) holds the engines
@@ -95,9 +178,10 @@ itself.
   `libragtime_jni.so`, and, beside it, `libsotto.so`
   (`cmake/FetchSotto.cmake`, below).
 - **The worker.** In Kotlin one thread owns the seat (`Seat.kt`):
-  where the engines are, and how the modem is reached. Today that is
-  `LocalSeat`, the engines in the app with the three nonblocking TCP
-  streams (`HostTransport`), stepped by `RadioModel`. Partial writes
+  where the engines are, and how the modem is reached. `LocalSeat` has
+  the engines in the app with the three nonblocking TCP streams
+  (`HostTransport`), stepped by `RadioModel`; `RemoteSeat` is sitting at
+  a desktop Ragtime (above). Partial writes
   stay queued. A failed KISS or command stream reconnects both, after 2,
   4, 8, 15 and then 30 seconds; the session data stream retries by
   itself every 5 seconds.

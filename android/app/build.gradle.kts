@@ -60,6 +60,8 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:1.4.0")
     implementation("androidx.camera:camera-view:1.4.0")
     testImplementation("junit:junit:4.13.2")
+    // org.json for the JVM's tests: android.jar's is only stubs there (SeatWireTest).
+    testImplementation("org.json:json:20240303")
     androidTestImplementation(platform("androidx.compose:compose-bom:2024.10.01"))
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     // Compose's older transitive Espresso uses InputManager.getInstance,

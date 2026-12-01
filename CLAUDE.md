@@ -184,6 +184,18 @@ into the APK, so rebuild it after changing them.
   from the pin as a library of its own in the APK (MIT with KISS FFT,
   since sotto da438c7 no Codec 2), opened at run time, and core's `client::Station` takes `voice-broadcast`
   and `voice-offer` and marks voice rows.
+  Since 2026-12-01 it can sit at a desktop Ragtime on the LAN (the
+  desktop seat, docs/ANDROID.md): core's `client::View` is the snapshot
+  and the keyed file and gear actions, shared by `client::Station` and
+  `MainFrame` (a `client::Desk`); `client::Wire` is the line protocol
+  (pairing by a six-digit code and HMAC-SHA256, the token never sent,
+  snapshots whole then in parts, actions, byte requests and uploads),
+  `client::Mdns` the `_ragtime._tcp` packets. On the desktop
+  `app/src/SeatServer` (wxSocketServer and a plain UDP socket for mDNS)
+  and `PhonesDialog`, off by default (Settings > Station > Phones, View >
+  Phones...); on the phone `RemoteSeat.kt` over `SeatWire.kt`, found by
+  `DeskFinder.kt`. The bench's `ragtime_seat_probe` is a phone without a
+  phone.
 - Data2G PR #118 (CLEANTXBUFFER, DATA2G ON) gives cuts, for 0.2.0:
   `HostLink` asks for DATA2G ON (WRONG from an older host is fine),
   `SessionChat` cuts and mends the stream from `session::StreamLog`,

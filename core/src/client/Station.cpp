@@ -1,4 +1,5 @@
 #include "ragtime/client/Station.h"
+#include "ragtime/client/View.h"
 #include "Json.h"
 
 #include <algorithm>
@@ -194,13 +195,7 @@ std::vector<uint8_t> Station::pictureBytes(const std::string& key, uint64_t) con
         out.assign(std::istreambuf_iterator<char>(in), {});
         return out;
     }
-    size_t used = 0;
-    uint64_t id = 0;
-    try { id = std::stoull(key.substr(2), &used); } catch (const std::exception&) { return out; }
-    if (used != key.size() - 2) return out;
-    if (key[0] == 's') sessionFiles_.pictureBytes(id, out);
-    else if (key[0] == 'b') broadcastFiles_.pictureBytes(id, out);
-    return out;
+    return livePictureBytes(sessionFiles_, broadcastFiles_, key);
 }
 void Station::saveNumber()
 {
@@ -216,88 +211,7 @@ void Station::saveNumber()
 }
 std::string Station::snapshot(uint64_t now) const
 {
-    std::ostringstream out;
-    out << "{\"ready\":" << json::boolean(link_.groupOpen()) << ",\"ptt\":" << json::boolean(link_.ptt())
-        << ",\"busy\":" << json::boolean(link_.busy()) << ",\"paused\":" << json::boolean(link_.paused())
-        << ",\"narrow\":" << json::boolean(link_.settings().narrow) << ",\"dataUp\":" << json::boolean(session_.dataUp())
-        << ",\"mode\":" << json::quoted(link_.lastDataMode().empty() ? link_.groupMode() : link_.lastDataMode())
-        << ",\"channel\":" << json::quoted(link::channelLine(link_)) << ",\"peer\":" << json::quoted(session_.peer())
-        << ",\"active\":" << json::boolean(session_.active()) << ",\"phase\":" << (int)session_.phase()
-        << ",\"incoming\":" << json::boolean(session_.incoming())
-        << ",\"sessionStatus\":" << json::quoted(session_.strip(now).text) << ",\"broadcast\":[";
-    bool first = true;
-    for (const auto& m : broadcast_.messages())
-    {
-        if (!first) out << ',';
-        first = false;
-        std::string text = m.text;
-        if (m.kind == broadcast::Message::Kind::Ping) text = broadcast::pingLine(m);
-        if (m.kind == broadcast::Message::Kind::RollCall) text = broadcast::rollCallLine(m);
-        // A file's card: still with the file engine (its key, for a picture's
-        // bytes as they come), or a line from the log (its path).
-        std::string file;
-        bool isPicture = m.picture;
-        bool isVoice = m.voice;
-        broadcast::BroadcastFile live;
-        if (m.kind == broadcast::Message::Kind::File && m.file != 0 && broadcastFiles_.find(m.file, now, live))
-        {
-            file = "b:" + std::to_string(m.file);
-            isPicture = live.picture;
-            isVoice = live.voice;
-        }
-        out << "{\"id\":" << m.id << ",\"from\":" << json::quoted(m.from) << ",\"text\":" << json::quoted(text)
-            << ",\"to\":" << json::quoted(m.to) << ",\"ours\":" << json::boolean(m.ours) << ",\"time\":" << m.atMs
-            << ",\"state\":" << json::quoted(m.kind == broadcast::Message::Kind::File ? m.outcome : broadcast::stateLabel(m.state)) << ",\"kind\":" << (int)m.kind
-            << ",\"file\":" << json::quoted(file) << ",\"path\":" << json::quoted(m.path) << ",\"picture\":" << json::boolean(isPicture)
-            << ",\"voice\":" << json::boolean(isVoice) << '}';
-    }
-    out << "],\"session\":["; first = true;
-    auto sessionRow = [&](const session::Message& m, const std::string& file) {
-        if (!first) out << ',';
-        first = false;
-        out << "{\"id\":" << m.id << ",\"from\":" << json::quoted(m.from) << ",\"text\":" << json::quoted(m.text)
-            << ",\"ours\":" << json::boolean(m.ours) << ",\"time\":" << m.atMs
-            << ",\"state\":" << json::quoted(m.kind == session::Message::Kind::File ? std::string() : session::stateLabel(m.state))
-            << ",\"kind\":" << (int)m.kind << ",\"past\":" << json::boolean(m.past)
-            << ",\"file\":" << json::quoted(file) << ",\"path\":" << json::quoted(m.path) << ",\"picture\":" << json::boolean(m.picture)
-            << ",\"voice\":" << json::boolean(m.voice) << '}';
-    };
-    // This ragchew's files go in among its lines, by time: the finished
-    // ones, and the pictures still coming or going, which show as they do.
-    std::vector<std::pair<session::Message, std::string>> lines;
-    for (const auto& line : sessionFileLines_) lines.push_back({line, std::string()});
-    for (const auto& r : fileTraffic_.rows(now))
-    {
-        const auto* t = sessionFiles_.transfer(r.id);
-        if (t == nullptr || !t->picture || r.look == files::FileRow::Look::Kept || r.peer != session_.peer()) continue;
-        session::Message line;
-        line.id = (uint64_t(1) << 61) + r.id;
-        line.kind = session::Message::Kind::File;
-        line.ours = r.outgoing;
-        line.from = r.outgoing ? link_.settings().callsign : r.peer;
-        line.atMs = r.atMs;
-        line.text = r.name + ": " + r.state;
-        line.picture = true;
-        lines.push_back({line, "s:" + std::to_string(r.id)});
-    }
-    std::stable_sort(lines.begin(), lines.end(), [](const auto& a, const auto& b) { return a.first.atMs < b.first.atMs; });
-    auto file = lines.begin();
-    for (const auto& m : session_.messages())
-    {
-        for (; file != lines.end() && file->first.atMs < m.atMs; ++file) sessionRow(file->first, file->second);
-        sessionRow(m, std::string());
-    }
-    for (; file != lines.end(); ++file) sessionRow(file->first, file->second);
-    out << "],\"stations\":["; first = true;
-    for (const auto* s : stations_.sorted(broadcast::Column::Heard, true, now))
-    {
-        if (!first) out << ',';
-        first = false;
-        out << "{\"call\":" << json::quoted(s->call) << ",\"where\":" << json::quoted(stations_.whereLine(*s))
-            << ",\"status\":" << json::quoted(stations_.cell(*s, broadcast::Column::Status, now))
-            << ",\"heard\":" << json::quoted(broadcast::heardAgo(s->lastHeardMs, now))
-            << ",\"snr\":" << json::quoted(stations_.cell(*s, broadcast::Column::Snr, now)) << '}';
-    }
-    return out.str() + "],\"files\":" + fileSnapshot(now) + ",\"gear\":" + gearSnapshot() + "}";
+    return client::snapshot({link_, broadcast_, session_, stations_, sessionFiles_, broadcastFiles_, fileTraffic_,
+                             fileHistory_, gearshift_, sessionFileLines_, autoWaiting()}, now);
 }
 } // namespace ragtime::client

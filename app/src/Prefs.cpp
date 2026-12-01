@@ -128,6 +128,8 @@ StationPrefs loadStationPrefs()
     p.voice.speaker = readString(keys::VOICE_SPEAKER, "");
     p.voice.volumeDb = std::min(std::max(config().ReadDouble(keys::VOICE_VOLUME, 0.0), VOICE_VOLUME_MIN_DB),
                                 VOICE_VOLUME_MAX_DB);
+    p.seatOn = config().ReadBool("/Seat/On", p.seatOn);
+    p.seatPort = std::min(std::max((int)config().ReadLong("/Seat/Port", p.seatPort), 1), 65535);
     return p;
 }
 
@@ -156,6 +158,8 @@ void saveStationPrefs(const StationPrefs& p)
     config().Write(keys::VOICE_MICROPHONE, wxString::FromUTF8(p.voice.microphone));
     config().Write(keys::VOICE_SPEAKER, wxString::FromUTF8(p.voice.speaker));
     config().Write(keys::VOICE_VOLUME, p.voice.volumeDb);
+    config().Write("/Seat/On", p.seatOn);
+    config().Write("/Seat/Port", (long)p.seatPort);
     config().Flush();
 }
 
@@ -534,6 +538,23 @@ std::string sentPicturesDir()
     wxFileName dir = wxFileName::DirName(wxString::FromUTF8(appDataDir()));
     dir.AppendDir("sent-pictures");
     return std::string(dir.GetPath().utf8_str());
+}
+
+std::string seatUploadsDir()
+{
+    if (!configPath.empty()) return configPath + ".seat-uploads";
+    wxFileName dir = wxFileName::DirName(wxString::FromUTF8(appDataDir()));
+    dir.AppendDir("seat-uploads");
+    return std::string(dir.GetPath().utf8_str());
+}
+
+// "Token" in the key keeps it out of reports (link::reportableSetting).
+std::string loadSeatPhones() { return readString("/Seat/PhoneTokens", ""); }
+
+void saveSeatPhones(const std::string& text)
+{
+    config().Write("/Seat/PhoneTokens", wxString::FromUTF8(text));
+    config().Flush();
 }
 
 std::string sentVoiceDir()

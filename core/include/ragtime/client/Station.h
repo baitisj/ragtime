@@ -61,7 +61,6 @@ private:
     void saveFileState();
     void collectFiles(uint64_t now);
     bool fileAction(const std::string& name, const std::string& value, uint64_t now);
-    std::string fileSnapshot(uint64_t now) const;
     // The gearshift (StationGear.cpp).
     void loadGear();
     void saveGear();
@@ -70,7 +69,6 @@ private:
     std::string broadcastMode() const;
     bool autoWaiting() const;
     bool gearAction(const std::string& name, const std::string& value);
-    std::string gearSnapshot() const;
     link::HostLink link_;
     broadcast::BroadcastChat broadcast_;
     broadcast::BroadcastLog broadcastLog_;

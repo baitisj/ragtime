@@ -3,7 +3,7 @@
 // gives with MODES (Data2G 0.5.1 on); a host that gives none has no gears,
 // and Ragtime sends in the group's mode as the host has it.
 #include "ragtime/client/Station.h"
-#include "Json.h"
+#include "ragtime/client/View.h"
 
 #include <cmath>
 #include <filesystem>
@@ -116,73 +116,8 @@ bool Station::autoWaiting() const
 
 bool Station::gearAction(const std::string& action, const std::string& value)
 {
-    bool ok = false;
-    if (action == "gear-auto")
-    {
-        gearshift_.setAuto(value == "true");
-        ok = true;
-    }
-    else if (action == "gear")
-    {
-        // By Data2G's name: a gear on the ladder. It turns Auto off.
-        for (const gearbox::Gear& gear : gearshift_.ladder())
-        {
-            if (gear.mode == value) ok = gearshift_.selectMode(value);
-        }
-    }
-    else if (action == "gear-path")
-    {
-        if (auto path = gearbox::pathFromKey(value))
-        {
-            gearshift_.setPath(*path);
-            ok = true;
-        }
-    }
-    else throw std::invalid_argument("Unknown action");
+    const bool ok = client::gearAction(gearshift_, action, value);
     if (ok) saveGear();
     return ok;
-}
-
-std::string Station::gearSnapshot() const
-{
-    std::ostringstream out;
-    // No gear is in effect while Auto waits to hear a station.
-    const std::optional<gearbox::Gear> current = autoWaiting() ? std::nullopt : gearshift_.current();
-    const std::optional<double> snr = gearshift_.pathSnr();
-    out << "{\"auto\":" << json::boolean(gearshift_.isAuto()) << ",\"waiting\":" << json::boolean(autoWaiting() && !gearshift_.ladder().empty()) << ",\"path\":" << json::quoted(gearbox::pathKey(gearshift_.path()))
-        << ",\"pathLabel\":" << json::quoted(gearbox::pathLabel(gearshift_.path()))
-        << ",\"hostThresholds\":" << json::boolean(gearshift_.hostThresholds())
-        << ",\"mode\":" << json::quoted(current ? current->mode : std::string())
-        << ",\"label\":" << json::quoted(current ? gearbox::gearLabel(*current) : std::string())
-        << ",\"speed\":" << json::quoted(current ? gearbox::formatSpeed(current->bitsPerSecond) : std::string())
-        << ",\"bps\":" << (current ? std::lround(current->bitsPerSecond) : 0L)
-        << ",\"snr\":" << json::quoted(snr ? gearbox::formatDb(*snr) : std::string())
-        << ",\"snrFrom\":" << json::quoted(gearshift_.snrFrom()) << ",\"snrBursts\":" << gearshift_.snrBursts()
-        << ",\"paths\":[";
-    bool first = true;
-    for (gearbox::Path path : gearbox::ALL_PATHS)
-    {
-        if (!first) out << ',';
-        first = false;
-        out << "{\"key\":" << json::quoted(gearbox::pathKey(path)) << ",\"label\":" << json::quoted(gearbox::pathLabel(path)) << '}';
-    }
-    out << "],\"ladder\":[";
-    first = true;
-    for (const gearbox::Gear& gear : gearshift_.ladder())
-    {
-        if (!first) out << ',';
-        first = false;
-        // How far short the weakest path is for this gear, with Auto's margin.
-        const double shortBy = snr ? gearbox::dbShort(gear.threshold, *snr) : 0.0;
-        out << "{\"mode\":" << json::quoted(gear.mode) << ",\"label\":" << json::quoted(gearbox::gearLabel(gear))
-            << ",\"speed\":" << json::quoted(gearbox::formatSpeed(gear.bitsPerSecond))
-            << ",\"needs\":" << json::quoted(gearbox::formatDb(gear.threshold))
-            << ",\"perKb\":" << json::quoted(gearbox::formatDuration(gearbox::secondsPerKilobyte(gear.bitsPerSecond)))
-            << ",\"width\":" << gear.widthHz
-            << ",\"short\":" << json::quoted(shortBy > 0.0 ? gearbox::formatDb(shortBy) : std::string())
-            << ",\"current\":" << json::boolean(current && current->mode == gear.mode) << '}';
-    }
-    out << "]}";
-    return out.str();
 }
 } // namespace ragtime::client

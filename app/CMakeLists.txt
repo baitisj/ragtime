@@ -42,6 +42,8 @@ add_executable(ragtime WIN32
     src/EarScope.cpp
     src/GearshiftIcon.cpp
     src/HostConnection.cpp
+    src/SeatServer.cpp
+    src/PhonesDialog.cpp
     src/PathStripView.cpp
     src/PathsDialog.cpp
     src/DialMenu.cpp
@@ -120,7 +122,8 @@ target_link_libraries(ragtime PRIVATE ragtime_core ragtime_rig ragtime_audio rag
 # The spell checker is the system's, found at run time (SpellBackend.cpp):
 # Enchant or Hunspell through dlopen, the Windows one through COM.
 if(WIN32)
-    target_link_libraries(ragtime PRIVATE ole32 uuid)
+    # The desktop seat's mDNS socket (SeatServer.cpp) is Winsock's own.
+    target_link_libraries(ragtime PRIVATE ole32 uuid ws2_32)
 else()
     target_link_libraries(ragtime PRIVATE ${CMAKE_DL_LIBS})
 endif()

@@ -86,8 +86,16 @@ internal data class RadioSnapshot(
 internal class RadioModel(application: Application) : AndroidViewModel(application) {
     companion object { private const val MAX_PICTURES=24; const val DRAFT_VOICE="\u0000draft"; private const val FIT_POLL_MS=500L }
     private val preferences = application.getSharedPreferences("radio", 0)
-    var settings by mutableStateOf(HostSettings(preferences.getString("host", "")!!, preferences.getString("call", "")!!, preferences.getString("locator", "")!!, preferences.getInt("kiss",8100),preferences.getInt("command",8300),preferences.getBoolean("demo",false)))
+    var settings by mutableStateOf(HostSettings(preferences.getString("host", "")!!, preferences.getString("call", "")!!, preferences.getString("locator", "")!!, preferences.getInt("kiss",8100),preferences.getInt("command",8300),preferences.getBoolean("demo",false),
+        preferences.getBoolean("desk",false),preferences.getString("deskHost","")!!,preferences.getInt("deskPort",SeatWire.DEFAULT_PORT)))
         private set
+    // The desktop seat: the token for each computer paired with, kept here
+    // (the app's own storage) and never sent; the code is never kept.
+    private fun deskKey(host:String,port:Int)="seat:${host.lowercase(Locale.ROOT)}:$port"
+    /** Whether this phone is paired with the computer at host and port. */
+    fun deskPaired(host:String,port:Int)=preferences.getString(deskKey(host.trim(),port),"")!!.contains(' ')
+    /** Forgets the pairing: the next Connect needs the computer's code. */
+    fun forgetDesk(host:String,port:Int) { preferences.edit().remove(deskKey(host.trim(),port)).apply() }
     /** A notification was tapped: the view it asks for, until the screen has gone there. */
     var openRequest by mutableStateOf<String?>(null)
     // Calls, lines addressed to the operator and file offers, told by a
@@ -163,7 +171,7 @@ internal class RadioModel(application: Application) : AndroidViewModel(applicati
     private val worker = Executors.newSingleThreadScheduledExecutor { r -> Thread(r,"ragtime-host") }
     private val documents=Executors.newSingleThreadExecutor { r->Thread(r,"ragtime-documents") }
     // Where the engines are (Seat.kt). The worker owns it.
-    private var seat: Seat? = null
+    @Volatile private var seat: Seat? = null
     // Where the worker connects: the settings, or demo mode's loopback ports.
     private var link = HostSettings()
     @Volatile private var stationDirectory: File? = null
@@ -211,14 +219,27 @@ internal class RadioModel(application: Application) : AndroidViewModel(applicati
                 link=valid.copy(host=HostSettings.LOCALHOST,kiss=ports[0],command=ports[1])
                 directory=File(root,"me")
                 main.post { demoActive=true }
+            } else if(valid.desk) {
+                // Seated at a desktop Ragtime: its engines, its files. Here
+                // only what goes up to it (uploads) and what comes down.
+                preferences.edit().putBoolean("desk",true).putString("deskHost",valid.deskHost).putInt("deskPort",valid.deskPort).putBoolean("demo",false).apply()
+                link=valid
+                directory=File(files,"seat/"+valid.deskHost.replace(Regex("[^A-Za-z0-9.-]"),"_"))
             } else {
-                preferences.edit().putString("host",valid.host).putString("call",valid.call).putString("locator",valid.locator).putInt("kiss",valid.kiss).putInt("command",valid.command).putBoolean("demo",false).apply()
+                preferences.edit().putString("host",valid.host).putString("call",valid.call).putString("locator",valid.locator).putInt("kiss",valid.kiss).putInt("command",valid.command).putBoolean("demo",false).putBoolean("desk",false).apply()
                 link=valid
                 directory=File(files,"stations/"+valid.call.replace('/','_'))
             }
             stationDirectory=directory
             alertTracker.reset();readAloud.reset();forgetPictures()
-            seat=LocalSeat(link,valid.call,valid.locator,directory)
+            seat=if(valid.desk&&!valid.demo) {
+                val key=deskKey(valid.deskHost,valid.deskPort)
+                val kept=preferences.getString(key,"")!!.split(' ')
+                RemoteSeat(valid.deskHost,valid.deskPort,valid.code,kept.getOrElse(0) { "" },kept.getOrElse(1) { "" },
+                    android.os.Build.MODEL ?: "Phone") { id,token ->
+                    if(token.isEmpty())preferences.edit().remove(key).apply() else preferences.edit().putString(key,"$id $token").apply()
+                }
+            } else LocalSeat(link,valid.call,valid.locator,directory)
             lastJson="";requested=true;error="";status="Connecting";publish()
         } }
     }
@@ -268,6 +289,16 @@ internal class RadioModel(application: Application) : AndroidViewModel(applicati
     }
     fun exportFile(path:String,name:String,uri:Uri) {
         documentStatus="Saving $name…"
+        // A file on the computer comes down first, over the seat.
+        if(seat?.remote==true) { worker.execute {
+            val bytes=try { seat?.fileBytes(path) } catch(e:Exception) { main.post { documentStatus=e.message ?: "Could not fetch $name" };null }
+            if(bytes!=null)documents.execute {
+                try {
+                    getApplication<Application>().contentResolver.openOutputStream(uri,"w")?.use { it.write(bytes) } ?: error("Could not open the selected destination")
+                    main.post { documentStatus="Saved $name" }
+                } catch(e:Exception) { main.post { documentStatus=e.message ?: "Could not save file" } }
+            }
+        };return }
         documents.execute {
             try {
                 Documents.export(getApplication(),File(path),uri)
@@ -569,8 +600,10 @@ internal class RadioModel(application: Application) : AndroidViewModel(applicati
     fun playVoice(path:String) {
         val serial=++playSerial
         playingVoice=path
-        documents.execute {
-            val coded=runCatching { File(path).readBytes() }.getOrNull()
+        // Over the seat for a clip on the computer; the seat is the worker's.
+        val reader=if(seat?.remote==true)worker else documents
+        reader.execute {
+            val coded=runCatching { if(seat?.remote==true)seat?.fileBytes(path) else File(path).readBytes() }.getOrNull()
             main.post { if(serial==playSerial) { if(coded==null) { playingVoice="";documentStatus="The voice clip could not be read" } else play(path,coded) } }
         }
     }
@@ -620,6 +653,10 @@ internal class RadioModel(application: Application) : AndroidViewModel(applicati
         if(!requested)return
         val state=current.step(System.currentTimeMillis())
         status=state.status;state.error?.let { error=it }
+        // Seated at a computer, its callsign is ours: what is addressed to it
+        // is addressed to us, and the screen says whose station it is.
+        val desk=(current as? RemoteSeat)?.deskCall ?: ""
+        if(desk.isNotEmpty()&&desk!=link.call) { link=link.copy(call=desk);main.post { settings=settings.copy(call=desk) } }
         publish()
     }
     private fun publish() {
