@@ -112,7 +112,8 @@ wxChoice* wordChoice(wxWindow* parent, const std::vector<wxString>& words, int s
 SettingsDialog::SettingsDialog(wxWindow* parent, const StationPrefs& prefs,
                                const std::vector<std::pair<std::string, std::string>>& gears,
                                std::function<std::string(const radio::RigSettings&)> openRig, Page page,
-                               std::optional<double> txLevel, std::function<void(double)> setTxLevel)
+                               std::optional<double> txLevel, std::function<void(double)> setTxLevel,
+                               std::function<void()> openPhones)
     : wxDialog(parent, wxID_ANY, "Settings")
     , setTxLevel_(std::move(setTxLevel))
     , txLevelTimer_(this)
@@ -121,6 +122,7 @@ SettingsDialog::SettingsDialog(wxWindow* parent, const StationPrefs& prefs,
     , testTimer_(this)
     , rigctldTimer_(this)
 {
+    openPhones_ = std::move(openPhones);
     auto* book = new wxNotebook(this, wxID_ANY);
     book->AddPage(stationPage(book, prefs, gears, txLevel), "Station");
     book->AddPage(rigPage(book, prefs), "Rig");
@@ -405,11 +407,37 @@ wxWindow* SettingsDialog::stationPage(wxNotebook* book, const StationPrefs& pref
     capRow->Add(new wxStaticText(box, wxID_ANY, "minutes of repair airtime"), 0, wxALIGN_CENTER_VERTICAL);
     broadcast->Add(capRow, 0, wxLEFT | wxRIGHT | wxBOTTOM, 6);
 
+    // The desktop seat: Raggety on a phone, sitting at this station.
+    auto* phones = new wxStaticBoxSizer(wxVERTICAL, page, "Phones");
+    box = phones->GetStaticBox();
+    seatOn_ = new wxCheckBox(box, wxID_ANY, "Let phones sit at this station");
+    seatOn_->SetValue(prefs.seatOn);
+    seatOn_->SetToolTip("A phone running Raggety, paired with a code in Phones..., shows this station's chat, "
+                        "ragchews and files and sends through it, over your own network: this Ragtime keeps "
+                        "data2g-host and the radio. Nothing is encrypted, so only on a network you trust.");
+    seatPort_ = new wxSpinCtrl(box, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS, 1024, 65535,
+                               prefs.seatPort);
+    seatPort_->SetToolTip("The TCP port phones connect to. Raggety finds it by itself on the network (mDNS).");
+    auto* phonesButton = new wxButton(box, wxID_ANY, "Phones...");
+    phonesButton->SetToolTip("Pair a phone with a code, and see or forget the phones paired");
+    phonesButton->Enable(openPhones_ != nullptr);
+    phonesButton->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
+        if (openPhones_) openPhones_();
+    });
+    auto* seatRow = new wxBoxSizer(wxHORIZONTAL);
+    seatRow->Add(seatOn_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 12);
+    seatRow->Add(new wxStaticText(box, wxID_ANY, "Port"), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
+    seatRow->Add(seatPort_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 12);
+    seatRow->AddStretchSpacer();
+    seatRow->Add(phonesButton, 0, wxALIGN_CENTER_VERTICAL);
+    phones->Add(seatRow, 0, wxEXPAND | wxALL, 6);
+
     // Two columns, so it stays short enough for a 1366x768 screen: the
     // station and its connection on the left, what it sends on the right.
     auto* left = new wxBoxSizer(wxVERTICAL);
     left->Add(station, 0, wxEXPAND | wxTOP, 12);
     left->Add(host, 0, wxEXPAND | wxTOP, 12);
+    left->Add(phones, 0, wxEXPAND | wxTOP, 12);
     auto* right = new wxBoxSizer(wxVERTICAL);
     right->Add(files, 0, wxEXPAND | wxTOP, 12);
     right->Add(broadcast, 0, wxEXPAND | wxTOP, 12);
@@ -1296,6 +1324,8 @@ StationPrefs SettingsDialog::prefs() const
     p.repairFloor = floor > 0 && (size_t)floor < floorModes_.size() ? floorModes_[(size_t)floor] : std::string();
     p.repairCap = repairCap_->GetValue();
     p.repairCapMinutes = repairCapMinutes_->GetValue();
+    p.seatOn = seatOn_->GetValue();
+    p.seatPort = seatPort_->GetValue();
     p.rig = rig();
     p.usSegmentsOnly = p.readsDial() && usSegmentsOnly_->GetValue();
     p.voice.microphone = pickedMicrophone();

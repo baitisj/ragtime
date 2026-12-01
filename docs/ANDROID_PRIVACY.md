@@ -9,7 +9,7 @@ Effective 1 December 2026.
 
 ## What the app sends, and to whom
 
-Ragtime connects only to the Data2G modem you name in Settings, which is often an app on the same phone. While you are connected, the modem puts on the air:
+Ragtime connects only to the Data2G modem you name in Settings, which is often an app on the same phone, or to a desktop Ragtime on your own network that you pair it with (below). While you are connected, the modem puts on the air:
 
 - Your callsign, with everything you send. Identifying your station is a condition of an amateur licence. In many countries anyone can look a callsign up in a public register and find the licensee's name and postal address.
 - Your locator, if you enter one. It is a Maidenhead grid square that you type yourself: four characters place you within about 100 by 200 km, six within about 5 by 10 km. Ragtime never reads this phone's location.
@@ -20,13 +20,17 @@ All of it is sent in the clear. Amateur radio rules do not allow messages to be 
 
 Other stations may store what they hear. Another operator's Ragtime keeps a log of the net just as yours does. We have no control over who receives your transmissions or what they do with them.
 
+## Sitting at a desktop Ragtime
+
+If you choose "A Ragtime on a computer" in Settings, the phone talks to that computer's Ragtime over your own network, and it is that station that transmits, with its callsign. The phone sends it what you type and do, and the files, pictures and voice clips you choose to send, which the computer keeps in its own folders; it sends the phone what its screen shows, and the pictures, clips and files you open. To find computers, the phone asks the network who runs Ragtime (mDNS); its name for itself (the phone's model) goes to the computer when you pair. Nothing between the phone and the computer is encrypted, so use it only on a network you trust. Pairing leaves a token for that computer in the app's private storage, never the code; Forget in Settings removes it.
+
 ## What stays on this phone
 
 Your settings, your conversations, the stations you have heard and the files and voice clips you have sent and received are kept in the app's private storage. They are not part of Android's backups. Clearing the app's storage or uninstalling it removes them. A copy you make with Save a copy goes where you put it and is yours to look after.
 
 ## Permissions
 
-- Network access, to reach the Data2G modem. Ragtime makes no other connection.
+- Network access, to reach the Data2G modem, or the desktop Ragtime you pair with and the network's mDNS to find it. Ragtime makes no other connection.
 - Notifications and a foreground service, to keep the connection while you use other apps. An ongoing notification shows while it runs and can end it. While Ragtime is in the background, a notification also tells you when a station calls you, writes to you or offers you a file; it shows the station's callsign and what it sent, as your phone's notification settings allow.
 
 - The microphone, for dictation and for voice clips, asked for the first time you press the microphone button beside a message or record a clip.

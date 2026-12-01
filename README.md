@@ -65,6 +65,13 @@ modem. Current features include:
   while it is still arriving. The deck's Rate picks. Voice over Data2G
   is data, so it goes wherever Data2G runs; at 2,400 it is a gear
   5-and-up feature, and the slower rates take it lower.
+- Phones at the shack: with "Let phones sit at this station" ticked in
+  Settings > Station, Raggety (Ragtime for Android) on a phone on the
+  same network becomes a second screen for this Ragtime, paired once
+  with a six-digit code from View > Phones... It chats, ragchews and
+  sends pictures, voice and files through this station's modem and
+  radio. Off by default, and not encrypted: for a network you trust
+  ([docs/ANDROID.md](docs/ANDROID.md), "The desktop seat").
 
 ## Screenshots
 
@@ -206,8 +213,9 @@ the voice codecs, and what is different on the Mac.
 
 For Android, [android/README.md](android/README.md) has the development
 APK, its setup and the fake-host tests. The phone app has a native UI of
-its own over the same C++ core: chat, files, pictures and the gearshift,
-with voice still to come.
+its own over the same C++ core: chat, files, pictures, voice, reading
+aloud and the gearshift, with its own Data2G modem or seated at a
+desktop Ragtime.
 
 ### Libraries
 

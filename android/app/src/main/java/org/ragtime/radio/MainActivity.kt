@@ -385,6 +385,12 @@ private fun HostControls(model: RadioModel, onConnected: () -> Unit, onAbout:()-
     var locator by rememberSaveable { mutableStateOf(model.settings.locator) }
     var kiss by rememberSaveable { mutableStateOf(model.settings.kiss.toString()) }
     var command by rememberSaveable { mutableStateOf(model.settings.command.toString()) }
+    // Where the engines are: Raggety's own, to a Data2G modem, or a desktop
+    // Ragtime's, sitting at it over the LAN.
+    var desk by rememberSaveable { mutableStateOf(model.settings.desk) }
+    var deskHost by rememberSaveable { mutableStateOf(model.settings.deskHost) }
+    var deskPort by rememberSaveable { mutableStateOf(model.settings.deskPort.toString()) }
+    var code by rememberSaveable { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
     var demoError by remember { mutableStateOf("") }
     // The switch shows what is so: on while the demo runs, however it was
@@ -397,29 +403,44 @@ private fun HostControls(model: RadioModel, onConnected: () -> Unit, onAbout:()-
             Text("Raggety ${BuildConfig.VERSION_NAME} · build ${BuildConfig.VERSION_CODE}",style=MaterialTheme.typography.bodySmall)
             TextButton(onClick=onAbout) { Text("About Raggety & release notes") }
         }
-        item { Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+        item { Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected=!desk,enabled=!demo,onClick={desk=false;error=""},label={Text("Data2G modem")},modifier=Modifier.testTag("seat-modem"))
+            FilterChip(selected=desk,enabled=!demo,onClick={desk=true;error=""},label={Text("A Ragtime on a computer")},modifier=Modifier.testTag("seat-desk"))
+        } }
+        if(desk&&!demo) {
+            item { DeskControls(model,deskHost,{deskHost=it},deskPort,{deskPort=it},code,{code=it}) }
+            if(error.isNotEmpty())item { Text(error,color=MaterialTheme.colorScheme.error) }
+            item { Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                Button(onClick={try {
+                    model.connect(HostSettings(host,call,locator,kiss.toIntOrNull()?:0,command.toIntOrNull()?:0,false,true,deskHost,deskPort.toIntOrNull()?:0,code))
+                    code="";onConnected()
+                } catch(e:IllegalArgumentException){error=e.message?:"Check settings"}}) { Text("Connect") }
+                OutlinedButton(onClick={model.disconnect()},enabled=state.connection!="Disconnected") { Text("Disconnect") }
+            } }
+        }
+        if(!desk||demo)item { Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
             OutlinedTextField(call,{call=it},Modifier.weight(1f),label={Text("Callsign")},singleLine=true)
             OutlinedTextField(locator,{locator=it},Modifier.weight(1f),label={Text("Locator (optional)")},singleLine=true)
         } }
         // Said where the operator types them, not only in a policy.
-        item { Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+        if(!desk||demo)item { Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
             Text("Your callsign and locator go out with everything you send. Anyone listening can receive it.",Modifier.weight(1f),
                 style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
             TextButton(onClick=onPrivacy) { Text("Privacy") }
         } }
-        item { OutlinedTextField(host,{host=it},Modifier.fillMaxWidth(),label={Text("Host name or IP address")},singleLine=true,enabled=!demo,
+        if(!desk||demo)item { OutlinedTextField(host,{host=it},Modifier.fillMaxWidth(),label={Text("Host name or IP address")},singleLine=true,enabled=!demo,
             // Data2G on this phone: its address and the ports it listens on unless told otherwise.
             trailingIcon={TextButton(enabled=!demo,onClick={
                 host=HostSettings.LOCALHOST;kiss=HostSettings.LOCAL_KISS.toString();command=HostSettings.LOCAL_COMMAND.toString()
             }) { Text("localhost") }}) }
-        item { Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+        if(!desk||demo)item { Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
             OutlinedTextField(kiss,{kiss=it},Modifier.weight(1f),label={Text("KISS port")},singleLine=true,enabled=!demo,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
             OutlinedTextField(command,{command=it},Modifier.weight(1f),label={Text("Command port")},singleLine=true,enabled=!demo,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
         } }
-        if(error.isNotEmpty())item { Text(error,color=MaterialTheme.colorScheme.error) }
+        if(error.isNotEmpty()&&(!desk||demo))item { Text(error,color=MaterialTheme.colorScheme.error) }
         // Connect applies the callsign, locator, host and ports above it and
         // connects to that modem, so it sits right under them.
-        if(!demo)item { Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+        if(!demo&&!desk)item { Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
             Button(onClick={try { model.connect(HostSettings(host,call,locator,kiss.toIntOrNull()?:0,command.toIntOrNull()?:0,false));onConnected() }catch(e:IllegalArgumentException){error=e.message?:"Check settings"}}) { Text("Connect") }
             OutlinedButton(onClick={model.disconnect()},enabled=state.connection!="Disconnected") { Text("Disconnect") }
         } }
@@ -500,7 +521,49 @@ private fun HostControls(model: RadioModel, onConnected: () -> Unit, onAbout:()-
         } }
         // Said beside the switch: the fields it complains of are a screen away.
         if(demoError.isNotEmpty())item { Text(demoError,color=MaterialTheme.colorScheme.error) }
-        item { Text(if(demo)"Demo mode keeps its own history, apart from your station's, and starts fresh each time." else "The modem runs on your separate Data2G host. Raggety keeps running when you switch to other apps. If you have notifications enabled, you can tap the notification to reopen Raggety, or tap Disconnect on the notification to end the connection.",style=MaterialTheme.typography.bodySmall) }
+        item { Text(if(demo)"Demo mode keeps its own history, apart from your station's, and starts fresh each time."
+            else if(desk)"The computer's Ragtime keeps data2g-host, the radio and the history; Raggety shows them and sends through it, with its callsign. Raggety keeps running when you switch to other apps."
+            else "The modem runs on your separate Data2G host. Raggety keeps running when you switch to other apps. If you have notifications enabled, you can tap the notification to reopen Raggety, or tap Disconnect on the notification to end the connection.",style=MaterialTheme.typography.bodySmall) }
+    }
+}
+
+/**
+ * Sitting at a desktop Ragtime: the computers found on the network, or one
+ * typed; its port; and the code its Phones window shows, the first time.
+ */
+@Composable
+private fun DeskControls(model:RadioModel,host:String,onHost:(String)->Unit,port:String,onPort:(String)->Unit,code:String,onCode:(String)->Unit) {
+    val context=LocalContext.current
+    var found by remember { mutableStateOf<List<FoundDesk>>(emptyList()) }
+    DisposableEffect(Unit) {
+        val finder=DeskFinder(context) { found=it }
+        finder.start()
+        onDispose { finder.stop() }
+    }
+    var forgotten by remember { mutableStateOf(0) }
+    val paired=remember(host,port,forgotten,model.snapshot.connection) { model.deskPaired(host,port.toIntOrNull() ?: 0) }
+    Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+        Text("A desktop Ragtime with \"Let phones sit at this station\" ticked (Settings > Station) can be used from here, over your own network.",
+            style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        if(found.isEmpty())Text("Looking for Ragtime on this network…",style=MaterialTheme.typography.bodySmall)
+        else Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            found.take(3).forEach { d->
+                FilterChip(selected=d.host==host&&d.port.toString()==port,onClick={onHost(d.host);onPort(d.port.toString())},label={Text(d.name)})
+            }
+        }
+        Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+            OutlinedTextField(host,onHost,Modifier.weight(2f),label={Text("Computer's address")},singleLine=true)
+            OutlinedTextField(port,onPort,Modifier.weight(1f),label={Text("Port")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
+        }
+        if(paired) Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
+            Text("Paired with this computer.",Modifier.weight(1f))
+            TextButton(onClick={model.forgetDesk(host,port.toIntOrNull() ?: 0);forgotten++}) { Text("Forget") }
+        } else {
+            OutlinedTextField(code,{ v->onCode(v.filter { it.isDigit() }.take(6)) },Modifier.fillMaxWidth().testTag("seat-code"),label={Text("Pairing code")},singleLine=true,
+                keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.NumberPassword))
+            Text("Open View > Phones… in Ragtime on the computer and type the six digits it shows. Nothing between the phone and the computer is encrypted: pair on a network you trust.",
+                style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 

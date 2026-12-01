@@ -1,5 +1,5 @@
 #include "ragtime/client/Station.h"
-#include "Json.h"
+#include "ragtime/client/View.h"
 
 #include <algorithm>
 #include <filesystem>
@@ -108,88 +108,9 @@ bool Station::fileAction(const std::string& action, const std::string& value, ui
         fileTraffic_.update(now);
         return id != 0;
     }
-    if (value.size() < 3 || value[1] != ':') throw std::invalid_argument("Invalid file reference");
-    size_t used = 0;
-    const auto id = std::stoull(value.substr(2), &used);
-    if (used != value.size() - 2) throw std::invalid_argument("Invalid file reference");
-    bool ok = false;
-    if (value[0] == 's') {
-        const auto* t = sessionFiles_.transfer(id);
-        if (!t) return false;
-        if (action == "file-receive") {
-            auto path = t->keptPath;
-            if (path.empty()) path = files::utf8FromPath(files::freeSavePath(files::pathFromUtf8(directory_ + "/received"), files::safeFileName(t->name)));
-            ok = !path.empty() && sessionFiles_.accept(id, path, error);
-        } else if (action == "file-decline") ok = sessionFiles_.decline(id);
-        else if (action == "file-cancel") ok = sessionFiles_.cancel(id);
-    } else if (value[0] == 'b') {
-        broadcast::BroadcastFile f;
-        if (!broadcastFiles_.find(id, now, f)) return false;
-        if (action == "file-receive") {
-            auto path = f.path;
-            if (path.empty()) path = files::utf8FromPath(files::freeSavePath(files::pathFromUtf8(directory_ + "/received"), files::safeFileName(f.name)));
-            ok = !path.empty() && broadcastFiles_.receive(id, path, now, error);
-        } else if (action == "file-decline") ok = broadcastFiles_.ignore(id);
-        else if (action == "file-cancel") ok = f.outgoing ? broadcastFiles_.cancel(id) : broadcastFiles_.stop(id, now);
-    } else if (value[0] == 'k') {
-        if (action == "file-forget") ok = sessionFiles_.deleteKept(id);
-        else if (action == "file-resume") {
-            for (const auto& p : sessionFiles_.keptParts())
-                if (p.id == id && p.outgoing && session_.phase() == session::SessionChat::Phase::Connected && session_.peer() == p.peer)
-                    ok = sessionFiles_.offer(p.peer, p.path, now, error) != 0;
-        }
-    } else if (value[0] == 'h' && action == "file-forget") ok = fileHistory_.remove(id);
+    FileEngines engines{sessionFiles_, broadcastFiles_, fileHistory_, fileTraffic_, session_, directory_ + "/received"};
+    const bool ok = keyedFileAction(engines, action, value, now, error);
     if (!ok && !error.empty()) throw std::runtime_error(error);
-    fileTraffic_.update(now);
     return ok;
-}
-
-std::string Station::fileSnapshot(uint64_t now) const {
-    std::ostringstream out;
-    out << '[';
-    bool first = true;
-    auto add = [&](const std::string& key, const std::string& via, const std::string& name,
-                   const std::string& peer, const std::string& state, const std::string& path,
-                   uint64_t size, uint64_t done, uint64_t at, bool ours, bool live, bool checked,
-                   bool receive, bool decline, bool cancel, bool resume, bool forget, const std::string& error,
-                   bool picture, bool voice) {
-        if (!first) out << ',';
-        first = false;
-        out << "{\"key\":" << json::quoted(key) << ",\"via\":" << json::quoted(via) << ",\"name\":" << json::quoted(name)
-            << ",\"peer\":" << json::quoted(peer) << ",\"state\":" << json::quoted(state) << ",\"path\":" << json::quoted(path)
-            << ",\"size\":" << size << ",\"done\":" << done << ",\"time\":" << at
-            << ",\"ours\":" << json::boolean(ours) << ",\"live\":" << json::boolean(live) << ",\"checked\":" << json::boolean(checked)
-            << ",\"receive\":" << json::boolean(receive) << ",\"decline\":" << json::boolean(decline) << ",\"cancel\":" << json::boolean(cancel)
-            << ",\"resume\":" << json::boolean(resume) << ",\"forget\":" << json::boolean(forget) << ",\"error\":" << json::quoted(error)
-            << ",\"picture\":" << json::boolean(picture) << ",\"voice\":" << json::boolean(voice) << '}';
-    };
-    for (const auto& r : fileTraffic_.rows(now)) {
-        const auto* t = sessionFiles_.transfer(r.id);
-        const bool kept = r.look == files::FileRow::Look::Kept;
-        const bool asking = !kept && t && t->state == files::FileTransfer::State::Asking;
-        add(std::string(kept ? "k:" : "s:") + std::to_string(r.id), "Session", r.name, r.peer, r.state,
-            "", r.size, r.done, r.atMs, r.outgoing, !kept, false, asking, asking, !kept,
-            kept && r.outgoing && session_.peer() == r.peer && session_.phase() == session::SessionChat::Phase::Connected,
-            kept, t ? t->error : std::string(), t != nullptr && t->picture, t != nullptr && t->voice);
-    }
-    for (const auto& r : broadcastFiles_.rows(now)) {
-        broadcast::BroadcastFile f;
-        if (!broadcastFiles_.find(r.id, now, f)) continue;
-        using S = broadcast::BroadcastFile::State;
-        const bool receive = !f.outgoing && (f.state == S::Heard || f.state == S::Incomplete);
-        add("b:" + std::to_string(r.id), "Broadcast", r.name, r.peer, r.state, "", r.size, r.done,
-            r.atMs, r.outgoing, true, f.complete, receive, receive,
-            f.outgoing || f.state == S::Receiving, false, false, f.error, f.picture, f.voice);
-    }
-    for (const auto& f : fileHistory_.entries()) {
-        const bool saved = f.result == files::FinishedFile::Result::Saved;
-        const bool sent = f.result == files::FinishedFile::Result::Sent;
-        add("h:" + std::to_string(f.id), f.via == files::Via::Session ? "Session" : "Broadcast",
-            f.name, f.peer, files::resultLabel(f), saved || sent ? f.path : std::string(), f.size,
-            saved || sent ? f.size : 0, f.atMs, f.outgoing, false,
-            files::checkedWhole(f) || (f.via == files::Via::Broadcast && saved),
-            false, false, false, false, true, f.reason, f.picture, f.voice);
-    }
-    return out.str() + ']';
 }
 } // namespace ragtime::client

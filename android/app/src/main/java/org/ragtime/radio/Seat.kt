@@ -8,9 +8,9 @@ internal data class SeatState(val status:String,val error:String?=null)
 /**
  * Where the engines are, as the screen's model sees them: the one thing
  * between RadioModel and a modem. LocalSeat has them in this process with
- * TCP to Data2G; a desktop Ragtime on the LAN and a built-in modem are the
- * seats to come (docs/ANDROID.md). Every call is made on RadioModel's one
- * worker thread, so a seat needs no locks.
+ * TCP to Data2G; RemoteSeat sits at a desktop Ragtime on the LAN; a
+ * built-in modem is the seat to come (docs/ANDROID.md). Every call is made
+ * on RadioModel's one worker thread, so a seat needs no locks.
  */
 internal interface Seat : AutoCloseable {
     /** Every 100 ms while a connection is wanted: move bytes, retry, report. */
@@ -20,6 +20,10 @@ internal interface Seat : AutoCloseable {
     fun action(name:String,value:String):Boolean
     /** A picture's bytes as they stand: "s:ID", "b:ID" or "p:PATH". */
     fun pictureBytes(source:String):ByteArray
+    /** A finished file's bytes, by the path the snapshot gave (to play or save it). */
+    fun fileBytes(path:String):ByteArray
+    /** The engines are on another computer: paths in the snapshot are its own. */
+    val remote:Boolean get()=false
     /**
      * Closing the sockets does not end the modem's ARQ link: leave the
      * ragchew while the command port is still open, as the desktop does on
@@ -59,6 +63,7 @@ internal class LocalSeat(private val link:HostSettings,call:String,locator:Strin
     override fun snapshotJson()=engine.invoke(30).toString(Charsets.UTF_8)
     override fun action(name:String,value:String)=engine.action(name,value)
     override fun pictureBytes(source:String)=engine.pictureBytes(source)
+    override fun fileBytes(path:String)=File(path).readBytes()
     override fun releaseSession() {
         val open=transport ?: return
         runCatching { engine.action("abort");open.flush() }
