@@ -132,11 +132,11 @@ one JSON object a line, UTF-8:
 | phone | `pair` | `name`, `nonce`, `proof` = HMAC(code, `pair|`server nonce`|`phone nonce) |
 | phone | `resume` | `id`, `nonce`, `proof` = HMAC(token, `resume|`server nonce`|`phone nonce) |
 | desktop | `welcome` | `id`, `proof` = HMAC(token, `server|`phone nonce`|`server nonce) |
-| desktop | `refused` | `why`; the connection then closes |
+| desktop | `refused` | `why`, and `reason`: `not-paired` (forget the token and pair again), `wrong-code`, `pairing-closed` or `protocol`; the connection then closes |
 | desktop | `snap` | `rev`, and `whole` with `snapshot`, or `base` (the last `rev`) with `changed`, the snapshot's top-level members that changed |
-| phone | `resync` | a `snap` that didn't follow on: the whole snapshot again |
+| phone | `resync` | a `snap` that didn't follow on: the whole snapshot again (asked once; parts are let go until it comes) |
 | phone | `act` | `id`, `name`, `value`: an action as Raggety names them |
-| desktop | `done` | `id`, `ok`, `error` |
+| desktop | `done` | `id`, `ok`, `error`, after the `snap` showing what the action did |
 | phone | `get` | `id`, `key` (`s:ID`, `b:ID` or `p:PATH`), `from` |
 | desktop | `bytes` | `id`, `total`, `from`, `data` (base64, 48 KB a chunk), `last`, or `error` |
 | phone | `put` | `id`, `name`, `size`, `from`, `data`, `last`: an upload, 300 KB at most |
@@ -147,8 +147,12 @@ HMAC is HMAC-SHA256 in lower-case hex, keyed with the code's digits or
 the token's hex as text. On pairing both ends derive the token as
 HMAC(code, `token|`server nonce`|`phone nonce); neither the code nor the
 token crosses the wire, and the desktop's proof shows the phone it knew
-the code too. The desktop sends the snapshot at most four times a
-second, only when it changed. It serves a `p:` path only if a snapshot
+the code too. A phone refuses a desktop whose `seat` isn't its own. The
+desktop sends the snapshot at most four times a second, only when it
+changed, and whole when a member has gone. It lets a phone go that
+hasn't paired or resumed 10 s after connecting, sends a line over 1 MB,
+or is forgotten in Phones... while seated; an upload refused at its
+first chunk is answered once. It serves a `p:` path only if a snapshot
 it sent that phone named it, and sends a file on a phone's say-so only
 from its upload folder.
 

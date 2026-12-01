@@ -60,6 +60,32 @@ bool run(FakeAir& air, std::vector<Phone*> phones, std::vector<std::pair<client:
     return done();
 }
 
+// A desk whose snapshot the test writes, for the wire's own rules.
+struct ScriptDesk : client::Desk
+{
+    std::string snap = "{\"a\":1,\"b\":2}";
+    std::string folder;
+    std::string deskSnapshot(uint64_t) override { return snap; }
+    bool deskAction(const std::string&, const std::string&, uint64_t, std::string&) override
+    {
+        snap = "{\"a\":5,\"b\":2}";
+        return true;
+    }
+    std::vector<uint8_t> deskLiveBytes(const std::string&) override
+    {
+        return std::vector<uint8_t>(client::wire::MAX_GET_BYTES + 1, 1);
+    }
+    std::string deskUploadFolder() override { return folder; }
+};
+
+// How many lines of out have "t" as type.
+size_t count(const std::string& out, const std::string& type)
+{
+    size_t n = 0;
+    for (auto at = out.find("\"t\":\"" + type + "\""); at != std::string::npos; at = out.find("\"t\":\"" + type + "\"", at + 1)) n++;
+    return n;
+}
+
 std::vector<uint8_t> bytesOf(const std::string& text) { return std::vector<uint8_t>(text.begin(), text.end()); }
 
 // The path of the first "files" row named so whose key starts with kind.
@@ -143,6 +169,7 @@ int main()
         client::SeatClient seat("Pixel", "123456", "", "");
         CHECK(run(air, both, {{&host, &seat}}, [&] { return seat.state() == client::SeatClient::State::Refused; }, 50));
         CHECK(seat.why().find("Pairing is closed") == 0);
+        CHECK_EQ(seat.reason(), std::string("pairing-closed"));
         CHECK(host.finished());
     }
 
@@ -153,6 +180,7 @@ int main()
         client::SeatClient seat("Pixel", "654321", "", "");
         CHECK(run(air, both, {{&host, &seat}}, [&] { return seat.state() == client::SeatClient::State::Refused; }, 50));
         CHECK_EQ(seat.why(), std::string("Wrong code"));
+        CHECK_EQ(seat.reason(), std::string("wrong-code"));
         CHECK(seat.token().empty());
         CHECK_EQ(pairing.triesLeft(), client::wire::PAIR_TRIES - 1);
         CHECK(pairing.phones().empty());
@@ -247,6 +275,7 @@ int main()
         client::SeatClient stranger("Pixel", "", phoneId, std::string(64, 'a'));
         CHECK(run(air, both, {{&third, &stranger}}, [&] { return stranger.state() == client::SeatClient::State::Refused; }, 50));
         CHECK_EQ(stranger.why(), std::string("Not paired"));
+        CHECK_EQ(stranger.reason(), std::string("not-paired"));
     }
 
     // The phones kept as text, and read back.
@@ -274,6 +303,94 @@ int main()
         client::SeatHost quiet(desk, pairing, "Ragtime test", "TESTA", now);
         quiet.tick(now + client::wire::DEAD_MS + 1);
         CHECK(quiet.finished());
+    }
+    // The wire's own rules, on a desk the test writes.
+    {
+        ScriptDesk script;
+        script.folder = (base / "script").string();
+        client::Pairing pairs;
+        pairs.open("222222");
+        uint64_t t = now;
+        client::SeatHost h(script, pairs, "Ragtime test", "TESTA", t);
+        client::SeatClient s("Pixel", "222222", "", "");
+        auto swap = [&] {
+            h.receive(s.output(), t);
+            s.receive(h.output(), t);
+        };
+        swap();
+        swap();
+        CHECK(s.state() == client::SeatClient::State::Ready);
+        CHECK_EQ(s.snapshot(), script.snap);
+
+        // An action's snapshot goes before its answer.
+        s.act("anything", "");
+        h.receive(s.output(), t);
+        std::string out = h.output();
+        CHECK(out.find("\"t\":\"snap\"") < out.find("\"t\":\"done\""));
+        s.receive(out, t);
+        CHECK_EQ(s.snapshot(), script.snap);
+
+        // A member gone: the whole snapshot, so the phone loses it too.
+        script.snap = "{\"a\":5}";
+        t += client::wire::SNAPSHOT_GAP_MS;
+        h.tick(t);
+        out = h.output();
+        CHECK(out.find("\"whole\":true") != std::string::npos);
+        s.receive(out, t);
+        CHECK_EQ(s.snapshot(), script.snap);
+
+        // Parts that don't follow on: one resync, the rest let go until
+        // the whole comes.
+        s.receive("{\"t\":\"snap\",\"rev\":90,\"base\":89,\"changed\":{\"a\":7}}\n"
+                  "{\"t\":\"snap\",\"rev\":91,\"base\":90,\"changed\":{\"a\":8}}\n", t);
+        out = s.output();
+        CHECK_EQ(count(out, "resync"), (size_t)1);
+        CHECK_EQ(s.snapshot(), script.snap);
+        h.receive(out, t);
+        s.receive(h.output(), t);
+        CHECK_EQ(s.snapshot(), script.snap);
+        s.receive("{\"t\":\"snap\",\"rev\":99,\"base\":98,\"changed\":{\"a\":9}}\n", t);
+        CHECK_EQ(count(s.output(), "resync"), (size_t)1); // asks again once the whole came
+
+        // An upload refused at its first chunk is answered once.
+        h.receive("{\"t\":\"put\",\"id\":40,\"name\":\"x\",\"from\":0,\"data\":\"!!\",\"last\":false}\n"
+                  "{\"t\":\"put\",\"id\":40,\"name\":\"x\",\"from\":49152,\"data\":\"AA==\",\"last\":true}\n", t);
+        CHECK_EQ(count(h.output(), "put-done"), (size_t)1);
+
+        // A live picture too big to fetch is an error, not a part of it.
+        const uint64_t big = s.get("b:1");
+        h.receive(s.output(), t);
+        s.receive(h.output(), t);
+        auto got = s.take(big);
+        CHECK(got.has_value() && !got->ok && got->error.find("too big") != std::string::npos);
+
+        // Forgotten in the Phones window: refused at once, to pair again.
+        CHECK(pairs.forget(s.id()));
+        h.tick(t);
+        s.receive(h.output(), t);
+        CHECK(h.finished());
+        CHECK(s.state() == client::SeatClient::State::Refused);
+        CHECK_EQ(s.reason(), std::string("not-paired"));
+        // Nothing after a refusal counts.
+        s.receive("{\"t\":\"snap\",\"rev\":1,\"whole\":true,\"snapshot\":{\"z\":1}}\n", t);
+        CHECK_EQ(s.snapshot(), script.snap);
+
+        // A desktop speaking another version of the seat.
+        client::SeatClient newer("Pixel", "222222", "", "");
+        newer.receive("{\"t\":\"hello\",\"seat\":2,\"nonce\":\"" + std::string(32, 'a') + "\"}\n", t);
+        CHECK(newer.state() == client::SeatClient::State::Refused);
+        CHECK_EQ(newer.reason(), std::string("version"));
+        CHECK(newer.output().empty());
+
+        // A phone that never pairs or resumes, and one sending a line too long.
+        client::SeatHost slow(script, pairs, "Ragtime test", "TESTA", t);
+        slow.receive(std::string("{\"t\":\"ping\"}\n"), t + client::wire::HANDSHAKE_MS);
+        slow.tick(t + client::wire::HANDSHAKE_MS + 1);
+        CHECK(slow.finished());
+        CHECK(slow.output().find("\"reason\":\"protocol\"") != std::string::npos);
+        client::SeatHost greedy(script, pairs, "Ragtime test", "TESTA", t);
+        greedy.receive(std::string(client::wire::SERVER_MAX_LINE + 10, 'x') + "\n", t);
+        CHECK(greedy.finished());
     }
     std::filesystem::remove_all(base);
     return ragtime_test::finish();

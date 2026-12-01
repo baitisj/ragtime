@@ -49,6 +49,8 @@ constexpr uint64_t SNAPSHOT_GAP_MS = 250;
 // A ping when the line has been quiet this long, and the end of it after DEAD_MS.
 constexpr uint64_t PING_MS = 15000;
 constexpr uint64_t DEAD_MS = 45000;
+// A phone that hasn't paired or resumed this long after connecting is let go.
+constexpr uint64_t HANDSHAKE_MS = 10000;
 // Longest line each end takes: the phone takes whole snapshots.
 constexpr size_t SERVER_MAX_LINE = 1024 * 1024;
 constexpr size_t CLIENT_MAX_LINE = 8 * 1024 * 1024;
@@ -146,14 +148,14 @@ public:
     bool welcomed() const { return welcomed_; }
     const std::string& phoneId() const { return phoneId_; }
     const std::string& phoneName() const { return phoneName_; }
-    // Sends the snapshot on the next tick, whatever the gap.
-    void nudge() { lastSnapshotMs_ = 0; }
 
 private:
     void line(const std::string& text, uint64_t now);
     void hello(const json::Value& message, uint64_t now);
     void send(const json::Value& message);
-    void refuse(const std::string& why);
+    // reason, for the phone to act on: not-paired, wrong-code,
+    // pairing-closed or protocol (docs/ANDROID.md).
+    void refuse(const std::string& why, const char* reason);
     void act(const json::Value& message, uint64_t now);
     void get(const json::Value& message);
     void put(const json::Value& message);
@@ -168,7 +170,7 @@ private:
     bool welcomed_ = false;
     bool finished_ = false;
     std::string phoneId_, phoneName_;
-    uint64_t now_ = 0, heardMs_ = 0, sentMs_ = 0, lastSnapshotMs_ = 0;
+    uint64_t now_ = 0, startMs_ = 0, heardMs_ = 0, sentMs_ = 0, lastSnapshotMs_ = 0;
     uint64_t rev_ = 0;
     // The last snapshot sent, whole and member by member as JSON text.
     std::string sentText_;
@@ -205,6 +207,8 @@ public:
 
     State state() const { return state_; }
     const std::string& why() const { return why_; }
+    // Why in a word, from the desktop's refusal (or "version", "protocol").
+    const std::string& reason() const { return reason_; }
     const std::string& id() const { return id_; }
     const std::string& token() const { return token_; }
     const std::string& deskCall() const { return deskCall_; }
@@ -234,12 +238,16 @@ private:
 
     std::string name_, code_, id_, token_;
     State state_ = State::Hello;
-    std::string why_, deskCall_, deskProgram_;
+    void refused(const std::string& why, const std::string& reason);
+
+    std::string why_, reason_, deskCall_, deskProgram_;
     std::string serverNonce_, clientNonce_;
     plugin::LineBuffer in_{wire::CLIENT_MAX_LINE};
     std::string out_;
     uint64_t now_ = 0, heardMs_ = 0, sentMs_ = 0;
     uint64_t rev_ = 0;
+    // A resync asked for and the whole snapshot not yet come: ask only once.
+    bool resyncing_ = false;
     json::Value snapshot_ = json::Value::object();
     uint64_t nextId_ = 1;
     std::map<uint64_t, Done> done_;
