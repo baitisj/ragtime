@@ -237,7 +237,7 @@ void Pairing::load(const std::string& text)
 // ---- SeatHost ----
 
 SeatHost::SeatHost(Desk& desk, Pairing& pairing, const std::string& program, const std::string& call, uint64_t now)
-    : desk_(desk), pairing_(pairing), nonce_(wire::randomHex(16)), now_(now), heardMs_(now), sentMs_(now)
+    : desk_(desk), pairing_(pairing), nonce_(wire::randomHex(16)), now_(now), startMs_(now), heardMs_(now), sentMs_(now)
 {
     json::Value hello = json::Value::object();
     hello.set("t", json::Value::of("hello"))
@@ -259,6 +259,9 @@ void SeatHost::receive(const char* bytes, size_t length, uint64_t now)
         if (finished_) break;
         line(text, now);
     }
+    // A line past the limit was dropped whole: what it asked for would
+    // never be answered, so the connection ends instead.
+    if (!finished_ && in_.overlong() > 0) refuse("A line too long", "protocol");
 }
 
 std::string SeatHost::output()
@@ -275,10 +278,10 @@ void SeatHost::send(const json::Value& message)
     sentMs_ = now_;
 }
 
-void SeatHost::refuse(const std::string& why)
+void SeatHost::refuse(const std::string& why, const char* reason)
 {
     json::Value message = json::Value::object();
-    message.set("t", json::Value::of("refused")).set("why", json::Value::of(why));
+    message.set("t", json::Value::of("refused")).set("why", json::Value::of(why)).set("reason", json::Value::of(reason));
     send(message);
     finished_ = true;
 }
@@ -290,6 +293,17 @@ void SeatHost::tick(uint64_t now)
     if (now > heardMs_ + wire::DEAD_MS)
     {
         finished_ = true;
+        return;
+    }
+    if (!welcomed_ && now > startMs_ + wire::HANDSHAKE_MS)
+    {
+        refuse("Too slow to pair or resume", "protocol");
+        return;
+    }
+    // Forgotten in the Phones window while seated: off it goes.
+    if (welcomed_ && pairing_.find(phoneId_) == nullptr)
+    {
+        refuse("Not paired: this computer forgot the phone", "not-paired");
         return;
     }
     if (welcomed_ && (lastSnapshotMs_ == 0 || now >= lastSnapshotMs_ + wire::SNAPSHOT_GAP_MS))
@@ -310,7 +324,7 @@ void SeatHost::line(const std::string& textLine, uint64_t now)
     json::Value message;
     if (!json::parse(textLine, message, nullptr) || !message.isObject())
     {
-        refuse("A line that isn't JSON");
+        refuse("A line that isn't JSON", "protocol");
         return;
     }
     const std::string t = text(message, "t");
@@ -325,7 +339,7 @@ void SeatHost::line(const std::string& textLine, uint64_t now)
     if (!welcomed_)
     {
         if (t == "pair" || t == "resume") hello(message, now);
-        else refuse("Pair or resume first");
+        else refuse("Pair or resume first", "protocol");
         return;
     }
     if (t == "act") act(message, now);
@@ -343,21 +357,22 @@ void SeatHost::hello(const json::Value& message, uint64_t now)
     const std::string proof = text(message, "proof");
     if (!isHex(theirs, 32, 64) || !isHex(proof, 64, 64))
     {
-        refuse("A malformed proof");
+        refuse("A malformed proof", "protocol");
         return;
     }
     if (t == "pair")
     {
         if (!pairing_.isOpen())
         {
-            refuse("Pairing is closed: open Phones in the computer's Settings");
+            refuse("Pairing is closed: open Phones in the computer's Settings", "pairing-closed");
             return;
         }
         const std::string& code = pairing_.code();
         if (!sameProof(proof, wire::hmacHex(code, "pair|" + nonce_ + "|" + theirs)))
         {
             pairing_.wrongCode();
-            refuse(pairing_.isOpen() ? "Wrong code" : "Wrong code too often: pairing is closed");
+            if (pairing_.isOpen()) refuse("Wrong code", "wrong-code");
+            else refuse("Wrong code too often: pairing is closed", "pairing-closed");
             return;
         }
         Phone phone;
@@ -378,7 +393,7 @@ void SeatHost::hello(const json::Value& message, uint64_t now)
         Phone* phone = pairing_.find(text(message, "id"));
         if (phone == nullptr || !sameProof(proof, wire::hmacHex(phone->token, "resume|" + nonce_ + "|" + theirs)))
         {
-            refuse("Not paired");
+            refuse("Not paired", "not-paired");
             return;
         }
         pairing_.seen(phone->id, now);
@@ -411,13 +426,14 @@ void SeatHost::act(const json::Value& message, uint64_t now)
         try { ok = desk_.deskAction(name, value, now, error); }
         catch (const std::exception& e) { error = e.what(); }
     }
+    // What the action did goes first, so a phone that has its answer has
+    // the snapshot that shows it too (TCP keeps the order).
+    snapshot(now, false);
+    lastSnapshotMs_ = now;
     json::Value done = json::Value::object();
     done.set("t", json::Value::of("done")).set("id", json::Value::of(id)).set("ok", json::Value::of(ok))
         .set("error", json::Value::of(error));
     send(done);
-    // Let the phone see what the action did without waiting out the gap.
-    snapshot(now, false);
-    lastSnapshotMs_ = now;
 }
 
 void SeatHost::get(const json::Value& message)
@@ -441,9 +457,16 @@ void SeatHost::get(const json::Value& message)
             bytes.assign(std::istreambuf_iterator<char>(in), {});
         }
     }
-    else if (key.size() > 2 && key[1] == ':' && (key[0] == 's' || key[0] == 'b')) bytes = desk_.deskLiveBytes(key);
+    else if (key.size() > 2 && key[1] == ':' && (key[0] == 's' || key[0] == 'b'))
+    {
+        bytes = desk_.deskLiveBytes(key);
+        if (bytes.size() > wire::MAX_GET_BYTES)
+        {
+            bytes.clear();
+            error = "The picture is too big to fetch";
+        }
+    }
     else error = "Unknown key";
-    if (bytes.size() > wire::MAX_GET_BYTES) bytes.resize(wire::MAX_GET_BYTES);
     from = std::min(from, bytes.size());
     do
     {
@@ -481,6 +504,9 @@ void SeatHost::put(const json::Value& message)
         uploads_[id] = Upload{text(message, "name"), {}};
     }
     auto it = uploads_.find(id);
+    // The rest of an upload already answered (refused at its first chunk,
+    // or since): answered once is enough.
+    if (it == uploads_.end() && from != 0) return;
     if (it == uploads_.end() || it->second.bytes.size() != from)
     {
         answer(false, "Upload out of order", "");
@@ -530,7 +556,10 @@ void SeatHost::snapshot(uint64_t now, bool whole)
         if (old == sent_.end() || old->second != written) changed.set(value.keys[i], value.items[i]);
         members[value.keys[i]] = written;
     }
-    const bool sendWhole = whole || sent_.empty();
+    // A member gone since the last one can't be said in a part: whole, then.
+    bool gone = false;
+    for (const auto& member : sent_) gone = gone || members.count(member.first) == 0;
+    const bool sendWhole = whole || sent_.empty() || gone;
     if (!sendWhole && changed.keys.empty()) return;
     message.set("rev", json::Value::of(++rev_));
     if (sendWhole) message.set("whole", json::Value::of(true)).set("snapshot", value);
@@ -549,10 +578,23 @@ SeatClient::SeatClient(const std::string& name, const std::string& code, const s
 
 void SeatClient::receive(const std::string& bytes, uint64_t now)
 {
+    if (state_ == State::Refused) return;
     now_ = now;
     heardMs_ = now;
     in_.append(bytes);
-    for (const auto& text : in_.takeLines()) line(text, now);
+    for (const auto& text : in_.takeLines())
+    {
+        if (state_ == State::Refused) return;
+        line(text, now);
+    }
+    if (in_.overlong() > 0) refused("The computer sent a line too long to read", "protocol");
+}
+
+void SeatClient::refused(const std::string& why, const std::string& reason)
+{
+    state_ = State::Refused;
+    why_ = why;
+    reason_ = reason;
 }
 
 std::string SeatClient::output()
@@ -590,6 +632,16 @@ void SeatClient::line(const std::string& textLine, uint64_t)
     if (t == "hello" && state_ == State::Hello)
     {
         serverNonce_ = text(message, "nonce");
+        if (number(message, "seat") != (uint64_t)wire::VERSION)
+        {
+            refused("This computer's Ragtime speaks another version of the seat: update both", "version");
+            return;
+        }
+        if (!isHex(serverNonce_, 32, 64))
+        {
+            refused("The computer sent a malformed hello", "protocol");
+            return;
+        }
         deskCall_ = text(message, "call");
         deskProgram_ = text(message, "program");
         json::Value prove = json::Value::object();
@@ -612,8 +664,7 @@ void SeatClient::line(const std::string& textLine, uint64_t)
     {
         if (!sameProof(text(message, "proof"), wire::hmacHex(token_, "server|" + clientNonce_ + "|" + serverNonce_)))
         {
-            state_ = State::Refused;
-            why_ = "The computer did not prove it knows the code";
+            refused("The computer did not prove it knows the code", "protocol");
             return;
         }
         id_ = text(message, "id");
@@ -621,8 +672,7 @@ void SeatClient::line(const std::string& textLine, uint64_t)
     }
     else if (t == "refused")
     {
-        state_ = State::Refused;
-        why_ = text(message, "why");
+        refused(text(message, "why"), text(message, "reason"));
         if (!code_.empty()) token_.clear();
     }
     else if (t == "ping")
@@ -640,13 +690,16 @@ void SeatClient::line(const std::string& textLine, uint64_t)
             {
                 snapshot_ = *whole;
                 rev_ = rev;
+                resyncing_ = false;
             }
         }
+        else if (resyncing_) {} // parts before the whole that was asked for
         else if (number(message, "base") != rev_)
         {
             json::Value resync = json::Value::object();
             resync.set("t", json::Value::of("resync"));
             send(resync);
+            resyncing_ = true;
         }
         else if (const json::Value* changed = message.objectAt("changed"))
         {

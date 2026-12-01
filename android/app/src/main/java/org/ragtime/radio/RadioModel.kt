@@ -236,9 +236,9 @@ internal class RadioModel(application: Application) : AndroidViewModel(applicati
                 val key=deskKey(valid.deskHost,valid.deskPort)
                 val kept=preferences.getString(key,"")!!.split(' ')
                 RemoteSeat(valid.deskHost,valid.deskPort,valid.code,kept.getOrElse(0) { "" },kept.getOrElse(1) { "" },
-                    android.os.Build.MODEL ?: "Phone") { id,token ->
-                    if(token.isEmpty())preferences.edit().remove(key).apply() else preferences.edit().putString(key,"$id $token").apply()
-                }
+                    android.os.Build.MODEL ?: "Phone",{ id,token ->
+                        if(token.isEmpty())preferences.edit().remove(key).apply() else preferences.edit().putString(key,"$id $token").apply()
+                    }) { publish() } // snapshots that come while an upload waits
             } else LocalSeat(link,valid.call,valid.locator,directory)
             lastJson="";requested=true;error="";status="Connecting";publish()
         } }
