@@ -342,7 +342,7 @@ public:
     // A seal of ours riding at the end of each burst the chat hands
     // HostLink (broadcast::Seals sets these): ride may add its records to
     // frames and, when windowTaken is false, a Hand window for its
-    // SealRound; rode then gives the burst's id (0 if it didn't go).
+    // round; rode then gives the burst's id (0 if it didn't go).
     using SealRideFn = std::function<bool(std::vector<std::vector<uint8_t>>& frames, const std::string& mode,
                                           std::optional<link::HostLink::HandWindow>& window, bool windowTaken,
                                           uint64_t nowMs)>;

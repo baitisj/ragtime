@@ -1,5 +1,6 @@
 // Protocol v0: the field codings, every record both ways, broadcast
 // frames, digests, sequence numbers and a session's byte stream.
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <optional>
@@ -358,15 +359,177 @@ void testEveryRecord()
         CHECK(backPiece.as<FilePiece>()->index == 49 && backPiece.as<FilePiece>()->bytes.size() == 200);
     }
     {
+        // A seal lists each item by its 4-byte tag, with a 16-byte root.
         Seal seal;
         seal.number = 5;
-        seal.previous = digestOf(std::vector<uint8_t>(1, 1));
         seal.firstItem = 41;
         for (int i = 0; i < 4; i++) seal.items.push_back(digestOf(std::vector<uint8_t>(1, (uint8_t)i)));
-        Record back = roundTrip(make(seal));
+        seal.root[0] = 0x12;
+        seal.root[15] = 0x34;
+        Record r = make(seal);
+        // type, length, AG7EW 4, seq 3, time 4; number 2, flags, first 3,
+        // count, root 16, a tag each.
+        std::vector<uint8_t> coded = encodeRecord(r);
+        CHECK_EQ(coded.size(), (size_t)(2 + 4 + 3 + 4 + 2 + 1 + 3 + 1 + 16 + 4 * 4));
+        CHECK_EQ((int)coded[15], 0);    // no flags
+        Record back = roundTrip(r);
         const Seal* s = back.as<Seal>();
-        CHECK(s != nullptr && s->number == 5 && s->previous == seal.previous && s->firstItem == 41 &&
-              s->items == seal.items);
+        CHECK(s != nullptr && s->number == 5 && s->firstItem == 41 && s->root == seal.root && !s->wide
+              && !s->again && !s->start && !s->round && s->apps.empty() && !s->vouches && s->later.empty()
+              && !s->signature);
+        if (s != nullptr)
+        {
+            CHECK_EQ(s->items.size(), (size_t)4);
+            for (size_t i = 0; i < s->items.size() && i < 4; i++)
+            {
+                CHECK(s->items[i] == sealTag(seal.items[i]));
+                CHECK(listedAs(*s, i, seal.items[i]));
+                CHECK(!listedNone(*s, i));
+            }
+            Digest other = seal.items[2];
+            other[11] ^= 1;     // past the tag: still listed as held
+            CHECK(listedAs(*s, 2, other));
+            other[0] ^= 1;
+            CHECK(!listedAs(*s, 2, other));
+        }
+        // Wide: the full 12 bytes each, compared in full.
+        seal.wide = true;
+        CHECK_EQ(encodeRecord(make(seal)).size(), coded.size() + 4 * 8);
+        back = roundTrip(make(seal));
+        s = back.as<Seal>();
+        CHECK(s != nullptr && s->wide && s->items == seal.items);
+        if (s != nullptr)
+        {
+            Digest other = seal.items[2];
+            other[11] ^= 1;
+            CHECK(!listedAs(*s, 2, other));
+            CHECK(listedAs(*s, 2, seal.items[2]));
+        }
+        seal.wide = false;
+
+        // Every part: the round, apps, vouches, a later part, the
+        // signature, start and again.
+        Seal full = seal;
+        full.start = true;
+        full.again = true;
+        full.round = SealHands{30, 40};
+        SealApp app;
+        app.app = 3;
+        app.places = {1, 3};
+        app.subRoot[0] = 0x56;
+        full.apps.push_back(app);
+        SealVouches vouches;
+        vouches.calls.push_back({1, 300, 0x7E});
+        vouches.answers.push_back({2, 0x0ABCDEF, 299, 17});
+        full.vouches = vouches;
+        full.later = {2, 0xAA, 0xBB};
+        SealSignature signature;
+        signature.keyId = 0xBEEF;
+        signature.bytes[0] = 1;
+        signature.bytes[63] = 2;
+        full.signature = signature;
+        std::vector<uint8_t> fullCoded = encodeRecord(make(full));
+        // The round, apps, vouches, later, signature, and a second length byte.
+        CHECK_EQ(fullCoded.size(), coded.size() + 2 + (1 + 2 + 1 + 2 + 16) + (1 + 4 + 1 + 7) + 3 + 2 + 64 + 1);
+        CHECK_EQ((int)fullCoded[16], 0xFB);     // every flag but wide (after a two-byte length)
+        back = roundTrip(make(full));
+        s = back.as<Seal>();
+        CHECK(s != nullptr && s->start && s->again && s->round && s->round->delayTenths == 30
+              && s->round->channels == 40);
+        if (s != nullptr)
+        {
+            CHECK(s->apps.size() == 1 && s->apps[0].app == 3 && s->apps[0].places == app.places
+                  && s->apps[0].subRoot == app.subRoot);
+            CHECK(s->vouches && s->vouches->calls.size() == 1 && s->vouches->calls[0].round == 300
+                  && s->vouches->calls[0].tag == 0x7E && s->vouches->answers.size() == 1
+                  && s->vouches->answers[0].kind == 2 && s->vouches->answers[0].caller == 0x0ABCDEF
+                  && s->vouches->answers[0].round == 299 && s->vouches->answers[0].channel == 17);
+            CHECK(s->later == full.later);
+            CHECK(s->signature && s->signature->keyId == 0xBEEF && s->signature->bytes == signature.bytes);
+            CHECK(!sealedAppAt(*s, 0) && sealedAppAt(*s, 1) && *sealedAppAt(*s, 1) == 3);
+        }
+
+        // Never sent: number 0, a place past the list, places out of
+        // order or in two apps, a bad later part, a round of zeros.
+        Seal bad = seal;
+        bad.number = 0;
+        CHECK(encodeRecord(make(bad)).empty());
+        bad = full;
+        bad.apps[0].places = {4};
+        CHECK(encodeRecord(make(bad)).empty());
+        bad = full;
+        bad.apps[0].places = {3, 1};
+        CHECK(encodeRecord(make(bad)).empty());
+        bad = full;
+        SealApp twice = app;
+        twice.app = 4;
+        twice.places = {3};
+        bad.apps.push_back(twice);
+        CHECK(encodeRecord(make(bad)).empty());
+        bad = full;
+        bad.later = {5, 1};
+        CHECK(encodeRecord(make(bad)).empty());
+        bad = full;
+        bad.round->channels = 0;
+        CHECK(encodeRecord(make(bad)).empty());
+        // Nothing may follow the signature.
+        Seal signedOnly = seal;
+        signedOnly.signature = signature;
+        std::vector<uint8_t> longer = encodeRecord(make(signedOnly));
+        CHECK(longer.size() < 127);     // a one-byte length
+        longer.push_back(0);
+        longer[1]++;
+        const uint8_t* at = longer.data();
+        Record junk;
+        CHECK(decodeRecord(at, longer.data() + longer.size(), junk) == DecodeResult::Malformed);
+
+        // The seal's digest: the same whether wide, a copy, or signed; not
+        // for a different round or root.
+        Digest d = sealDigest(make(seal));
+        Seal same = seal;
+        same.wide = true;
+        same.again = true;
+        same.signature = signature;
+        CHECK(sealDigest(make(same)) == d);
+        Seal tagged = seal;
+        for (Digest& item : tagged.items) item = sealTag(item);
+        CHECK(sealDigest(make(tagged)) == d);
+        Seal rounded = seal;
+        rounded.round = SealHands{};
+        CHECK(sealDigest(make(rounded)) != d);
+        Seal rooted = seal;
+        rooted.root[1] = 1;
+        CHECK(sealDigest(make(rooted)) != d);
+    }
+    {
+        // The root: over the full hashes, zeros for an item that never
+        // went and for an app's places, whatever is there; the apps after.
+        Hash a{}, b{}, c{};
+        a[0] = 1;
+        b[0] = 2;
+        c[31] = 3;
+        SealRoot plain = sealRoot({a, std::nullopt, b}, {});
+        CHECK(plain == sealRoot({a, Hash{}, b}, {}));
+        CHECK(plain != sealRoot({a, c, b}, {}));
+        CHECK(plain != sealRoot({b, std::nullopt, a}, {}));
+        SealApp app;
+        app.app = 3;
+        app.places = {1};
+        app.subRoot = sealSubRoot(3, {c});
+        SealRoot withApp = sealRoot({a, c, b}, {app});
+        CHECK(withApp == sealRoot({a, std::nullopt, b}, {app}));
+        CHECK(withApp != plain);
+        SealApp otherApp = app;
+        otherApp.subRoot = sealSubRoot(3, {a});
+        CHECK(sealRoot({a, c, b}, {otherApp}) != withApp);
+        CHECK(sealSubRoot(3, {c}) != sealSubRoot(4, {c}));
+        // A record's hash and digest agree.
+        Text t;
+        t.text = "cq";
+        Record r = make(t);
+        Hash h = recordHash(r);
+        Digest dg = recordDigest(r);
+        CHECK(std::equal(dg.begin(), dg.end(), h.begin()));
     }
     {
         RepairRequest request;
@@ -396,6 +559,17 @@ void testEveryRecord()
         back = roundTrip(make(request, "W1AW", 12));
         r = back.as<RepairRequest>();
         CHECK(r != nullptr && r->wantSeal && r->snr && *r->snr == -3.0 && r->files == request.files);
+        // "Send the seal with its full digests" is the top bit of the
+        // want byte, below which up to 127 symbols are asked for.
+        request.wantWide = true;
+        request.itemsWant = 127;
+        back = roundTrip(make(request, "W1AW", 12));
+        r = back.as<RepairRequest>();
+        CHECK(r != nullptr && r->wantWide && r->itemsWant == 127 && r->files == request.files);
+        request.itemsWant = 128;
+        CHECK(encodeRecord(make(request, "W1AW", 12)).empty());
+        request.wantWide = false;
+        request.itemsWant = 5;
         // Bit 0 is "send the seal again": the byte after the digest.
         size_t flags = 2 + 4 + 3 + 4 + 4 + 2 + 12;   // type, length, W1AW, seq, time, to AG7EW, seal, digest
         CHECK_EQ(withSnr[flags] & 0x01, 1);

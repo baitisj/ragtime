@@ -75,8 +75,8 @@ void testBase64()
 }
 
 // A sealed App record (docs/PROTOCOL.md, "Apps" and "Seal"): flag bit 3,
-// an item's number, and a seal that lists it with zeros and gives its
-// digest on the end, which an older receiver skips.
+// an item's number, and a seal that lists it by its tag and gives its
+// place and its app's sub-root on the end.
 void testSealedAppRecord()
 {
     protocol::Numbering mine("AG7EW");
@@ -102,14 +102,19 @@ void testSealedAppRecord()
     CHECK(back.size() == 1 && back[0].as<protocol::App>() && back[0].as<protocol::App>()->sealed
           && protocol::isItem(back[0]));
 
-    // The seal: a Text and the App record, the App's digest on the end.
+    // The seal: a Text and the App record, both listed by their tags, the
+    // App record's place and its app's sub-root on the end.
     protocol::Seal seal;
     seal.number = 1;
     seal.firstItem = 1;
     protocol::Digest d1{}, d2 = protocol::recordDigest(sealed);
     d1[0] = 0xAA;
-    seal.items = {d1, protocol::Digest{}};
-    seal.apps.push_back({1, 3, d2});
+    seal.items = {d1, d2};
+    protocol::SealApp sa;
+    sa.app = 3;
+    sa.places = {1};
+    sa.subRoot = protocol::sealSubRoot(3, {protocol::recordHash(sealed)});
+    seal.apps.push_back(sa);
     protocol::Record r = mine.record(seal, 1795905010);
     std::vector<uint8_t> coded = protocol::encodeRecord(r);
     protocol::Seal bare = seal;
@@ -117,28 +122,31 @@ void testSealedAppRecord()
     protocol::Record old = r;
     old.body = bare;
     std::vector<uint8_t> oldCoded = protocol::encodeRecord(old);
-    // The same bytes as a seal without it, then count, index, app, digest.
-    CHECK_EQ(coded.size(), oldCoded.size() + 1 + 1 + 2 + 12);
-    CHECK(std::equal(oldCoded.begin() + 2, oldCoded.end(), coded.begin() + 2));
+    // The same bytes as a seal without it but the flags, then count, app,
+    // places and sub-root.
+    CHECK_EQ(coded.size(), oldCoded.size() + 1 + 2 + 1 + 1 + 16);
+    CHECK(std::equal(oldCoded.begin() + 16, oldCoded.end(), coded.begin() + 16));
+    CHECK_EQ(coded[15] & 0x08, 0x08);
     back.clear();
     CHECK(protocol::decodeFrame(protocol::encodeFrame({r}), back));
     const protocol::Seal* got = back.size() == 1 ? back[0].as<protocol::Seal>() : nullptr;
     CHECK(got != nullptr);
     if (got != nullptr)
     {
-        CHECK(got->items.size() == 2 && got->items[1] == protocol::Digest{});
-        CHECK(got->apps.size() == 1 && got->apps[0].index == 1 && got->apps[0].app == 3 && got->apps[0].digest == d2);
-        CHECK(protocol::listedDigest(*got, 0) == d1);
-        CHECK(protocol::listedDigest(*got, 1) == d2);
+        CHECK(got->items.size() == 2 && got->items[1] == protocol::sealTag(d2));
+        CHECK(got->apps.size() == 1 && got->apps[0].places == sa.places && got->apps[0].app == 3
+              && got->apps[0].subRoot == sa.subRoot);
+        CHECK(protocol::listedAs(*got, 0, d1));
+        CHECK(protocol::listedAs(*got, 1, d2));
         CHECK(!protocol::sealedAppAt(*got, 0));
         CHECK(protocol::sealedAppAt(*got, 1) && *protocol::sealedAppAt(*got, 1) == 3);
     }
-    // One with no App records codes as seals always have.
+    // One with no App records has no apps part.
     back.clear();
     CHECK(protocol::decodeFrame(protocol::encodeFrame({old}), back));
     CHECK(back.size() == 1 && back[0].as<protocol::Seal>() && back[0].as<protocol::Seal>()->apps.empty());
-    // An index past the list is never sent.
-    seal.apps[0].index = 2;
+    // A place past the list is never sent.
+    seal.apps[0].places = {2};
     r.body = seal;
     CHECK(protocol::encodeRecord(r).empty());
 }

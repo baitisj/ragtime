@@ -576,11 +576,17 @@ void testSealAfterQuiet()
     if (seal != nullptr && texts.size() == 3)
     {
         CHECK_EQ(seal->number, (uint16_t)1);
-        CHECK(seal->previous == protocol::Digest{});
+        CHECK(seal->start);     // our first since we started
+        CHECK(!seal->wide && !seal->again);
         CHECK_EQ(seal->firstItem, texts[0].header.seq);
         CHECK_EQ(seal->items.size(), (size_t)3);
+        std::vector<std::optional<protocol::Hash>> hashes;
         for (size_t i = 0; i < 3 && i < seal->items.size(); i++)
-            CHECK(seal->items[i] == protocol::recordDigest(texts[i]));
+        {
+            CHECK(seal->items[i] == protocol::sealTag(protocol::recordDigest(texts[i])));
+            hashes.push_back(protocol::recordHash(texts[i]));
+        }
+        CHECK(seal->root == protocol::sealRoot(hashes, {}));
     }
     air.run(60000);
     CHECK_EQ(air.requestsOnAir, (size_t)0);
@@ -593,7 +599,7 @@ void testSealAfterQuiet()
         CHECK(b.seals.theirMark("AG7EW", t.header.seq).mark == Seals::Mark::Sealed);
     }
 
-    // The chain: the next seal names this one.
+    // The chain: the next seal has the next number, and isn't a start.
     Seals::Chain chain = a.seals.chain();
     CHECK_EQ(chain.number, (uint16_t)1);
     a.chat.send("four", "", now);
@@ -603,7 +609,7 @@ void testSealAfterQuiet()
     {
         if (const protocol::Seal* s = r.as<protocol::Seal>()) second = s;
     }
-    CHECK(second != nullptr && second->number == 2 && second->previous == chain.digest);
+    CHECK(second != nullptr && second->number == 2 && !second->start);
 }
 
 // A listener that missed a text asks for it after the seal and gets it.
@@ -646,6 +652,95 @@ void testRepairText()
     air.run(120000);
     CHECK_EQ(air.requestsOnAir, (size_t)1);
     CHECK_EQ(a.seals.rounds(), (size_t)1);
+}
+
+// A listener holding every item a seal lists, by their tags, whose root
+// doesn't come out (here the root is changed on the way, as a tag that
+// matched by chance would leave it) asks once for the seal with its full
+// digests, and the sender sends a copy with them.
+void testWideOnRootFail()
+{
+    Air air;
+    Station& a = air.add("AG7EW", 1);
+    Station& b = air.add("KC2G", 2);
+    b.lose = [&](protocol::Record& r) {
+        if (protocol::Seal* seal = r.as<protocol::Seal>())
+        {
+            if (r.header.callsign == "AG7EW") seal->root[0] ^= 0x01;
+        }
+        return false;
+    };
+    air.run(2000);
+    a.chat.send("one", "", now);
+    a.chat.send("two", "", now);
+    air.run(Seals::RIDE_QUIET_MS + 60000);
+    CHECK_EQ(b.textsFrom("AG7EW"), (size_t)2);
+    size_t wide = 0;
+    for (const Aired& r : air.aired)
+    {
+        const protocol::RepairRequest* q = r.record.as<protocol::RepairRequest>();
+        if (q != nullptr && r.record.header.callsign == "KC2G")
+        {
+            CHECK(q->wantWide && q->missingItems.size() == 2 && !q->missingItems[0] && !q->missingItems[1]);
+            wide++;
+        }
+    }
+    CHECK_EQ(wide, (size_t)1);
+    // A asked by a seal digest that isn't its own (the root differs) and
+    // so answers nothing; asked once, B asks no more.
+    air.run(120000);
+    CHECK_EQ(b.seals.requestsSent(), (size_t)1);
+}
+
+// Asked for the full digests, the sender sends the seal again as a copy
+// with all 12 bytes of each, which opens no Hand window; the listener
+// keeps those over a later copy with tags only.
+void testWideCopy()
+{
+    Air air;
+    Station& a = air.add("AG7EW", 1);
+    Station& b = air.add("KC2G", 2);
+    bool lost = false;
+    b.lose = [&](protocol::Record& r) {
+        const protocol::Text* t = r.as<protocol::Text>();
+        if (t != nullptr && t->text == "two" && !lost)
+        {
+            lost = true;
+            return true;
+        }
+        return false;
+    };
+    a.lose = [&](protocol::Record& r) {
+        if (protocol::RepairRequest* q = r.as<protocol::RepairRequest>()) q->wantWide = true;
+        return false;
+    };
+    air.run(2000);
+    a.chat.send("one", "", now);
+    a.chat.send("two", "", now);
+    air.run(Seals::RIDE_QUIET_MS + 60000);
+    CHECK_EQ(b.textsFrom("AG7EW"), (size_t)2);
+    std::vector<protocol::Record> texts;
+    const protocol::Seal* first = nullptr;
+    const protocol::Seal* copy = nullptr;
+    for (const Aired& r : air.aired)
+    {
+        if (r.record.header.callsign != "AG7EW") continue;
+        if (isType(r.record, protocol::RecordType::Text) && texts.size() < 2) texts.push_back(r.record);
+        const protocol::Seal* seal = r.record.as<protocol::Seal>();
+        if (seal == nullptr) continue;
+        if (first == nullptr) first = seal;
+        else if (copy == nullptr) copy = seal;
+    }
+    CHECK(first != nullptr && copy != nullptr);
+    if (first != nullptr && copy != nullptr && texts.size() == 2)
+    {
+        CHECK(!first->wide && !first->again);
+        CHECK(copy->wide && copy->again && copy->number == first->number && copy->root == first->root);
+        for (size_t i = 0; i < 2 && i < copy->items.size(); i++)
+            CHECK(copy->items[i] == protocol::recordDigest(texts[i]));
+    }
+    for (const protocol::Record& t : texts)
+        CHECK(b.seals.theirMark("AG7EW", t.header.seq).mark == Seals::Mark::Sealed);
 }
 
 // Two listeners miss the same text: one asks, the other hears it and
@@ -692,7 +787,7 @@ void testLateJoiner()
 }
 
 // A listener that missed a seal (and a text under it) hears the next
-// seal name it, asks for the seal, then for the text.
+// seal, numbered after it, asks for the seal, then for the text.
 void testMissedSeal()
 {
     Air air;
@@ -728,6 +823,41 @@ void testMissedSeal()
     CHECK(sealOne);
     CHECK_EQ(b.textsFrom("AG7EW"), (size_t)3);
     CHECK(b.seals.itemsRebuilt() >= 1);
+}
+
+// A station started again goes on with its seal numbers, and its first
+// seal says so (start): a listener that holds an older seal of it doesn't
+// ask for the ones between, which went before the restart or never.
+void testSealStart()
+{
+    Air air;
+    air.add("AG7EW", 1);
+    Station& b = air.add("KC2G", 2);
+    air.run(2000);
+    air.stations[0]->chat.send("one", "", now);
+    air.run(Seals::RIDE_QUIET_MS + 60000);
+    Seals::Chain chain = air.stations[0]->seals.chain();
+    CHECK_EQ(chain.number, (uint16_t)1);
+    chain.number = 7;     // as if seals 2 to 7 went where B didn't hear them
+    uint32_t newest = air.stations[0]->chat.newestItem();
+    Station& a = air.restart(0, freshFolder("seal-start").string(), 5);
+    a.seals.setChain("AG7EW", chain);
+    // The broadcast numbering goes on too, as the app keeps it.
+    BroadcastChat::Settings settings = a.chat.settings();
+    BroadcastChat::Settings other = settings;
+    other.callsign = "N0CALL";
+    a.chat.setSettings(other, 0);
+    a.chat.setSettings(settings, newest);
+    air.run(2000);
+    a.chat.send("two", "", now);
+    air.run(Seals::RIDE_QUIET_MS + 60000);
+    const protocol::Seal* last = nullptr;
+    for (const protocol::Record& r : b.heard)
+    {
+        if (const protocol::Seal* seal = r.as<protocol::Seal>()) last = seal;
+    }
+    CHECK(last != nullptr && last->number == 8 && last->start);
+    CHECK_EQ(air.requestsOnAir, (size_t)0);
 }
 
 // A file, received automatically by one station, on request by another,
@@ -1457,7 +1587,7 @@ void testItemParityBeforeSeal()
     b.seals.onRecord(bad, now);
     b.seals.onRecord(record, now);
     CHECK(b.seals.takeRebuilt().empty());
-    // The next seal names the one missed, B asks for it, and once it
+    // The next seal is numbered after the one missed, B asks for it, and once it
     // comes "two" is rebuilt from the good parity, without asking for it.
     a.chat.send("four", "", now);
     air.run(Seals::RIDE_QUIET_MS + 120000);
@@ -2652,7 +2782,7 @@ void testEditBeforeSeal()
         if (t != nullptr && t->edited) fixed = r;
     }
     CHECK(fixed.as<protocol::Text>() != nullptr);
-    if (seal != nullptr && !seal->items.empty()) CHECK(seal->items[0] == protocol::recordDigest(fixed));
+    if (seal != nullptr && !seal->items.empty()) CHECK(protocol::listedAs(*seal, 0, protocol::recordDigest(fixed)));
     CHECK(b.seals.requestsSent() >= 1);
     CHECK_EQ(b.textsFrom("AG7EW"), (size_t)1);
     const broadcast::Message& line = b.chat.messages().back();
@@ -2826,8 +2956,9 @@ void testSealedApps()
     if (seal != nullptr)
     {
         CHECK_EQ(seal->firstItem, seqs[0]);
-        CHECK(seal->items.size() == 2 && seal->items[0] == protocol::Digest{} && seal->items[1] == protocol::Digest{});
-        CHECK(seal->apps.size() == 2 && seal->apps[0].app == 3 && seal->apps[1].index == 1);
+        CHECK(seal->items.size() == 2 && !protocol::listedNone(*seal, 0) && !protocol::listedNone(*seal, 1));
+        CHECK(seal->apps.size() == 1 && seal->apps[0].app == 3
+              && seal->apps[0].places == (std::vector<uint8_t>{0, 1}));
     }
     // KC2G asked and has it again; W1AW, with no plugin, never asked.
     CHECK_EQ(b.seals.requestsSent(), (size_t)1);
@@ -2857,9 +2988,12 @@ int main()
     testSealInSpareBytes();
     testSealAfterQuiet();
     testRepairText();
+    testWideOnRootFail();
+    testWideCopy();
     testSuppression();
     testLateJoiner();
     testMissedSeal();
+    testSealStart();
     testFiles();
     testOpenWindow();
     testDigestMismatch();

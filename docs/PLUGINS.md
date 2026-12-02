@@ -258,7 +258,8 @@ and the far end hears the mended message as a `message` with
 Ragtime from before sealed App records never asks either.
 
 Seals cost airtime, and never little: a seal is a burst of its own
-(about 12 bytes for each item it lists, more for a sealed message: 27),
+(4 bytes for each item it lists, and about 20 more for each plugin
+whose sealed messages it lists),
 and each repair round is more. So:
 
 - Only a plugin whose manifest says `"seals": true` may seal, and the
