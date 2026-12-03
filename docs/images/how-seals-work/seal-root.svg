@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="350" viewBox="0 0 760 350" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="Each line's full fingerprint goes into the root; the seal lists only each one's first 4 bytes and the root">
+  <rect width="760" height="350" fill="#ffffff"/>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#4a515c"/>
+    </marker>
+  </defs>
+
+  <text x="20" y="28" font-size="16" font-weight="bold" fill="#1d2129">Short tags to check against, one root to bind every byte</text>
+
+  <!-- Six lines -->
+  <g font-size="13" fill="#1d2129">
+    <rect x="20" y="48" width="104" height="34" rx="5" fill="#f6f7f9" stroke="#d9dce1"/>
+    <text x="72" y="70" text-anchor="middle">#41</text>
+    <rect x="140" y="48" width="104" height="34" rx="5" fill="#f6f7f9" stroke="#d9dce1"/>
+    <text x="192" y="70" text-anchor="middle">#42</text>
+    <rect x="260" y="48" width="104" height="34" rx="5" fill="#f6f7f9" stroke="#d9dce1"/>
+    <text x="312" y="70" text-anchor="middle">#43</text>
+    <rect x="380" y="48" width="104" height="34" rx="5" fill="#f6f7f9" stroke="#d9dce1"/>
+    <text x="432" y="70" text-anchor="middle">#44</text>
+    <rect x="500" y="48" width="104" height="34" rx="5" fill="#f6f7f9" stroke="#d9dce1"/>
+    <text x="552" y="70" text-anchor="middle">#45</text>
+    <rect x="620" y="48" width="104" height="34" rx="5" fill="#f6f7f9" stroke="#d9dce1"/>
+    <text x="672" y="70" text-anchor="middle">#46</text>
+  </g>
+  <g stroke="#4a515c" stroke-width="1.2" marker-end="url(#arrow)">
+    <path d="M72 84V102"/><path d="M192 84V102"/><path d="M312 84V102"/>
+    <path d="M432 84V102"/><path d="M552 84V102"/><path d="M672 84V102"/>
+  </g>
+  <text x="740" y="98" font-size="12" fill="#4a515c" text-anchor="end">SHA-256</text>
+
+  <!-- Full fingerprints: tag part green, rest purple -->
+  <g stroke="#ffffff" stroke-width="1">
+    <rect x="20" y="106" width="26" height="26" fill="#a9d4b4"/><rect x="46" y="106" width="78" height="26" fill="#e8c8e6"/>
+    <rect x="140" y="106" width="26" height="26" fill="#a9d4b4"/><rect x="166" y="106" width="78" height="26" fill="#e8c8e6"/>
+    <rect x="260" y="106" width="26" height="26" fill="#a9d4b4"/><rect x="286" y="106" width="78" height="26" fill="#e8c8e6"/>
+    <rect x="380" y="106" width="26" height="26" fill="#a9d4b4"/><rect x="406" y="106" width="78" height="26" fill="#e8c8e6"/>
+    <rect x="500" y="106" width="26" height="26" fill="#a9d4b4"/><rect x="526" y="106" width="78" height="26" fill="#e8c8e6"/>
+    <rect x="620" y="106" width="26" height="26" fill="#a9d4b4"/><rect x="646" y="106" width="78" height="26" fill="#e8c8e6"/>
+  </g>
+  <text x="20" y="150" font-size="12" fill="#4a515c">each line's fingerprint, 32 bytes: the first 4 (green) are its tag</text>
+
+  <!-- To the root -->
+  <g stroke="#8a3b84" stroke-width="1.2" fill="none">
+    <path d="M72 160L330 214"/><path d="M192 160L340 214"/><path d="M312 160L350 214"/>
+    <path d="M432 160L360 214"/><path d="M552 160L370 214"/><path d="M672 160L380 214"/>
+  </g>
+  <rect x="290" y="214" width="130" height="40" rx="20" fill="#e4ecf8" stroke="#1f5fbf"/>
+  <text x="355" y="239" font-size="14" font-weight="bold" fill="#1f5fbf" text-anchor="middle">SHA-256</text>
+  <text x="430" y="239" font-size="12" fill="#4a515c">all six in order, kept to 16 bytes</text>
+  <path d="M355 256V276" stroke="#4a515c" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+  <!-- The seal's two parts -->
+  <rect x="20" y="280" width="720" height="56" rx="8" fill="#ffffff" stroke="#d9dce1"/>
+  <text x="34" y="302" font-size="13" font-weight="bold" fill="#1d2129">In the seal</text>
+  <g stroke="#ffffff" stroke-width="1">
+    <rect x="290" y="288" width="130" height="26" fill="#e8c8e6"/>
+    <rect x="470" y="288" width="26" height="26" fill="#a9d4b4"/>
+    <rect x="500" y="288" width="26" height="26" fill="#a9d4b4"/>
+    <rect x="530" y="288" width="26" height="26" fill="#a9d4b4"/>
+    <rect x="560" y="288" width="26" height="26" fill="#a9d4b4"/>
+    <rect x="590" y="288" width="26" height="26" fill="#a9d4b4"/>
+    <rect x="620" y="288" width="26" height="26" fill="#a9d4b4"/>
+  </g>
+  <text x="355" y="306" font-size="13" fill="#1d2129" text-anchor="middle">root, 16 bytes</text>
+  <text x="660" y="306" font-size="13" fill="#1d2129">six tags</text>
+  <text x="34" y="328" font-size="12" fill="#4a515c">a listener checks each line against its tag, then works the root out from the lines it holds</text>
+</svg>

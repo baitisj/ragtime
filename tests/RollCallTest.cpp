@@ -292,6 +292,7 @@ struct Keyed
     uint64_t atMs = 0;
     size_t frames = 0;
     std::vector<protocol::RecordType> types;
+    bool round = false;     // a seal in it has its round (a Hand window after it)
     bool has(protocol::RecordType type) const
     {
         return std::find(types.begin(), types.end(), type) != types.end();
@@ -374,7 +375,12 @@ void step(std::vector<End*> ends)
             std::vector<protocol::Record> records;
             protocol::decodeFrame(std::vector<uint8_t>(f.payload.begin() + 2, f.payload.end()), records);
             keyed.back().frames++;
-            for (const protocol::Record& r : records) keyed.back().types.push_back((protocol::RecordType)r.type());
+            for (const protocol::Record& r : records)
+            {
+                keyed.back().types.push_back((protocol::RecordType)r.type());
+                const protocol::Seal* seal = r.as<protocol::Seal>();
+                if (seal != nullptr && seal->round) keyed.back().round = true;
+            }
         }
         int ref = ++refs;
         for (End* other : ends)
@@ -909,7 +915,7 @@ void testRepairsByHand()
     CHECK(!a.chat.send("Heard by both", "", now).empty());
     settle(all);
     // With nothing more of ours to ride in, the seal goes alone once we
-    // have been quiet RIDE_QUIET_MS, with a SealRound and a window.
+    // have been quiet RIDE_QUIET_MS, with its round and a window.
     for (int i = 0; i < (int)(Seals::RIDE_QUIET_MS / 1000) + 10 && !b.hand; i++)
     {
         now += 1000;
@@ -940,9 +946,9 @@ void testRepairsByHand()
     CHECK(a.seals.paritySent() >= 1);
 }
 
-// On the floor (an FSK mode, one frame a burst) the seal and its
-// SealRound go in one frame, so the seal still opens a Hand window and the
-// lost line comes back by parity with no request burst.
+// On the floor (an FSK mode, one frame a burst) the seal carries its round
+// in its own record, so the seal still opens a Hand window and the lost
+// line comes back by parity with no request burst.
 void testRepairsByHandOnTheFloor()
 {
     const std::string floor = "fsk16r25-r1/3";
@@ -968,7 +974,7 @@ void testRepairsByHandOnTheFloor()
     }
     CHECK(b.hand.has_value());
     CHECK(a.window.has_value());
-    // The seal's keying: one frame, the Seal and its SealRound.
+    // The seal's keying: one frame, the Seal with its round.
     const Keyed* sealKeying = nullptr;
     for (size_t i = keyedBefore; i < keyed.size(); i++)
     {
@@ -978,8 +984,8 @@ void testRepairsByHandOnTheFloor()
     if (sealKeying != nullptr)
     {
         CHECK_EQ(sealKeying->frames, (size_t)1);
-        CHECK(sealKeying->types
-              == (std::vector<protocol::RecordType>{protocol::RecordType::Seal, protocol::RecordType::SealRound}));
+        CHECK(sealKeying->types == (std::vector<protocol::RecordType>{protocol::RecordType::Seal}));
+        CHECK(sealKeying->round);
     }
     raiseHands(all);
     CHECK_EQ(a.seals.handsHeard(), (size_t)1);
@@ -995,7 +1001,7 @@ void testRepairsByHandOnTheFloor()
 }
 
 // A seal over chat, due after a quiet minute, waits for our next line and
-// rides in its burst with its SealRound and window, listing only the
+// rides in its burst with its round and window, listing only the
 // lines before it; the line it rides with stays open to a fix until its
 // own seal.
 void testSealRidesNextLine()
@@ -1031,7 +1037,7 @@ void testSealRidesNextLine()
     {
         CHECK(keyed.back().has(protocol::RecordType::Text));
         CHECK(keyed.back().has(protocol::RecordType::Seal));
-        CHECK(keyed.back().has(protocol::RecordType::SealRound));
+        CHECK(keyed.back().round);
     }
     CHECK(a.window.has_value());
     CHECK(b.hand.has_value());
@@ -1125,7 +1131,8 @@ void testHandWindowOutlastsListening()
         for (const auto& h : b.heard)
         {
             if (h.second.header.callsign != "W1AW" || h.first != sealAt) continue;
-            round = round || h.second.as<protocol::SealRound>() != nullptr;
+            const protocol::Seal* seal = h.second.as<protocol::Seal>();
+            round = round || (seal != nullptr && seal->round && !seal->again);
             piece = piece || h.second.as<protocol::FilePiece>() != nullptr;
         }
         CHECK(sealAt != 0 && round && piece);
@@ -1291,20 +1298,22 @@ void testRepairHandPayload()
     for (uint16_t round = 1; round < 20; round++)
         differs = differs || protocol::repairTag("W1AW", round) != protocol::rollCallTag("W1AW", round);
     CHECK(differs);
-    // The record, both ways.
-    protocol::SealRound r;
-    r.seal = 77;
-    r.channels = 20;
+    // The round rides in the seal itself, both ways.
+    protocol::Seal seal;
+    seal.number = 77;
+    seal.firstItem = 3;
+    seal.items.push_back(protocol::Digest{1});
+    seal.round = protocol::SealHands{30, 20};
     protocol::Record record;
     record.header.callsign = "W1AW";
     record.header.seq = 5;
     record.header.time = 1792627200;
-    record.body = r;
+    record.body = seal;
     std::vector<protocol::Record> decoded;
     protocol::decodeFrame(protocol::encodeFrame({record}), decoded);
-    CHECK(decoded.size() == 1 && decoded[0].as<protocol::SealRound>() != nullptr);
-    if (decoded.size() == 1 && decoded[0].as<protocol::SealRound>() != nullptr)
-        CHECK(decoded[0].as<protocol::SealRound>()->seal == 77 && decoded[0].as<protocol::SealRound>()->channels == 20);
+    const protocol::Seal* got = decoded.size() == 1 ? decoded[0].as<protocol::Seal>() : nullptr;
+    CHECK(got != nullptr && got->number == 77 && got->round && got->round->channels == 20
+          && got->round->delayTenths == 30);
 }
 
 int main()

@@ -24,7 +24,19 @@ constexpr uint8_t TEXT_ADDRESSED = 0x10;
 constexpr uint8_t TEXT_ACK_WANTED = 0x20;
 constexpr uint8_t TEXT_EDITED = 0x40;
 
+constexpr uint8_t SEAL_ROUND = 0x01;
+constexpr uint8_t SEAL_SIGNED = 0x02;
+constexpr uint8_t SEAL_WIDE = 0x04;
+constexpr uint8_t SEAL_APPS = 0x08;
+constexpr uint8_t SEAL_VOUCHES = 0x10;
+constexpr uint8_t SEAL_START = 0x20;
+constexpr uint8_t SEAL_AGAIN = 0x40;
+constexpr uint8_t SEAL_LATER = 0x80;
+constexpr uint32_t VOUCH_CALLER_MASK = 0x0FFFFFFF;
+constexpr int VOUCH_KIND_SHIFT = 28;
+
 constexpr uint8_t REPAIR_WANT_SEAL = 0x01;
+constexpr uint8_t REPAIR_WANT_WIDE = 0x80;
 constexpr int REPAIR_SNR_SHIFT = 1;
 constexpr uint8_t REPAIR_SNR_CODES = 127;
 
@@ -47,6 +59,25 @@ bool putShortString(std::vector<uint8_t>& out, const std::string& text, size_t l
 void putDigest(std::vector<uint8_t>& out, const Digest& digest)
 {
     out.insert(out.end(), digest.begin(), digest.end());
+}
+
+// A seal's apps as PROTOCOL.md has them: rising app numbers, each with at
+// least one place, its places rising, below the count, in no other app.
+bool validApps(const Seal& seal)
+{
+    std::vector<bool> taken(seal.items.size(), false);
+    for (size_t i = 0; i < seal.apps.size(); i++)
+    {
+        const SealApp& a = seal.apps[i];
+        if ((i > 0 && a.app <= seal.apps[i - 1].app) || a.places.empty() || a.places.size() > 255) return false;
+        for (size_t j = 0; j < a.places.size(); j++)
+        {
+            uint8_t place = a.places[j];
+            if (place >= seal.items.size() || taken[place] || (j > 0 && place <= a.places[j - 1])) return false;
+            taken[place] = true;
+        }
+    }
+    return true;
 }
 
 // The body's bytes. canonical: a Text's UTF-8 as it is, whatever coding
@@ -86,15 +117,6 @@ bool encodeBody(const Body& body, std::vector<uint8_t>& out, bool canonical)
                 out.push_back(b.channels);
                 out.push_back((uint8_t)b.in.size());
                 for (uint16_t hash : b.in) putNumber(out, hash, 2);
-                return true;
-            }
-            else if constexpr (std::is_same_v<T, SealRound>)
-            {
-                if (b.seal == 0 || b.delayTenths == 0 || b.channels == 0) return false;
-                putNumber(out, b.seal, 2);
-                out.push_back(b.delayTenths);
-                out.push_back(b.channels);
-                out.push_back(b.flags);
                 return true;
             }
             else if constexpr (std::is_same_v<T, Status>)
@@ -199,23 +221,64 @@ bool encodeBody(const Body& body, std::vector<uint8_t>& out, bool canonical)
             }
             else if constexpr (std::is_same_v<T, Seal>)
             {
-                if (b.firstItem > MAX_SEQ || b.items.size() > 255) return false;
+                if (b.number == 0 || b.firstItem > MAX_SEQ || b.items.size() > 255 || !validApps(b)) return false;
+                uint8_t flags = (uint8_t)((b.round ? SEAL_ROUND : 0) | (b.signature ? SEAL_SIGNED : 0) |
+                                          (b.wide ? SEAL_WIDE : 0) | (!b.apps.empty() ? SEAL_APPS : 0) |
+                                          (b.vouches ? SEAL_VOUCHES : 0) | (b.start ? SEAL_START : 0) |
+                                          (b.again ? SEAL_AGAIN : 0) | (!b.later.empty() ? SEAL_LATER : 0));
                 putNumber(out, b.number, 2);
-                putDigest(out, b.previous);
+                out.push_back(flags);
                 putNumber(out, b.firstItem, 3);
                 out.push_back((uint8_t)b.items.size());
-                for (const Digest& d : b.items) putDigest(out, d);
-                // Sealed App records go on the end, which an older
-                // receiver skips; none, and the seal is as it always was.
-                if (b.apps.empty()) return true;
-                if (b.apps.size() > b.items.size()) return false;
-                out.push_back((uint8_t)b.apps.size());
-                for (const SealedApp& a : b.apps)
+                out.insert(out.end(), b.root.begin(), b.root.end());
+                const size_t entry = b.wide ? DIGEST_BYTES : SEAL_TAG_BYTES;
+                for (const Digest& d : b.items) out.insert(out.end(), d.begin(), d.begin() + (std::ptrdiff_t)entry);
+                if (b.round)
                 {
-                    if (a.index >= b.items.size()) return false;
-                    out.push_back(a.index);
-                    putNumber(out, a.app, 2);
-                    putDigest(out, a.digest);
+                    if (b.round->delayTenths == 0 || b.round->channels == 0) return false;
+                    out.push_back(b.round->delayTenths);
+                    out.push_back(b.round->channels);
+                }
+                if (!b.apps.empty())
+                {
+                    out.push_back((uint8_t)b.apps.size());
+                    for (const SealApp& app : b.apps)
+                    {
+                        putNumber(out, app.app, 2);
+                        out.push_back((uint8_t)app.places.size());
+                        out.insert(out.end(), app.places.begin(), app.places.end());
+                        out.insert(out.end(), app.subRoot.begin(), app.subRoot.end());
+                    }
+                }
+                if (b.vouches)
+                {
+                    if (b.vouches->calls.size() > 255 || b.vouches->answers.size() > 255) return false;
+                    out.push_back((uint8_t)b.vouches->calls.size());
+                    for (const VouchCall& c : b.vouches->calls)
+                    {
+                        out.push_back(c.kind);
+                        putNumber(out, c.round, 2);
+                        out.push_back(c.tag);
+                    }
+                    out.push_back((uint8_t)b.vouches->answers.size());
+                    for (const VouchAnswer& v : b.vouches->answers)
+                    {
+                        if (v.kind > 15 || v.caller > VOUCH_CALLER_MASK) return false;
+                        putNumber(out, ((uint32_t)v.kind << VOUCH_KIND_SHIFT) | v.caller, 4);
+                        putNumber(out, v.round, 2);
+                        out.push_back(v.channel);
+                    }
+                }
+                // A later version's part: its length byte, then its bytes.
+                if (!b.later.empty())
+                {
+                    if (b.later.size() > 256 || (size_t)b.later[0] + 1 != b.later.size()) return false;
+                    out.insert(out.end(), b.later.begin(), b.later.end());
+                }
+                if (b.signature)
+                {
+                    putNumber(out, b.signature->keyId, 2);
+                    out.insert(out.end(), b.signature->bytes.begin(), b.signature->bytes.end());
                 }
                 return true;
             }
@@ -224,6 +287,7 @@ bool encodeBody(const Body& body, std::vector<uint8_t>& out, bool canonical)
                 if (!putCallsign(out, b.to) || b.missingItems.size() > 255) return false;
                 putNumber(out, b.seal, 2);
                 putDigest(out, b.sealDigest);
+                if (b.itemsWant > REPAIR_ITEMS_WANT_MAX) return false;
                 out.push_back((uint8_t)((b.wantSeal ? REPAIR_WANT_SEAL : 0) | (repairSnrCode(b.snr) << REPAIR_SNR_SHIFT)));
                 out.push_back((uint8_t)b.missingItems.size());
                 std::vector<uint8_t> bitmap((b.missingItems.size() + 7) / 8, 0);
@@ -232,7 +296,7 @@ bool encodeBody(const Body& body, std::vector<uint8_t>& out, bool canonical)
                     if (b.missingItems[i]) bitmap[i / 8] |= (uint8_t)(0x80 >> (i % 8));
                 }
                 out.insert(out.end(), bitmap.begin(), bitmap.end());
-                out.push_back(b.itemsWant);
+                out.push_back((uint8_t)(b.itemsWant | (b.wantWide ? REPAIR_WANT_WIDE : 0)));
                 for (const auto& file : b.files)
                 {
                     if (file.first > MAX_SEQ) return false;
@@ -363,14 +427,6 @@ DecodeResult decodeBody(uint8_t type, Reader& in, Record& out)
             // Anything after is a later version's, left alone.
             return decoded(out, std::move(b));
         }
-        case RecordType::SealRound:
-        {
-            SealRound b;
-            if (!in.u16(b.seal) || !in.u8(b.delayTenths) || !in.u8(b.channels) || !in.u8(b.flags))
-                return DecodeResult::Malformed;
-            if (b.seal == 0 || b.delayTenths == 0 || b.channels == 0) return DecodeResult::Malformed;
-            return decoded(out, std::move(b));
-        }
         case RecordType::Text:
         {
             Text b;
@@ -468,28 +524,88 @@ DecodeResult decodeBody(uint8_t type, Reader& in, Record& out)
         case RecordType::Seal:
         {
             Seal b;
-            uint8_t count = 0;
-            if (!in.u16(b.number) || !in.digest(b.previous) || !in.u24(b.firstItem) || !in.u8(count))
-            {
+            uint8_t flags = 0, count = 0;
+            if (!in.u16(b.number) || !in.u8(flags) || !in.u24(b.firstItem) || !in.u8(count) || b.number == 0)
                 return DecodeResult::Malformed;
-            }
+            std::vector<uint8_t> root;
+            if (!in.bytes(root, SEAL_ROOT_BYTES)) return DecodeResult::Malformed;
+            std::copy(root.begin(), root.end(), b.root.begin());
+            b.start = (flags & SEAL_START) != 0;
+            b.again = (flags & SEAL_AGAIN) != 0;
+            b.wide = (flags & SEAL_WIDE) != 0;
+            const size_t entry = b.wide ? DIGEST_BYTES : SEAL_TAG_BYTES;
             b.items.resize(count);
             for (Digest& d : b.items)
             {
-                if (!in.digest(d)) return DecodeResult::Malformed;
+                std::vector<uint8_t> bytes;
+                if (!in.bytes(bytes, entry)) return DecodeResult::Malformed;
+                std::copy(bytes.begin(), bytes.end(), d.begin());
             }
-            // The sealed App records, when any follow.
-            uint8_t apps = 0;
-            if (in.u8(apps))
+            if ((flags & SEAL_ROUND) != 0)
             {
+                SealHands round;
+                if (!in.u8(round.delayTenths) || !in.u8(round.channels) || round.delayTenths == 0
+                    || round.channels == 0)
+                    return DecodeResult::Malformed;
+                b.round = round;
+            }
+            if ((flags & SEAL_APPS) != 0)
+            {
+                uint8_t apps = 0;
+                if (!in.u8(apps) || apps == 0) return DecodeResult::Malformed;
                 for (uint8_t i = 0; i < apps; i++)
                 {
-                    SealedApp a;
-                    if (!in.u8(a.index) || !in.u16(a.app) || !in.digest(a.digest) || a.index >= count)
+                    SealApp app;
+                    uint8_t n = 0;
+                    std::vector<uint8_t> sub;
+                    if (!in.u16(app.app) || !in.u8(n) || !in.bytes(app.places, n) || !in.bytes(sub, SEAL_ROOT_BYTES))
                         return DecodeResult::Malformed;
-                    b.apps.push_back(a);
+                    std::copy(sub.begin(), sub.end(), app.subRoot.begin());
+                    b.apps.push_back(std::move(app));
                 }
+                if (!validApps(b)) return DecodeResult::Malformed;
             }
+            if ((flags & SEAL_VOUCHES) != 0)
+            {
+                SealVouches vouches;
+                uint8_t calls = 0, answers = 0;
+                if (!in.u8(calls)) return DecodeResult::Malformed;
+                for (uint8_t i = 0; i < calls; i++)
+                {
+                    VouchCall c;
+                    if (!in.u8(c.kind) || !in.u16(c.round) || !in.u8(c.tag)) return DecodeResult::Malformed;
+                    vouches.calls.push_back(c);
+                }
+                if (!in.u8(answers)) return DecodeResult::Malformed;
+                for (uint8_t i = 0; i < answers; i++)
+                {
+                    VouchAnswer v;
+                    uint32_t packed = 0;
+                    if (!in.u32(packed) || !in.u16(v.round) || !in.u8(v.channel)) return DecodeResult::Malformed;
+                    v.kind = (uint8_t)(packed >> VOUCH_KIND_SHIFT);
+                    v.caller = packed & VOUCH_CALLER_MASK;
+                    vouches.answers.push_back(v);
+                }
+                b.vouches = std::move(vouches);
+            }
+            if ((flags & SEAL_LATER) != 0)
+            {
+                uint8_t length = 0;
+                std::vector<uint8_t> part;
+                if (!in.u8(length) || !in.bytes(part, length)) return DecodeResult::Malformed;
+                b.later.push_back(length);
+                b.later.insert(b.later.end(), part.begin(), part.end());
+            }
+            if ((flags & SEAL_SIGNED) != 0)
+            {
+                SealSignature signature;
+                std::vector<uint8_t> bytes;
+                if (!in.u16(signature.keyId) || !in.bytes(bytes, SEAL_SIGNATURE_BYTES)) return DecodeResult::Malformed;
+                std::copy(bytes.begin(), bytes.end(), signature.bytes.begin());
+                b.signature = signature;
+            }
+            // Nothing follows the signature, or the last part.
+            if (!in.done()) return DecodeResult::Malformed;
             return decoded(out, std::move(b));
         }
         case RecordType::RepairRequest:
@@ -507,7 +623,10 @@ DecodeResult decodeBody(uint8_t type, Reader& in, Record& out)
             if (!in.bytes(bitmap, ((size_t)count + 7) / 8)) return DecodeResult::Malformed;
             b.missingItems.resize(count);
             for (size_t i = 0; i < count; i++) b.missingItems[i] = (bitmap[i / 8] & (0x80 >> (i % 8))) != 0;
-            if (!in.u8(b.itemsWant)) return DecodeResult::Malformed;
+            uint8_t want = 0;
+            if (!in.u8(want)) return DecodeResult::Malformed;
+            b.itemsWant = (uint8_t)(want & REPAIR_ITEMS_WANT_MAX);
+            b.wantWide = (want & REPAIR_WANT_WIDE) != 0;
             while (!in.done())
             {
                 std::pair<uint32_t, uint16_t> file;
@@ -594,22 +713,82 @@ bool isItem(const Record& record)
     return isItem((RecordType)record.type());
 }
 
-Digest listedDigest(const Seal& seal, size_t index)
+Digest sealTag(const Digest& digest)
 {
-    for (const SealedApp& a : seal.apps)
-    {
-        if (a.index == index) return a.digest;
-    }
-    return index < seal.items.size() ? seal.items[index] : Digest{};
+    Digest tag{};
+    std::copy(digest.begin(), digest.begin() + (std::ptrdiff_t)SEAL_TAG_BYTES, tag.begin());
+    return tag;
+}
+
+bool listedNone(const Seal& seal, size_t index)
+{
+    if (index >= seal.items.size()) return true;
+    const Digest& d = seal.items[index];
+    return std::all_of(d.begin(), d.end(), [](uint8_t v) { return v == 0; });
+}
+
+bool listedAs(const Seal& seal, size_t index, const Digest& held)
+{
+    if (listedNone(seal, index)) return false;
+    return seal.wide ? seal.items[index] == held : seal.items[index] == sealTag(held);
 }
 
 std::optional<uint16_t> sealedAppAt(const Seal& seal, size_t index)
 {
-    for (const SealedApp& a : seal.apps)
+    for (const SealApp& a : seal.apps)
     {
-        if (a.index == index) return a.app;
+        if (std::find(a.places.begin(), a.places.end(), (uint8_t)index) != a.places.end()) return a.app;
     }
     return std::nullopt;
+}
+
+SealRoot sealRoot(const std::vector<std::optional<Hash>>& items, const std::vector<SealApp>& apps)
+{
+    static const char label[] = "ragtime/seal-root/1";
+    files::Sha256 sha;
+    sha.update((const uint8_t*)label, sizeof(label));     // with its zero byte
+    std::vector<bool> app(items.size(), false);
+    for (const SealApp& a : apps)
+    {
+        for (uint8_t place : a.places)
+        {
+            if (place < app.size()) app[place] = true;
+        }
+    }
+    const Hash none{};
+    for (size_t i = 0; i < items.size(); i++)
+    {
+        const Hash& h = !app[i] && items[i] ? *items[i] : none;
+        sha.update(h.data(), h.size());
+    }
+    std::vector<uint8_t> tail{0xFF, (uint8_t)apps.size()};
+    for (const SealApp& a : apps)
+    {
+        putNumber(tail, a.app, 2);
+        tail.push_back((uint8_t)a.places.size());
+        tail.insert(tail.end(), a.places.begin(), a.places.end());
+        tail.insert(tail.end(), a.subRoot.begin(), a.subRoot.end());
+    }
+    sha.update(tail);
+    files::Sha256::Digest full = sha.finish();
+    SealRoot root{};
+    std::copy(full.begin(), full.begin() + (std::ptrdiff_t)SEAL_ROOT_BYTES, root.begin());
+    return root;
+}
+
+SealRoot sealSubRoot(uint16_t app, const std::vector<Hash>& items)
+{
+    static const char label[] = "ragtime/app-root/1";
+    files::Sha256 sha;
+    sha.update((const uint8_t*)label, sizeof(label));
+    std::vector<uint8_t> number;
+    putNumber(number, app, 2);
+    sha.update(number);
+    for (const Hash& h : items) sha.update(h.data(), h.size());
+    files::Sha256::Digest full = sha.finish();
+    SealRoot root{};
+    std::copy(full.begin(), full.begin() + (std::ptrdiff_t)SEAL_ROOT_BYTES, root.begin());
+    return root;
 }
 
 bool isPartOfItem(RecordType type)
@@ -626,7 +805,6 @@ uint8_t Record::type() const
             else if constexpr (std::is_same_v<T, Hello>) return (uint8_t)RecordType::Hello;
             else if constexpr (std::is_same_v<T, Status>) return (uint8_t)RecordType::Status;
             else if constexpr (std::is_same_v<T, RollCall>) return (uint8_t)RecordType::RollCall;
-            else if constexpr (std::is_same_v<T, SealRound>) return (uint8_t)RecordType::SealRound;
             else if constexpr (std::is_same_v<T, Text>) return (uint8_t)RecordType::Text;
             else if constexpr (std::is_same_v<T, Ack>) return (uint8_t)RecordType::Ack;
             else if constexpr (std::is_same_v<T, Ping>) return (uint8_t)RecordType::Ping;
@@ -678,12 +856,33 @@ std::vector<uint8_t> encodeFrame(const std::vector<Record>& records)
     return out;
 }
 
-Digest recordDigest(const Record& record)
+Hash recordHash(const Record& record)
 {
     std::vector<uint8_t> canonical(1, record.type());
     putHeader(record, canonical);
     encodeBody(record.body, canonical, true);
-    return digestOf(canonical);
+    return files::Sha256::of(canonical);
+}
+
+Digest recordDigest(const Record& record)
+{
+    Hash full = recordHash(record);
+    Digest digest{};
+    std::copy(full.begin(), full.begin() + (std::ptrdiff_t)DIGEST_BYTES, digest.begin());
+    return digest;
+}
+
+Digest sealDigest(const Record& record)
+{
+    Record named = record;
+    if (Seal* seal = named.as<Seal>())
+    {
+        seal->wide = false;
+        seal->again = false;
+        seal->signature.reset();
+        for (Digest& d : seal->items) d = sealTag(d);
+    }
+    return recordDigest(named);
 }
 
 DecodeResult decodeRecord(const uint8_t*& at, const uint8_t* end, Record& out)
