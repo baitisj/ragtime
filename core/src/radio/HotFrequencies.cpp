@@ -12,20 +12,24 @@ namespace ragtime
 namespace radio
 {
 
+// Every one narrow (issue #252): the calling frequencies are busy, and a
+// 500 Hz burst is the likelier to be copied on a broadcast.
 const char* const HOT_FREQUENCIES_SEED = "# User-definable frequencies\n"
                                          "# Enter one frequency per line\n"
-                                         "1.806\n"
-                                         "3.566\n"
-                                         "5.3465\n"
-                                         "5.36 # 9.15 watts ERP Maximum\n"
-                                         "5.4035\n"
-                                         "7.066\n"
-                                         "7.110\n"
-                                         "10.146\n"
-                                         "14.066\n"
-                                         "14.110\n"
-                                         "18.106\n"
-                                         "28.066\n";
+                                         "# After the frequency, 500 turns the 500 Hz switch on when you pick it,\n"
+                                         "# wide turns it off, and nothing there leaves it as it is\n"
+                                         "1.806 500\n"
+                                         "3.566 500\n"
+                                         "5.3465 500\n"
+                                         "5.36 500 # 9.15 watts ERP Maximum\n"
+                                         "5.4035 500\n"
+                                         "7.066 500\n"
+                                         "7.110 500\n"
+                                         "10.146 500\n"
+                                         "14.066 500\n"
+                                         "14.110 500\n"
+                                         "18.106 500\n"
+                                         "28.066 500\n";
 
 namespace
 {
@@ -112,6 +116,75 @@ std::optional<uint64_t> parseFrequency(const std::string& text)
     return hz;
 }
 
+std::optional<HotWidth> parseHotWidth(const std::string& text)
+{
+    const std::string s = lower(trim(text));
+    if (s == "narrow") return HotWidth::Narrow;
+    if (s == "wide") return HotWidth::Wide;
+    // A number in Hz unless it says kHz.
+    std::string n = s;
+    int digits = 0;
+    auto unit = [&n](const char* name) {
+        const std::string u(name);
+        if (n.size() < u.size() || n.compare(n.size() - u.size(), u.size(), u) != 0) return false;
+        n = trim(n.substr(0, n.size() - u.size()));
+        return true;
+    };
+    if (unit("khz"))
+        digits = 3;
+    else
+        unit("hz");
+    const std::optional<uint64_t> hz = decimal(n, digits);
+    if (!hz) return std::nullopt;
+    if (*hz == 500) return HotWidth::Narrow;
+    if (*hz == 2300 || *hz == 2400) return HotWidth::Wide;
+    return std::nullopt;
+}
+
+std::string hotWidthLabel(HotWidth width)
+{
+    switch (width)
+    {
+    case HotWidth::Narrow: return "500 Hz";
+    case HotWidth::Wide: return "wide";
+    case HotWidth::Leave: break;
+    }
+    return std::string();
+}
+
+namespace
+{
+
+// The line's words, split at spaces and tabs.
+std::vector<std::string> words(const std::string& line)
+{
+    std::vector<std::string> out;
+    std::string word;
+    for (char c : line)
+    {
+        if (std::isspace((unsigned char)c))
+        {
+            if (!word.empty()) out.push_back(word);
+            word.clear();
+        }
+        else
+        {
+            word += c;
+        }
+    }
+    if (!word.empty()) out.push_back(word);
+    return out;
+}
+
+std::string joined(const std::vector<std::string>& w, size_t from, size_t to)
+{
+    std::string out;
+    for (size_t i = from; i < to; i++) out += (i > from ? " " : "") + w[i];
+    return out;
+}
+
+} // namespace
+
 HotFrequencyList parseHotFrequencies(const std::string& text)
 {
     HotFrequencyList list;
@@ -132,13 +205,39 @@ HotFrequencyList parseHotFrequencies(const std::string& text)
         }
         line = trim(line);
         if (line.empty()) continue;
-        std::optional<uint64_t> hz = parseFrequency(line);
-        if (!hz)
+        const std::string where = "line " + std::to_string(number) + ": ";
+        if (std::optional<uint64_t> hz = parseFrequency(line))
         {
-            list.problems.push_back("line " + std::to_string(number) + ": \"" + line + "\" is no frequency in MHz");
+            list.entries.push_back(HotFrequency{*hz, note, HotWidth::Leave});
             continue;
         }
-        list.entries.push_back(HotFrequency{*hz, note});
+        // A frequency, then a bandwidth: "7.110 500", "7110 kHz wide",
+        // "7.110 500 Hz". The frequency takes the fewest words it can.
+        const std::vector<std::string> w = words(line);
+        bool taken = false;
+        std::string badWidth;
+        for (size_t k = 1; k < w.size() && !taken; k++)
+        {
+            const std::optional<uint64_t> hz = parseFrequency(joined(w, 0, k));
+            if (!hz) continue;
+            const std::string widthText = joined(w, k, w.size());
+            if (std::optional<HotWidth> width = parseHotWidth(widthText))
+            {
+                list.entries.push_back(HotFrequency{*hz, note, *width});
+                taken = true;
+            }
+            else if (badWidth.empty())
+            {
+                badWidth = widthText;
+            }
+        }
+        if (taken) continue;
+        // Skipped whole rather than tuned without its bandwidth: "7 066"
+        // is a typo, not 7 MHz.
+        if (!badWidth.empty())
+            list.problems.push_back(where + "\"" + line + "\": \"" + badWidth + "\" is no bandwidth (500 or wide)");
+        else
+            list.problems.push_back(where + "\"" + line + "\" is no frequency in MHz");
     }
     return list;
 }

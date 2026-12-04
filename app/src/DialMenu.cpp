@@ -157,7 +157,8 @@ std::optional<uint64_t> DialMenu::pending(std::optional<uint64_t> dial)
 std::string DialMenu::tip() const
 {
     std::string tip = "Click for your hot frequencies and tune the rig to one. Right-click to edit the list or type "
-                      "a frequency (Custom). Ctrl with the mouse wheel steps 1 kHz, Shift 10 kHz.\n"
+                      "a frequency (Custom). Ctrl with the mouse wheel steps 1 kHz, Shift 10 kHz. A 500 or wide "
+                      "after a frequency in the list sets the 500 Hz switch when you pick it.\n"
                       "The list: " + path_ + (fromFile_ ? "" : " (Ragtime's starting list until you edit it)");
     if (!readProblem_.empty()) tip += "\n" + readProblem_;
     for (size_t i = 0; i < list_.problems.size() && i < 5; i++) tip += "\nSkipped, " + list_.problems[i];
@@ -203,6 +204,7 @@ void DialMenu::showMenu(bool full)
             // the tick's width, so the frequencies line up.
             const bool current = dial && *dial == f.hz;
             std::string label = (current ? "\xe2\x9c\x93 " : "\xe2\x80\x87\xe2\x80\x82") + radio::formatMHz(f.hz);
+            if (f.width != radio::HotWidth::Leave) label += " \xc2\xb7 " + radio::hotWidthLabel(f.width);
             if (!f.note.empty()) label += " \xc2\xb7 " + f.note;
             wxString text = utf8(label);
             text.Replace("&", "&&");
@@ -225,16 +227,20 @@ void DialMenu::showMenu(bool full)
     }
     else if (picked >= ID_FIRST && picked < ID_FIRST + (int)list_.entries.size())
     {
-        tuneTo(list_.entries[(size_t)(picked - ID_FIRST)].hz, "list");
+        const radio::HotFrequency& f = list_.entries[(size_t)(picked - ID_FIRST)];
+        const radio::HotWidth width = f.width;
+        if (tuneTo(f.hz, "list") && width != radio::HotWidth::Leave && rig_.setNarrow)
+            rig_.setNarrow(width == radio::HotWidth::Narrow);
     }
 }
 
-void DialMenu::tuneTo(uint64_t hz, const std::string& how)
+bool DialMenu::tuneTo(uint64_t hz, const std::string& how)
 {
-    if (!rig_.tune || !(rig_.canTune && rig_.canTune())) return;
+    if (!rig_.tune || !(rig_.canTune && rig_.canTune())) return false;
     target_ = hz;
     targetMs_ = HostConnection::nowMs();
     rig_.tune(hz, how);
+    return true;
 }
 
 void DialMenu::custom()

@@ -348,6 +348,11 @@ MainFrame::MainFrame()
     dialRig.dialHz = [this]() { return rig_ ? rig_->dialHz() : std::nullopt; };
     dialRig.canTune = [this]() { return rig_ && rig_->canTune(); };
     dialRig.tune = [this](uint64_t hz, const std::string& how) { tuneRig(hz, how); };
+    dialRig.setNarrow = [this](bool narrow) {
+        host_->recorder().note(std::string("500 Hz switch ") + (narrow ? "on" : "off") + " (hot frequency)",
+                               HostConnection::nowMs());
+        setNarrow(narrow);
+    };
     dialMenu_ = std::make_unique<DialMenu>(bar_->dial, hotFrequenciesPath(), std::move(dialRig));
 
     // Every broadcast item of ours is sealed once it has gone.
