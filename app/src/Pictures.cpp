@@ -305,7 +305,7 @@ wxString PictureShelf::thumbHtml(const std::string& key, const wxWindow* window,
         e.thumbH = h;
         e.thumbStop = stop;
     }
-    wxString img = wxString::Format(_("<img src=\"memory:%s\" width=\"%d\" height=\"%d\""), wxString(e.memoryName), w, h);
+    wxString img = wxString::Format("<img src=\"memory:%s\" width=\"%d\" height=\"%d\"", wxString(e.memoryName), w, h);
     if (stop && !e.stopRect.IsEmpty())
     {
         // An image map: the button's corner sends the stop sign, the rest
@@ -313,11 +313,11 @@ wxString PictureShelf::thumbHtml(const std::string& key, const wxWindow* window,
         wxString map = wxString::Format("ragtime-stop-map-%d", nextName_++);
         wxString html = img + " usemap=\"#" + map + "\">";
         html << "<map name=\"" << map << "\">"
-             << wxString::Format(_("<area shape=\"rect\" coords=\"%d,%d,%d,%d\" href=\""), e.stopRect.GetLeft(),
+             << wxString::Format("<area shape=\"rect\" coords=\"%d,%d,%d,%d\" href=\"", e.stopRect.GetLeft(),
                                  e.stopRect.GetTop(), e.stopRect.GetRight(), e.stopRect.GetBottom())
              << stopHref << "\">";
         if (!href.empty())
-            html << wxString::Format(_("<area shape=\"rect\" coords=\"0,0,%d,%d\" href=\""), w - 1, h - 1) << href
+            html << wxString::Format("<area shape=\"rect\" coords=\"0,0,%d,%d\" href=\"", w - 1, h - 1) << href
                  << "\">";
         html << "</map>";
         return html;
