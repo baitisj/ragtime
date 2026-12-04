@@ -12,24 +12,25 @@ namespace ragtime
 namespace radio
 {
 
-// Every one narrow (issue #252): the calling frequencies are busy, and a
-// 500 Hz burst is the likelier to be copied on a broadcast.
+// 40, 30 and 20 m narrow (issue #252; Jeff, 2026-12-04): their calling
+// frequencies are busy, and a 500 Hz burst is the likelier to be copied
+// on a broadcast. The rest wide.
 const char* const HOT_FREQUENCIES_SEED = "# User-definable frequencies\n"
                                          "# Enter one frequency per line\n"
                                          "# After the frequency, 500 turns the 500 Hz switch on when you pick it,\n"
                                          "# wide turns it off, and nothing there leaves it as it is\n"
-                                         "1.806 500\n"
-                                         "3.566 500\n"
-                                         "5.3465 500\n"
-                                         "5.36 500 # 9.15 watts ERP Maximum\n"
-                                         "5.4035 500\n"
+                                         "1.806 wide\n"
+                                         "3.566 wide\n"
+                                         "5.3465 wide\n"
+                                         "5.36 wide # 9.15 watts ERP Maximum\n"
+                                         "5.4035 wide\n"
                                          "7.066 500\n"
                                          "7.110 500\n"
                                          "10.146 500\n"
                                          "14.066 500\n"
                                          "14.110 500\n"
-                                         "18.106 500\n"
-                                         "28.066 500\n";
+                                         "18.106 wide\n"
+                                         "28.066 wide\n";
 
 namespace
 {

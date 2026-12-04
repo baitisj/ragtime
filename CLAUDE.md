@@ -251,7 +251,7 @@ into the APK, so rebuild it after changing them.
   A bandwidth may follow a frequency (issue #252, from K8WU; Jeff
   2026-12-04): `500` turns the 500 Hz switch on when it is picked,
   `wide` turns it off, nothing leaves it (`radio::HotWidth`); the seed
-  list has `500` on every line.
+  list has `500` on 40, 30 and 20 m and `wide` on the rest.
   A pick tunes the rig (`RigControl::tune`: `F` through rigctld,
   `rig_set_freq` through Hamlib, held while transmitting, then read
   back); right-click gives Edit... (`$EDITOR` in a terminal, per

@@ -139,9 +139,9 @@ Edit... (the list, opened in your `$EDITOR` in a terminal) or Custom...
 per line, `#` for comments (a comment after a frequency shows beside
 it). A bandwidth may follow the frequency: `7.110 500` turns the 500 Hz
 switch on when you pick it, `7.110 wide` turns it off, and with neither
-the switch stays as it is. Ragtime's starting list has every frequency
-at 500 Hz, since the calling frequencies are busy and a narrow burst is
-the likelier to be copied. The file is `frequencies.txt` beside
+the switch stays as it is. Ragtime's starting list has 500 Hz on 40,
+30 and 20 m, where the calling frequencies are busy and a narrow burst
+is the likelier to be copied, and wide on the other bands. The file is `frequencies.txt` beside
 Ragtime's other files
 (`~/.local/share/ragtime` on Linux, `%APPDATA%\Ragtime` on Windows,
 `~/Library/Application Support/Ragtime` on a Mac). Ragtime reads it

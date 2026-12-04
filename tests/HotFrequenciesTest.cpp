@@ -24,8 +24,12 @@ void seed()
     for (size_t i = 0; i < want.size() && i < list.entries.size(); i++) CHECK_EQ(list.entries[i].hz, want[i]);
     CHECK_EQ(list.entries[3].note, std::string("9.15 watts ERP Maximum"));
     CHECK(list.entries[0].note.empty());
-    // Every one narrow out of the box (issue #252).
-    for (const HotFrequency& f : list.entries) CHECK(f.width == HotWidth::Narrow);
+    // 40, 30 and 20 m narrow out of the box, the rest wide (issue #252).
+    for (const HotFrequency& f : list.entries)
+    {
+        const bool narrow = f.hz >= 7000000 && f.hz <= 14350000;
+        CHECK(f.width == (narrow ? HotWidth::Narrow : HotWidth::Wide));
+    }
     const std::string header = "# User-definable frequencies\n# Enter one frequency per line\n";
     CHECK_EQ(std::string(HOT_FREQUENCIES_SEED).substr(0, header.size()), header);
 }
