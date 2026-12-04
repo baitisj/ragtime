@@ -671,7 +671,7 @@ BroadcastPage::BroadcastPage(wxWindow* parent, const BroadcastChat& chat)
             return;
         }
         // Empty, or only the address Send leaves for the next line.
-        wxString typed = compose_->GetValue();
+        wxString typed = typedText(compose_);
         typed.Trim(true).Trim(false);
         bool bare = typed.empty() || (typed.StartsWith("@") && typed.Find(' ') == wxNOT_FOUND);
         if (e.GetKeyCode() == WXK_UP && editing_ == 0 && bare && !e.HasAnyModifiers())
@@ -841,7 +841,7 @@ void BroadcastPage::showEditStrip()
 
 void BroadcastPage::send()
 {
-    std::string typed(compose_->GetValue().utf8_str());
+    std::string typed(typedText(compose_).utf8_str());
     if (editing_ != 0 && !editClosed_ && onEdit_)
     {
         EditResult r = onEdit_(editing_, typed);
@@ -959,7 +959,7 @@ void BroadcastPage::address(const std::string& call)
 
 void BroadcastPage::showPhrases()
 {
-    std::string typed(compose_->GetValue().utf8_str());
+    std::string typed(typedText(compose_).utf8_str());
     highlightPhrases(compose_, typed, ragtime::broadcast::BroadcastChat::phrases(typed),
                      Spelling::get().misspelled(typed, typingAtEnd(compose_)));
 }

@@ -11,6 +11,7 @@
 #include <wx/intl.h>
 #include <wx/utils.h>
 
+#include "PhraseHighlight.h"
 #include "Prefs.h"
 
 namespace
@@ -339,7 +340,7 @@ bool Spelling::showWordMenu(wxTextCtrl* entry, wxPoint where)
     long position = entry->GetInsertionPoint();
     wxPoint at = where == wxDefaultPosition ? wxDefaultPosition : entry->ScreenToClient(where);
     if (at != wxDefaultPosition && entry->HitTest(at, &position) == wxTE_HT_UNKNOWN) return false;
-    const wxString value = entry->GetValue();
+    const wxString value = typedText(entry);
     const std::string text = toUtf8(value);
     ragtime::text::WordSpan w = check_.flaggedAt(text, byteAt(value, position));
     if (w.length == 0) return false;

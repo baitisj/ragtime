@@ -21,10 +21,10 @@ wxColour phraseColour(const wxColour& background)
 
 #if defined(__WXMSW__)
 // While the line is empty wx shows its hint as grey text (a rich edit has no
-// native hint), and GetValue() is empty though the control isn't.
+// native hint): nothing typed, though the control holds text.
 bool showingHint(wxTextCtrl* entry)
 {
-    return entry->GetValue().empty() && entry->GetLastPosition() > 0;
+    return typedText(entry).empty() && entry->GetLastPosition() > 0;
 }
 
 // The theme's colours for the line, and for its text unless the hint is up.
@@ -38,6 +38,18 @@ void themeColours(wxTextCtrl* entry)
 #endif
 
 } // namespace
+
+wxString typedText(const wxTextCtrl* entry)
+{
+#if defined(__WXMSW__)
+    // wx's stand-in hint keeps the real text beside the hint's words, and
+    // wxTextEntryBase::GetValue() gives it, as a plain edit's GetValue() does;
+    // a rich edit's own GetValue() reads the control.
+    return entry->wxTextEntryBase::GetValue();
+#else
+    return entry->GetValue();
+#endif
+}
 
 void followThemeEntry(wxTextCtrl* entry)
 {
