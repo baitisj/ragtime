@@ -36,8 +36,11 @@ std::vector<LanguageChoice> languageChoices()
 {
     return {
         {"", _("The system's")},
+        {"de", "Deutsch"},
         {"en", "English"},
+        {"es", wxString::FromUTF8("Espa\xc3\xb1ol")},
         {"fr", wxString::FromUTF8("Fran\xc3\xa7" "ais")},
+        {"ru", wxString::FromUTF8("\xd0\xa0\xd1\x83\xd1\x81\xd1\x81\xd0\xba\xd0\xb8\xd0\xb9")},
     };
 }
 

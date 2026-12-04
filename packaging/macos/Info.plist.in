@@ -16,8 +16,11 @@
          language only from among these. -->
     <key>CFBundleLocalizations</key>
     <array>
+        <string>de</string>
         <string>en</string>
+        <string>es</string>
         <string>fr</string>
+        <string>ru</string>
     </array>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
