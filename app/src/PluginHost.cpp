@@ -188,7 +188,7 @@ void PluginHost::scan()
         }
         else if (!dev && p->manifest.id != utf8(wxFileName::DirName(wxString::FromUTF8(folder)).GetDirs().Last()))
         {
-            p->manifestError = "its id, " + p->manifest.id + ", isn't its folder's name";
+            p->manifestError = subst(tr("its id, {0}, isn't its folder's name"), {p->manifest.id});
         }
         else if (find(p->manifest.id) != nullptr)
         {
@@ -224,7 +224,7 @@ void PluginHost::scan()
         plugins_.push_back(std::move(p));
         Plugin& added = *plugins_.back();
         if (added.state == State::Waiting && added.manifest.start == plugin::Manifest::Start::WithRagtime)
-            start(added, tr("with Ragtime"));
+            start(added, "with Ragtime");
     }
     if (hooks_.changed) hooks_.changed();
 }
@@ -460,7 +460,7 @@ void PluginHost::start(Plugin& p, const std::string& why)
         delete p.process;
         p.process = nullptr;
         p.link.reset();
-        p.problem = "couldn't start " + p.manifest.run[0];
+        p.problem = subst(tr("couldn't start {0}"), {p.manifest.run[0]});
         setState(p, State::Broken);
         return;
     }
@@ -626,11 +626,11 @@ void PluginHost::ended(Plugin& p, int status)
     // It ended on its own: once is a crash to start again from.
     p.crashes++;
     if (p.problem.empty() || !wasStarted)
-        p.problem = "it ended by itself (status " + std::to_string(status) + ")";
+        p.problem = subst(tr("it ended by itself (status {0})"), {std::to_string(status)});
     if (p.crashes == 1 && p.on)
     {
         setState(p, State::Waiting);
-        start(p, tr("after it ended by itself"));
+        start(p, "after it ended by itself");
         return;
     }
     p.problem += tr("; Restart starts it again");
@@ -680,7 +680,7 @@ void PluginHost::openNotice(const plugin::Notice& n)
                 p.crashes = 0;
                 p.problem.clear();
             }
-            start(p, tr("for its notice"));
+            start(p, "for its notice");
         }
         return;
     }
@@ -692,7 +692,7 @@ bool PluginHost::startWanted(uint16_t app)
     {
         if (p->manifest.app != app || !p->on || p->process != nullptr) continue;
         if (p->state != State::Waiting) continue;
-        start(*p, tr("for a message that asked for it"));
+        start(*p, "for a message that asked for it");
         return p->process != nullptr;
     }
     return false;
@@ -847,7 +847,7 @@ void PluginHost::invoke(const std::string& id, const std::string& item, const st
             p->crashes = 0;
             p->problem.clear();
         }
-        start(*p, tr("from its menu"));
+        start(*p, "from its menu");
         return;
     }
     p->link->menuInvoked(item, call, from, HostConnection::nowMs());

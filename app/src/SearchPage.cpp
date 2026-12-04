@@ -66,7 +66,7 @@ wxString lasted(uint64_t fromMs, uint64_t toMs)
 // The ragchew's place: "Ragchew with W1AW · 18 Nov 20:14–20:41".
 wxString ragchewTitle(const Hit& h)
 {
-    wxString title = "Ragchew with " + utf8(h.peer);
+    wxString title = wxString::Format(_("Ragchew with %s"), utf8(h.peer));
     if (h.beganMs != 0)
     {
         title << wxString::FromUTF8(" \xc2\xb7 ") << dayAndTime(h.beganMs);
@@ -594,12 +594,13 @@ void SearchPage::showStatus()
                 ragchews.push_back(placeKey(h));
         }
         size_t inRagchews = hits_.size() - onBroadcast;
-        line = wxString::Format("%s line%s: %s on Broadcast, %s in %s ragchew%s", count(hits_.size()),
-                                hits_.size() == 1 ? "" : "s", count(onBroadcast), count(inRagchews),
-                                count(ragchews.size()), ragchews.size() == 1 ? "" : "s");
-        line << wxString::FromUTF8(" \xc2\xb7 ") << wxString::Format("searched %s logs, ", count(filesTotal_))
+        line = wxString::Format(wxPLURAL("%s line", "%s lines", (unsigned)hits_.size()), count(hits_.size())) + ": "
+               + wxString::Format(wxPLURAL("%s on Broadcast, %s in %s ragchew", "%s on Broadcast, %s in %s ragchews",
+                                           (unsigned)ragchews.size()),
+                                  count(onBroadcast), count(inRagchews), count(ragchews.size()));
+        line << wxString::FromUTF8(" \xc2\xb7 ") << wxString::Format(_("searched %s logs, "), count(filesTotal_))
              << wxFileName::GetHumanReadableSize(wxULongLong(bytesRead_), "0 B", 1, wxSIZE_CONV_SI);
-        if (capped_) line << wxString::FromUTF8(" \xc2\xb7 ") << "the newest " << count(MAX_HITS) << " shown";
+        if (capped_) line << wxString::FromUTF8(" \xc2\xb7 ") << wxString::Format(_("the newest %s shown"), count(MAX_HITS));
     }
     if (status_->GetLabel() != line) status_->SetLabel(line);
 }
@@ -623,7 +624,7 @@ void SearchPage::showNearby()
     }
     else
     {
-        where_->SetLabel(ragchewTitle(h) + wxString::FromUTF8(" \xc2\xb7 read only"));
+        where_->SetLabel(ragchewTitle(h) + wxString::FromUTF8(" \xc2\xb7 ") + _("read only"));
         jump_->SetLabel(_("Open in the Session tab"));
     }
     jump_->Show();

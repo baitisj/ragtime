@@ -28,12 +28,15 @@ std::vector<LanguageChoice> languageChoices();
 void setUpLanguage();
 
 // The language Ragtime started in, such as "fr", or "" for English.
-std::string languageInUse();
+std::string uiLanguage();
 
 // A UTF-8 literal in the operator's language, as a wxString: the same as
 // _() for one with characters past ASCII ("Session · none"), which _()
 // would read in the C library's encoding.
 wxString wtr(const char* msgid);
+
+// "ALC, SWR and power", in the operator's language.
+std::string listOf(const std::vector<std::string>& items);
 
 // Core's, for std::string: tr("...") in UTF-8, subst() for {0}.
 using ragtime::subst;

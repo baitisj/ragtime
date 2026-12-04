@@ -1,3 +1,4 @@
+#include "Language.h"
 #include "RigConnection.h"
 
 #include <algorithm>
@@ -96,18 +97,18 @@ std::optional<uint64_t> RigConnection::dialHz() const
 std::string RigConnection::describe() const
 {
     std::string where = "rigctld " + address() + ": ";
-    if (!running_) return where + "not read";
+    if (!running_) return where + tr("not read");
     if (up_)
     {
         if (connectedTo_ != address()) where = "rigctld " + address() + " (" + connectedTo_ + "): ";
         if (!reader_.problem().empty()) return where + reader_.problem();
-        if (!dialHz()) return where + "connected, waiting for the frequency";
-        return where + "connected, reading the frequency once a second" + (vfoMode() ? " (--vfo)" : "");
+        if (!dialHz()) return where + tr("connected, waiting for the frequency");
+        return where + tr("connected, reading the frequency once a second") + (vfoMode() ? " (--vfo)" : "");
     }
     if (reconnect_.waiting())
     {
-        std::string again = "reconnecting in "
-                            + std::to_string(std::max(1, reconnect_.secondsLeft(HostConnection::nowMs()))) + " s";
+        std::string again = subst(tr("reconnecting in {0} s"),
+                                  {std::to_string(std::max(1, reconnect_.secondsLeft(HostConnection::nowMs())))});
         return where + (error_.empty() ? again : error_ + "; " + again);
     }
     return where + "connecting";
@@ -147,7 +148,7 @@ void RigConnection::connect()
     if (addresses_.empty())
     {
         failures_.clear();
-        close("can't find " + host_);
+        close(subst(tr("can't find {0}"), {host_}));
         return;
     }
     if (at_ == first_) failures_.clear();
@@ -176,7 +177,7 @@ void RigConnection::next(const std::string& why)
     // Every address failed: "no rigctld: 127.0.0.1:4532 refused, [::1]:4532 refused".
     std::string all;
     for (const std::string& f : failures_) all += (all.empty() ? "" : ", ") + f;
-    close("no rigctld: " + all);
+    close(subst(tr("no rigctld: {0}"), {all}));
 }
 
 void RigConnection::close(const std::string& why)
@@ -232,9 +233,9 @@ void RigConnection::onSocket(wxSocketEvent& event)
             break;
         case wxSOCKET_LOST:
             if (up_)
-                close("rigctld at " + connectedTo_ + " closed the connection");
+                close(subst(tr("rigctld at {0} closed the connection"), {connectedTo_}));
             else
-                next("refused");
+                next(tr("refused"));
             return;
     }
     write();
@@ -286,7 +287,7 @@ void RigConnection::onTimer(wxTimerEvent&)
     // the event loop runs, as the socket's own events do.
     if (socket_ != nullptr && !up_ && ++connectTicks_ * (uint64_t)TICK_MS > CONNECT_TIMEOUT_MS)
     {
-        next("didn't answer");
+        next(tr("didn't answer"));
         return;
     }
     if (socket_ == nullptr && reconnect_.due(now)) connect();

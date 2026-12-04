@@ -284,26 +284,28 @@ bool RigControl::readsMeters() const
 std::string RigControl::describe() const
 {
     if (settings_.source == radio::RigSource::Rigctld) return rigctld_->describe();
-    if (settings_.source != radio::RigSource::Hamlib) return "No rig: Settings > Rig";
+    if (settings_.source != radio::RigSource::Hamlib) return tr("No rig: Settings > Rig");
     rig::HamlibRig::Status s = hamlib_.status();
-    std::string where = "Hamlib, " + (s.rig.empty() ? "rig " + std::to_string(settings_.model) : s.rig)
-                        + (settings_.port.empty() ? std::string() : " on " + settings_.port) + ": ";
+    const std::string rig = s.rig.empty() ? subst(tr("rig {0}"), {std::to_string(settings_.model)}) : s.rig;
+    std::string where = (settings_.port.empty() ? subst(tr("Hamlib, {0}"), {rig})
+                                                : subst(tr("Hamlib, {0} on {1}"), {rig, settings_.port}))
+                        + ": ";
     std::string text;
     if (!s.open)
-        text = where + (s.problem.empty() ? std::string("opening") : s.problem);
+        text = where + (s.problem.empty() ? tr("opening") : s.problem);
     else if (!s.problem.empty())
         text = where + s.problem;
     else if (s.keyed)
-        text = where + "keyed";
+        text = where + tr("keyed");
     else
-        text = where + "reading the dial every " + std::to_string(settings_.pollSeconds) + " s";
+        text = where + subst(tr("reading the dial every {0} s"), {std::to_string(settings_.pollSeconds)});
     if (settings_.keyRig)
     {
-        text += follower_.keyed() ? tr("\nRagtime is keying the rig: data2g-host said PTT ON.")
-                                  : tr("\nRagtime keys the rig when data2g-host says PTT ON.");
-        if (!follower_.why().empty()) text += "\nUnkeyed by Ragtime: " + follower_.why() + ".";
+        text += "\n" + (follower_.keyed() ? tr("Ragtime is keying the rig: data2g-host said PTT ON.")
+                                         : tr("Ragtime keys the rig when data2g-host says PTT ON."));
+        if (!follower_.why().empty()) text += "\n" + subst(tr("Unkeyed by Ragtime: {0}."), {follower_.why()});
     }
-    if (tripped_) text += "\nSWR trip: " + tripText_ + ".";
+    if (tripped_) text += "\n" + subst(tr("SWR trip: {0}."), {tripText_});
     return text;
 }
 
@@ -327,7 +329,7 @@ void RigControl::syncRigctld()
             std::snprintf(ratio, sizeof ratio, "SWR %.1f", *reading.swr);
             tripped_ = true;
             // Ragtime sets nothing through a shared rigctld.
-            tripText_ = std::string(ratio) + " through rigctld; the rig itself was left alone";
+            tripText_ = subst(tr("{0} through rigctld; the rig itself was left alone"), {ratio});
             trippedNow = true;
         }
     }

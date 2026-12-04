@@ -324,18 +324,18 @@ wxString VoiceShelf::cardHtml(const std::string& key, const wxWindow* window, co
     if (const voice::Codec* codec = voice::codecOf(s.clip.codec))
         if (codec->bitsPerSecond < 2400) after << " &middot; " << wxString::Format("%d bit/s", codec->bitsPerSecond);
     if (!s.clip.whole && !s.final)
-        after << " &middot; " << wxString::Format("%d%% here", (int)std::lround(100.0 * s.clip.frames.size()
+        after << " &middot; " << wxString::Format(_("%d%% here"), (int)std::lround(100.0 * s.clip.frames.size()
                                                                                 / std::max<uint32_t>(1, s.clip.length)));
     else if (!s.clip.whole)
-        after << " &middot; part of it";
-    if (look.waiting) after << " &middot; next to play";
+        after << " &middot; " << _("part of it");
+    if (look.waiting) after << " &middot; " << _("next to play");
     // Playing as it comes, but holding back until the bytes keep ahead.
     if (look.startsIn >= 0)
     {
         if (std::isinf(look.startsIn))
-            after << " &middot; waiting for more of it";
+            after << " &middot; " << _("waiting for more of it");
         else if (look.startsIn < 1.0)
-            after << " &middot; starting";
+            after << " &middot; " << _("starting");
         else
             after << " &middot; " << wxString::Format(_("starts in %d s"), (int)std::ceil(look.startsIn));
     }

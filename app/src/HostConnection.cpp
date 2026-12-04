@@ -68,7 +68,7 @@ std::string HostConnection::describe() const
         case State::Connected:
             return tr("Connected");
         case State::Waiting:
-            return "Reconnecting in " + std::to_string(std::max(1, reconnect_.secondsLeft(nowMs()))) + " s";
+            return subst(tr("Reconnecting in {0} s"), {std::to_string(std::max(1, reconnect_.secondsLeft(nowMs())))});
     }
     return std::string();
 }
@@ -160,7 +160,7 @@ void HostConnection::closeBoth(const std::string& why)
     closeData();
     if (wasUp)
     {
-        recorder_.down(why.empty() ? tr("closed by Ragtime") : why, nowMs());
+        recorder_.down(why.empty() ? std::string("closed by Ragtime") : why, nowMs());
         link_.commandDown(nowMs());
     }
     if (!why.empty())
@@ -213,7 +213,6 @@ void HostConnection::onSocket(wxSocketEvent& event)
     Port& port = event.GetId() == ID_KISS ? kiss_ : command_;
     bool isCommand = &port == &command_;
     if (port.socket == nullptr || event.GetSocket() != port.socket) return;
-    const std::string name = isCommand ? tr("command port") : tr("KISS port");
 
     switch (event.GetSocketEvent())
     {
@@ -236,9 +235,10 @@ void HostConnection::onSocket(wxSocketEvent& event)
             write(port);
             break;
         case wxSOCKET_LOST:
-            closeBoth(state_ == State::Connected ? std::string("data2g-host closed its ") + name
-                                                 : std::string("No data2g-host on ") + host_ + " "
-                                                       + std::to_string(isCommand ? commandPort_ : kissPort_));
+            closeBoth(state_ == State::Connected
+                          ? (isCommand ? tr("data2g-host closed its command port") : tr("data2g-host closed its KISS port"))
+                          : subst(tr("No data2g-host on {0} {1}"),
+                                  {host_, std::to_string(isCommand ? commandPort_ : kissPort_)}));
             return;
     }
     flush();
@@ -328,7 +328,7 @@ void HostConnection::onTimer(wxTimerEvent&)
     uint64_t now = nowMs();
     if (state_ == State::Connecting && now - triedMs_ > CONNECT_TIMEOUT_MS)
     {
-        closeBoth("No answer from data2g-host at " + host_);
+        closeBoth(subst(tr("No answer from data2g-host at {0}"), {host_}));
         return;
     }
     if (state_ == State::Waiting && reconnect_.due(now)) connectBoth();

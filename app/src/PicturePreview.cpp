@@ -86,7 +86,7 @@ void read(const std::string& path, Shown& out)
     }
     if ((long long)st.st_size > PREVIEW_MAX_FILE)
     {
-        out.caption = sizeText((long long)st.st_size) + ": too big to preview.";
+        out.caption = subst(tr("{0}: too big to preview."), {sizeText((long long)st.st_size)});
         return;
     }
     ragtime::picture::Image picture;

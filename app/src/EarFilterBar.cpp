@@ -323,9 +323,9 @@ void EarFilterBar::tick(uint64_t nowMs, bool quiet, ear::EdgeFinder& edges, cons
             // What the noise can show of what was wanted, past a cut.
             const Span want = ear::visible(*wanted_, model(*edit_.pending()));
             const double off = std::max(std::fabs(m->lowHz - want.lowHz), std::fabs(m->highHz - want.highHz));
-            miss_ = std::string((off > MISS_HZ ? "missed by " + std::to_string(tens(off)) + " Hz: noise shows "
-                                               : std::string("noise shows ")) +
-                                std::string(spanText(*m).utf8_str()));
+            const std::string shows(spanText(*m).utf8_str());
+            miss_ = off > MISS_HZ ? subst(tr("missed by {0} Hz: noise shows {1}"), {std::to_string(tens(off)), shows})
+                                  : subst(tr("noise shows {0}"), {shows});
         }
     }
 
@@ -641,13 +641,13 @@ void EarFilterBar::finishCalibration()
         // was cut off); the tooltip has it too.
         const std::string moves =
             ear::ifShifts(*calibrationFrom_)
-                ? std::string(m.hzPerKnob > 0 ? tr("IF SHIFT as set") : tr("IF SHIFT the other way")) + ", "
-                : std::to_string(std::abs(tens(m.hzPerKnob))) + " Hz a turn, ";
-        std::string news = "Calibrated: " + moves + std::to_string(tens(m.widthHz)) + " Hz wide about " +
-                           std::to_string(tens(m.centreHz)) + " Hz";
-        if (m.floorHz > 0) news += ", cut below " + std::to_string(tens(m.floorHz)) + " Hz";
-        if (m.ceilingHz > 0) news += ", cut above " + std::to_string(tens(m.ceilingHz)) + " Hz";
-        calibrationNews_ = news + ". Drag an edge or the middle.";
+                ? (m.hzPerKnob > 0 ? tr("IF SHIFT as set") : tr("IF SHIFT the other way"))
+                : subst(tr("{0} Hz a turn"), {std::to_string(std::abs(tens(m.hzPerKnob)))});
+        std::string news = subst(tr("Calibrated: {0}, {1} Hz wide about {2} Hz"),
+                                 {moves, std::to_string(tens(m.widthHz)), std::to_string(tens(m.centreHz))});
+        if (m.floorHz > 0) news += subst(tr(", cut below {0} Hz"), {std::to_string(tens(m.floorHz))});
+        if (m.ceilingHz > 0) news += subst(tr(", cut above {0} Hz"), {std::to_string(tens(m.ceilingHz))});
+        calibrationNews_ = news + tr(". Drag an edge or the middle.");
     }
     else
     {
@@ -718,15 +718,15 @@ void EarFilterBar::show(uint64_t nowMs, const ear::EdgeFinder&)
     if (calibrating)
     {
         text = utf8(calibration_.stepText());
-        if (!calibrationWritten_) text += DOT + "waiting for a quiet moment";
+        if (!calibrationWritten_) text += DOT + _("waiting for a quiet moment");
     }
     else if (restore_)
     {
-        text = "Putting the knobs back" + DOT + "waiting for a quiet moment";
+        text = _("Putting the knobs back") + DOT + _("waiting for a quiet moment");
     }
     else if (edit_.reverting())
     {
-        text = "Putting it back" + DOT + "waiting for the burst to end";
+        text = _("Putting it back") + DOT + _("waiting for the burst to end");
     }
     else if (state == FilterEdit::State::Waiting || trial)
     {
@@ -742,9 +742,9 @@ void EarFilterBar::show(uint64_t nowMs, const ear::EdgeFinder&)
         else
             text = _("Changing the filter");
         if (edit_.keptAhead())
-            text += DOT + "kept: written when the burst ends";
+            text += DOT + _("kept: written when the burst ends");
         else if (state == FilterEdit::State::Waiting)
-            text += DOT + "waiting for the burst to end";
+            text += DOT + _("waiting for the burst to end");
         else if (!miss_.empty())
             text += DOT + utf8(miss_);
         if (cutsData2G())
@@ -752,7 +752,7 @@ void EarFilterBar::show(uint64_t nowMs, const ear::EdgeFinder&)
             // First, so the line never cuts it off (Jeff, 2026-10-26: the
             // end of a long line, "Keep twice", went unseen).
             warn = true;
-            const wxString cut = "Cuts into Data2G's " + spanText(Span{d.lowHz, d.highHz});
+            const wxString cut = wxString::Format(_("Cuts into Data2G's %s"), spanText(Span{d.lowHz, d.highHz}));
             text = edit_.keptAhead() ? cut + DOT + text
                                      : cut + (keepArmed_ ? _(": press Keep again") : _(": press Keep twice")) + DOT + text;
         }
@@ -760,7 +760,7 @@ void EarFilterBar::show(uint64_t nowMs, const ear::EdgeFinder&)
     else if (!rig_.problem.empty())
     {
         warn = true;
-        text = "The rig refused: " + utf8(rig_.problem);
+        text = wxString::Format(_("The rig refused: %s"), utf8(rig_.problem));
     }
     else if (!calibrationNews_.empty())
     {

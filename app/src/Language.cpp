@@ -68,9 +68,24 @@ void setUpLanguage()
     ragtime::setTranslators(translateOne, translatePlural);
 }
 
-std::string languageInUse()
+std::string uiLanguage()
 {
     return inUse;
+}
+
+std::string listOf(const std::vector<std::string>& items)
+{
+    std::string out;
+    for (size_t i = 0; i < items.size(); i++)
+    {
+        if (i == 0)
+            out = items[i];
+        else if (i + 1 == items.size())
+            out = ragtime::subst(ragtime::tr("{0} and {1}"), {out, items[i]});
+        else
+            out += ", " + items[i];
+    }
+    return out;
 }
 
 wxString wtr(const char* msgid)

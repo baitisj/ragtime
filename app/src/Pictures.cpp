@@ -149,7 +149,7 @@ wxString pictureWildcard()
     if (ragtime::image::heifAvailable()) kinds += ";*.heic;*.heif;*.avif";
     // GTK matches the case given, and cameras shout.
     wxString both = kinds + ";" + kinds.Upper();
-    return "Pictures (" + kinds + ")|" + both + "|All files (*)|*";
+    return wxString::Format(_("Pictures (%s)|%s|All files (*)|*"), kinds, both);
 }
 
 //-------------------------------------------------------------------------

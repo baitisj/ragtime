@@ -101,5 +101,5 @@ std::string reactionNote(const std::string& from, uint8_t code, const std::strin
         while (at > 0 && ((uint8_t)line[at] & 0xC0) == 0x80) at--;
         quoted = line.substr(0, at) + "...";
     }
-    return from + " reacted " + what + " to your line: " + quoted;
+    return subst(tr("{0} reacted {1} to your line: {2}"), {from, what, quoted});
 }

@@ -249,7 +249,7 @@ void EarFrame::showStatus(const audio::EarStatus& s)
     wxString follow = _("Same as data2g-host");
     if (s.host.found)
     {
-        follow = "Same as " + utf8(s.host.found->program);
+        follow = wxString::Format(_("Same as %s"), utf8(s.host.found->program));
         if (!s.host.found->sourceDescription.empty()) follow += DOT + utf8(s.host.found->sourceDescription);
     }
     labels.push_back(follow);
@@ -262,7 +262,7 @@ void EarFrame::showStatus(const audio::EarStatus& s)
     if (!chosen_.empty() && std::find(names.begin(), names.end(), chosen_) == names.end())
     {
         names.push_back(chosen_);
-        labels.push_back(utf8(chosen_) + " (not there)");
+        labels.push_back(wxString::Format(_("%s (not there)"), utf8(chosen_)));
     }
     bool same = names == sourceNames_ && (int)source_->GetCount() == (int)labels.size();
     for (std::size_t i = 0; same && i < labels.size(); i++) same = source_->GetString((unsigned)i) == labels[i];
@@ -296,27 +296,27 @@ void EarFrame::showStatus(const audio::EarStatus& s)
     {
         if (s.host.found && s.host.found->source != 0)
         {
-            line = "Listening alongside " + utf8(s.host.found->program) + " to " +
-                   utf8(s.host.found->sourceDescription) + ".";
+            line = wxString::Format(_("Listening alongside %s to %s."), utf8(s.host.found->program),
+                                    utf8(s.host.found->sourceDescription));
         }
         else
         {
             // Each reason starts with data2g-host's name, kept as it is spelt.
             line = utf8(s.host.why) + ".";
             if (s.pick == ear::Pick::HostBefore)
-                line += " Still on its sound card, " + utf8(s.listeningDescription) + ".";
+                line += " " + wxString::Format(_("Still on its sound card, %s."), utf8(s.listeningDescription));
             else if (s.pick == ear::Pick::Default)
-                line += " Listening to the default input, " + utf8(s.listeningDescription) + ", meanwhile.";
+                line += " " + wxString::Format(_("Listening to the default input, %s, meanwhile."), utf8(s.listeningDescription));
             else
-                line += " Pick a source in Listen to, or start data2g-host.";
+                line += " " + _("Pick a source in Listen to, or start data2g-host.");
         }
-        if (s.listening != 0 && !s.streaming) line += " Waiting for audio.";
+        if (s.listening != 0 && !s.streaming) line += " " + _("Waiting for audio.");
     }
     else
     {
         line = s.listeningDescription.empty() ? wxString(_("That source isn't there."))
-                                              : "Listening to " + utf8(s.listeningDescription) + ".";
-        if (s.listening != 0 && !s.streaming) line += " Waiting for audio.";
+                                              : wxString::Format(_("Listening to %s."), utf8(s.listeningDescription));
+        if (s.listening != 0 && !s.streaming) line += " " + _("Waiting for audio.");
     }
     // Why the recording didn't start, or stopped.
     if (s.available && !s.problem.empty()) line += " " + utf8(s.problem) + ".";
@@ -332,12 +332,12 @@ void EarFrame::showFilter(const audio::EarStatus& s)
     if (rig.via.empty())
         says = _("The rig: none in Settings > Rig, so only the noise shows the filter");
     else if (!rig.filter)
-        says = "The rig hasn't said its filter yet (" + utf8(rig.via) + ")";
+        says = wxString::Format(_("The rig hasn't said its filter yet (%s)"), utf8(rig.via));
     else
-        says = "The rig says " + utf8(radio::describe(*rig.filter));
+        says = wxString::Format(_("The rig says %s"), utf8(radio::describe(*rig.filter)));
     // On FM the rig's width is its IF filter's, not the audio's: not drawn.
     const bool fm = rig.filter && ear::fmMode(rig.filter->mode);
-    if (fm) says += " (the IF filter's; the noise shows the audio)";
+    if (fm) says += _(" (the IF filter's; the noise shows the audio)");
     scope_->setRigWidth(rig.filter && !fm ? rig.filter->widthHz : 0);
     noiseText_ = rig.noiseDb ? "QRN " + utf8(radio::sUnitText(*rig.noiseDb)) : wxString();
 
@@ -348,15 +348,14 @@ void EarFrame::showFilter(const audio::EarStatus& s)
     if (!s.streaming)
         shows = _("The noise: no audio");
     else if (e && e->lowHz && e->highHz)
-        shows = "The noise shows " + hz(*e->lowHz) + dash + hz(*e->highHz) + " Hz, " +
-                // The edges' difference as shown, so the numbers add up.
-                wxString::Format("%d", (int)(std::lround(*e->highHz / 10.0) - std::lround(*e->lowHz / 10.0)) * 10) +
-                " Hz wide";
+        shows = wxString::Format(_("The noise shows %s Hz, %d Hz wide"), hz(*e->lowHz) + dash + hz(*e->highHz),
+                                 // The edges' difference as shown, so the numbers add up.
+                                 (int)(std::lround(*e->highHz / 10.0) - std::lround(*e->lowHz / 10.0)) * 10);
     else if (e && e->lowHz)
-        shows = "The noise shows a low edge at " + hz(*e->lowHz) + " Hz; the top is past " +
-                wxString::Format("%g kHz", edges_.topHz() / 1000.0);
+        shows = wxString::Format(_("The noise shows a low edge at %s Hz; the top is past %g kHz"), hz(*e->lowHz),
+                                 edges_.topHz() / 1000.0);
     else if (e && e->highHz)
-        shows = "The noise shows a high edge at " + hz(*e->highHz) + " Hz";
+        shows = wxString::Format(_("The noise shows a high edge at %s Hz"), hz(*e->highHz));
     else if (edges_.quietSeconds() < ear::EdgeFinder::NEEDED_S)
         shows = _("The noise: listening for a quiet moment");
     else

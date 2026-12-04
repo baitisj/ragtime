@@ -397,11 +397,11 @@ void VoiceDeck::buildPanel()
         target_->setFormatter([](double v, bool) {
             return signedDb(v, std::fabs(v - std::round(v)) > 0.05 ? "%.1f" : "%.0f") + " dBFS";
         });
-        target_->SetToolTip("Target: the active level the leveller aims for, -26 dBFS by default (sotto's). "
-                            "Pushed in, it rides your average level and a limiter catches peaks. Popped out "
-                            "(the ring lit), a loud 10 ms burst also turns you down for good, so someone who "
-                            "keeps shouting gets levelled rather than limited syllable by syllable.\n\n"
-                            + target_->GetToolTipText());
+        target_->SetToolTip(_("Target: the active level the leveller aims for, -26 dBFS by default (sotto's). "
+                              "Pushed in, it rides your average level and a limiter catches peaks. Popped out "
+                              "(the ring lit), a loud 10 ms burst also turns you down for good, so someone who "
+                              "keeps shouting gets levelled rather than limited syllable by syllable.")
+                            + "\n\n" + target_->GetToolTipText());
         s->Add(target_, 0, wxALIGN_CENTER_HORIZONTAL | wxTOP, FromDIP(4));
         s->AddSpacer(FromDIP(8));
         s->Add(engraved(m, _("GAIN REDUCTION"), 7.0), 0, wxALIGN_CENTER_HORIZONTAL | wxBOTTOM, FromDIP(3));
@@ -763,7 +763,7 @@ void VoiceDeck::showDevices()
         if (!chosen.empty() && std::find(now.begin(), now.end(), chosen) == now.end())
         {
             now.push_back(chosen);
-            labels.Add(utf8(chosen) + " (not here)");
+            labels.Add(wxString::Format(_("%s (not here)"), utf8(chosen)));
         }
         if (now != names)
         {
@@ -784,7 +784,7 @@ void VoiceDeck::showDevices()
     else if (!st.microphone.usable()) why = utf8(voice::describe(st.microphone, true));
     else if (st.microphonePermissionPending) why = _("Waiting for microphone permission");
     else if (!st.microphoneProblem.empty()) why = utf8(st.microphoneProblem);
-    else if (!sotto_.available()) why = "Voice can't be coded: " + utf8(sotto_.info().why);
+    else if (!sotto_.available()) why = wxString::Format(_("Voice can't be coded: %s"), utf8(sotto_.info().why));
     bool canTalk = why.empty();
     if (talk_->IsEnabled() != canTalk && talk_state_.phase() != deck::TalkPhase::Recording) talk_->Enable(canTalk);
     // The line says why it can't, or which microphone it uses until a
@@ -817,7 +817,7 @@ void VoiceDeck::showTarget()
     }
     if (sendTo_->GetSelection() < 0) sendTo_->SetSelection(0);
     const bool broadcast = sendToBroadcast();
-    where_->SetLabel(broadcast ? wxString(_("To the D2G net")) : "Session with " + utf8(targetNow_.peer));
+    where_->SetLabel(broadcast ? wxString(_("To the D2G net")) : wxString::Format(_("Session with %s"), utf8(targetNow_.peer)));
     const link::ModeInfo& mode = broadcast ? targetNow_.broadcastMode : targetNow_.sessionMode;
     const std::string& gearWords = broadcast ? targetNow_.broadcastGear : targetNow_.sessionGear;
     wxString gear = utf8(gearWords);
@@ -951,7 +951,7 @@ void VoiceDeck::talkDown()
     encoder_ = sotto_.encoder(clipCodec_);
     if (!encoder_)
     {
-        status_->SetLabel("Voice can't be coded: " + utf8(sotto_.info().why));
+        status_->SetLabel(wxString::Format(_("Voice can't be coded: %s"), utf8(sotto_.info().why)));
         return;
     }
     // Monitor stops at once, and others' voice waits.
@@ -1098,8 +1098,10 @@ void VoiceDeck::sendClip()
     lastPath_ = path;
     lastAir_ = deck::ClipAir::Queued;
     double speech = lastFrames_.size() * voice::codecOf(lastCodec_)->frameSeconds();
-    status_->SetLabel(wxString::Format("Sent %s of speech, %.1f kB, ", utf8(deck::clockText(speech)), lastSot_.size() / 1000.0)
-                      + (broadcast ? wxString(_("to the net")) : "to " + utf8(targetNow_.peer)));
+    status_->SetLabel(broadcast ? wxString::Format(_("Sent %s of speech, %.1f kB, to the net"),
+                                                   utf8(deck::clockText(speech)), lastSot_.size() / 1000.0)
+                                : wxString::Format(_("Sent %s of speech, %.1f kB, to %s"), utf8(deck::clockText(speech)),
+                                                   lastSot_.size() / 1000.0, utf8(targetNow_.peer)));
     showClipLamps();
 }
 
@@ -1124,7 +1126,7 @@ void VoiceDeck::updateAirtime()
     }
     airtime_->set(bar);
     wxString words = bytes ? utf8(bar.words()) : wxString();
-    if (bytes && bar.airSeconds <= 0) words = utf8(deck::clockText(bar.speechSeconds)) + " of speech; airtime unknown";
+    if (bytes && bar.airSeconds <= 0) words = wxString::Format(_("%s of speech; airtime unknown"), utf8(deck::clockText(bar.speechSeconds)));
     if (airWords_->GetLabel() != words) airWords_->SetLabel(words);
 }
 

@@ -56,7 +56,7 @@ std::string unzip(const wxString& zip, const wxString& into)
         wxString name = entry->GetName(wxPATH_UNIX);
         if (name.StartsWith("/") || name.Contains("\\") || name.Contains(":") || name == ".."
             || name.StartsWith("../") || name.Contains("/../") || name.EndsWith("/.."))
-            return "it holds a file named " + std::string(name.utf8_str()) + ", outside the plugin";
+            return subst(tr("it holds a file named {0}, outside the plugin"), {std::string(name.utf8_str())});
         wxFileName target(into + "/" + name, wxPATH_UNIX);
         if (entry->IsDir())
         {
@@ -65,7 +65,7 @@ std::string unzip(const wxString& zip, const wxString& into)
         }
         wxFileName::Mkdir(target.GetPath(), wxS_DIR_DEFAULT, wxPATH_MKDIR_FULL);
         wxFFileOutputStream out(target.GetFullPath());
-        if (!out.IsOk()) return "can't unpack " + std::string(name.utf8_str());
+        if (!out.IsOk()) return subst(tr("can't unpack {0}"), {std::string(name.utf8_str())});
         char buffer[16384];
         while (!in.Eof())
         {
@@ -77,7 +77,7 @@ std::string unzip(const wxString& zip, const wxString& into)
             out.Write(buffer, got);
         }
         if (in.GetLastError() != wxSTREAM_NO_ERROR && in.GetLastError() != wxSTREAM_EOF)
-            return "the zip is damaged at " + std::string(name.utf8_str());
+            return subst(tr("the zip is damaged at {0}"), {std::string(name.utf8_str())});
     }
     return std::string();
 }
@@ -196,10 +196,11 @@ PluginsDialog::PluginsDialog(wxWindow* parent, PluginHost& host)
         {
             std::string name = p->manifest.name.empty() ? id : p->manifest.name;
             wxMessageDialog ask(this,
-                                utf8("Let " + name + " send with no airtime budget?\n\nIt may then key as often "
-                                     "and for as long as it likes, and keep the channel busy for everyone. "
-                                     "Pausing, being away and the other holds still stop it.\n\nUntick this "
-                                     "at any time to put its budget back."),
+                                utf8(subst(tr("Let {0} send with no airtime budget?\n\nIt may then key as often "
+                                              "and for as long as it likes, and keep the channel busy for everyone. "
+                                              "Pausing, being away and the other holds still stop it.\n\nUntick this "
+                                              "at any time to put its budget back."),
+                                           {name})),
                                 _("Unrestrict airtime"), wxYES_NO | wxNO_DEFAULT | wxICON_WARNING);
             ask.SetYesNoLabels(_("Unrestrict"), _("Cancel"));
             if (ask.ShowModal() != wxID_YES)
@@ -291,7 +292,7 @@ void PluginsDialog::showPicked()
     locator_->SetValue(p != nullptr && p->manifest.locator && p->locator);
     wxString reporting;
     if (p != nullptr && host_.reportLocatorBy() == p->manifest.id)
-        reporting = utf8("Reports go from " + host_.reportLocator() + " until it stops");
+        reporting = utf8(subst(tr("Reports go from {0} until it stops"), {host_.reportLocator()}));
     if (reporting_->GetLabel() != reporting) reporting_->SetLabel(reporting);
     restart_->Enable(usable && p->on);
     uninstall_->Enable(p != nullptr && !p->dev);
@@ -300,8 +301,8 @@ void PluginsDialog::showPicked()
     {
         about = utf8(p->folder);
         if (!p->manifest.url.empty()) about += "   " + utf8(p->manifest.url);
-        if (!p->manifest.commit.empty()) about += "   commit " + utf8(p->manifest.commit);
-        if (p->link && p->link->commitDiffers()) about += ", but it says it is " + utf8(p->link->commit());
+        if (!p->manifest.commit.empty()) about += "   " + wxString::Format(_("commit %s"), utf8(p->manifest.commit));
+        if (p->link && p->link->commitDiffers()) about += wxString::Format(_(", but it says it is %s"), utf8(p->link->commit()));
     }
     if (about_->GetLabel() != about) about_->SetLabel(about);
 
@@ -350,7 +351,7 @@ void PluginsDialog::installPicked()
         if (!why.empty())
         {
             wxDir::Remove(unpacked, wxPATH_RMDIR_RECURSIVE);
-            wxMessageBox("Not installed: " + utf8(why) + ".", _("Install plugin"), wxOK | wxICON_WARNING, this);
+            wxMessageBox(wxString::Format(_("Not installed: %s."), utf8(why)), _("Install plugin"), wxOK | wxICON_WARNING, this);
             return;
         }
         source = std::string(unpacked.utf8_str());
@@ -365,7 +366,7 @@ void PluginsDialog::installPicked()
     refresh();
     if (!why.empty())
     {
-        wxMessageBox("Not installed: " + utf8(why) + ".", _("Install plugin"), wxOK | wxICON_WARNING, this);
+        wxMessageBox(wxString::Format(_("Not installed: %s."), utf8(why)), _("Install plugin"), wxOK | wxICON_WARNING, this);
         return;
     }
     select(id);
@@ -374,10 +375,10 @@ void PluginsDialog::installPicked()
     wxString what = utf8(ragtime::plugin::describe(p->manifest.name.empty() ? id : p->manifest.name,
                                                    p->manifest.version, p->manifest.commit));
     if (p->state == PluginHost::State::Broken)
-        wxMessageBox("Installed " + what + ", but it can't run: " + utf8(p->problem) + ".", _("Install plugin"),
+        wxMessageBox(wxString::Format(_("Installed %s, but it can't run: %s."), what, utf8(p->problem)), _("Install plugin"),
                      wxOK | wxICON_WARNING, this);
     else if (!p->on)
-        wxMessageBox("Installed " + what + ". Tick On to switch it on.", _("Install plugin"), wxOK | wxICON_INFORMATION,
+        wxMessageBox(wxString::Format(_("Installed %s. Tick On to switch it on."), what), _("Install plugin"), wxOK | wxICON_INFORMATION,
                      this);
 }
 
@@ -388,8 +389,8 @@ void PluginsDialog::uninstallPicked()
     if (p == nullptr || p->dev) return;
     std::string name = p->manifest.name.empty() ? id : p->manifest.name;
     wxRichMessageDialog ask(this,
-                            "Uninstall " + utf8(name) + "? Ragtime stops it and removes its folder:\n\n"
-                                + utf8(p->folder),
+                            wxString::Format(_("Uninstall %s? Ragtime stops it and removes its folder:\n\n%s"),
+                                             utf8(name), utf8(p->folder)),
                             _("Uninstall plugin"), wxYES_NO | wxNO_DEFAULT | wxICON_QUESTION);
     ask.SetYesNoLabels(_("Uninstall"), _("Keep it"));
     ask.ShowCheckBox(_("Also delete what it saved (kept otherwise, for installing it again)"));
@@ -397,5 +398,5 @@ void PluginsDialog::uninstallPicked()
     std::string why = host_.uninstall(id, ask.IsCheckBoxChecked());
     refresh();
     if (!why.empty())
-        wxMessageBox("Not all removed: " + utf8(why) + ".", _("Uninstall plugin"), wxOK | wxICON_WARNING, this);
+        wxMessageBox(wxString::Format(_("Not all removed: %s."), utf8(why)), _("Uninstall plugin"), wxOK | wxICON_WARNING, this);
 }

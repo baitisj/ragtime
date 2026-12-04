@@ -73,7 +73,7 @@ PictureDialog::PictureDialog(wxWindow* parent, const PictureTarget& target, cons
     // the other tool windows.
     : wxFrame(parent, wxID_ANY,
               // What the preview shows (Jeff, 2026-10-29).
-              "Reception Preview",
+              _("Reception Preview"),
               wxDefaultPosition, wxDefaultSize, wxDEFAULT_FRAME_STYLE | (onTop ? wxFRAME_FLOAT_ON_PARENT : 0))
     , target_(target)
     , onSend_(std::move(onSend))
@@ -189,11 +189,11 @@ PictureDialog::PictureDialog(wxWindow* parent, const PictureTarget& target, cons
     gears_->SetToolTip(target_.broadcast
                            ? wxString(_("The gear the picture goes in. The first is the one in effect; another "
                                       "sends this picture in that gear"))
-                           : wxString("The gear the picture is planned for. Data2G picks the session's gear "
-                                      "burst by burst, from how each end hears the other, so this only sizes the "
-                                      "picture: the first is from how we have heard ")
-                                 + utf8(target_.peer)
-                                 + " over the last few minutes, the path back being much the same");
+                           : wxString::Format(_("The gear the picture is planned for. Data2G picks the session's gear "
+                                                "burst by burst, from how each end hears the other, so this only sizes the "
+                                                "picture: the first is from how we have heard %s over the last few "
+                                                "minutes, the path back being much the same"),
+                                              utf8(target_.peer)));
     gearLabel_ = new wxStaticText(panel_, wxID_ANY, target_.broadcast ? _("Gear:") : _("Plan for:"));
     grid->Add(gearLabel_, 0, wxALIGN_CENTER_VERTICAL);
     grid->Add(gears_, 0, wxALIGN_CENTER_VERTICAL);
@@ -461,8 +461,9 @@ void PictureDialog::remake()
     }
     else
     {
-        seal_->SetLabel(utf8(target_.peer) + " sees it as it comes, and can stop it with the stop sign once "
-                                              "they have enough.");
+        seal_->SetLabel(wxString::Format(_("%s sees it as it comes, and can stop it with the stop sign once "
+                                           "they have enough."),
+                                         utf8(target_.peer)));
     }
     send_->Enable(!coded_.bytes.empty() && !fitting());
     play_.Stop();
@@ -522,7 +523,7 @@ bool PictureDialog::makeJpeg2000(uint64_t most)
     if (!ragtime::image::encode(shrunk_, most, coded_, error))
     {
         coded_ = ragtime::image::Coded();
-        air_->SetLabel(utf8(error) + " Allow more time, or a smaller side.");
+        air_->SetLabel(utf8(error) + " " + _("Allow more time, or a smaller side."));
         air_->SetForegroundColour(badText());
         return false;
     }
@@ -692,7 +693,7 @@ void PictureDialog::watchFit()
     {
         // Kept as an empty stream, so it isn't fitted again and again.
         fits_[{ended->side, ended->budget}] = ragtime::image::CoolChicResult();
-        fitError_ = "Cool-chic couldn't make it: " + utf8(ended->error) + ". Allow more time, or a smaller side.";
+        fitError_ = wxString::Format(_("Cool-chic couldn't make it: %s. Allow more time, or a smaller side."), utf8(ended->error));
     }
     if (stopped_.empty()) watch_.Stop();
     // The picture made: the lines, Send, and the preview playing it in.

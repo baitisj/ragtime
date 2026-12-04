@@ -14,7 +14,7 @@
 
 PathsDialog::PathsDialog(wxWindow* parent, const ragtime::radio::PathStrip& strip, uint64_t nowMs,
                          const std::string& logPath)
-    : wxDialog(parent, wxID_ANY, wxString::FromUTF8("Paths heard from " + strip.call))
+    : wxDialog(parent, wxID_ANY, wxString::Format(_("Paths heard from %s"), wxString::FromUTF8(strip.call)))
 {
     auto* sizer = new wxBoxSizer(wxVERTICAL);
     auto* intro = new wxStaticText(

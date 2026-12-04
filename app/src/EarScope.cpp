@@ -797,7 +797,7 @@ void EarScope::paintNotch(wxGraphicsContext& gc, bool dark, const wxFont& small)
                 const int step = widening ? notchStepFor(widthDrag_) : notch_->step;
                 if (step < (int)notch_->stepNames.size() && !notch_->stepNames[step].empty())
                     label += wxString::FromUTF8(" \u00b7 ") + notch_->stepNames[step];
-                label += wxString::Format(wxString::FromUTF8(" \u00b7 %d Hz wide"), (int)std::lround(notch_->stepsHz[step] / 10) * 10);
+                label += wxString::FromUTF8(" \u00b7 ") + wxString::Format(_("%d Hz wide"), (int)std::lround(notch_->stepsHz[step] / 10) * 10);
             }
             gc.SetFont(small, text);
             gc.GetTextExtent(label, &w, &h);

@@ -449,7 +449,7 @@ wxWindow* SettingsDialog::rigPage(wxNotebook* book, const StationPrefs& prefs)
     rigctldTest_->SetToolTip(_("Connects to rigctld as Ragtime would, trying IPv4 and IPv6, asks which transmit "
                              "meters the rig reports, and asks the dial frequency once. It sets nothing."));
     rigctldResult_ = new wxStaticText(page, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxST_ELLIPSIZE_END);
-    useHamlib_ = new wxRadioButton(page, wxID_ANY, "Open the rig with Hamlib (" + utf8(rig::hamlibVersion()) + ")");
+    useHamlib_ = new wxRadioButton(page, wxID_ANY, wxString::Format(_("Open the rig with Hamlib (%s)"), utf8(rig::hamlibVersion())));
     useHamlib_->SetToolTip(_("Ragtime opens the rig itself, as other ham programs do, and reads its dial. It keys the "
                            "rig only if you tick Key the rig below. Nothing else may hold the rig's port meanwhile, "
                            "unless its driver can be opened twice."));
@@ -814,7 +814,7 @@ void SettingsDialog::testRigctld()
     rigctldProbe_->start(r.rigctldHost, r.rigctldPort);
     rigctldTicks_ = 0;
     rigctldResult_->SetForegroundColour(secondaryText());
-    rigctldResult_->SetLabel("Connecting to rigctld at " + utf8(rigctldProbe_->address()) + "...");
+    rigctldResult_->SetLabel(wxString::Format(_("Connecting to rigctld at %s..."), utf8(rigctldProbe_->address())));
     rigctldResult_->SetToolTip(wxString());
     rigctldTest_->Disable();
     rigctldTimer_.Start(200);
@@ -833,18 +833,16 @@ void SettingsDialog::onRigctldTimer()
         std::vector<std::string> meters;
         if (probe.readsAlc()) meters.push_back("ALC");
         if (probe.readsSwr()) meters.push_back("SWR");
-        if (probe.readsPower()) meters.push_back("power");
-        std::string reports = tr("no transmit meters");
-        for (size_t i = 0; i < meters.size(); i++)
-            reports = (i == 0 ? std::string() : reports + (i + 1 == meters.size() ? " and " : ", ")) + meters[i];
-        result = "rigctld at " + probe.connectedTo() + " answered: " + radio::formatMHz(hz)
-                 + (band.empty() ? "" : ", " + band) + "; the rig reports " + reports
-                 + (probe.vfoMode() ? " (rigctld started with --vfo)" : "");
+        if (probe.readsPower()) meters.push_back(tr("power"));
+        std::string reports = meters.empty() ? tr("no transmit meters") : listOf(meters);
+        result = subst(tr("rigctld at {0} answered: {1}; the rig reports {2}"),
+                       {probe.connectedTo(), radio::formatMHz(hz) + (band.empty() ? "" : ", " + band), reports})
+                 + (probe.vfoMode() ? tr(" (rigctld started with --vfo)") : std::string());
         good = true;
     }
     else if (probe.up() && !probe.problem().empty())
     {
-        result = "Connected to " + probe.connectedTo() + ", but " + probe.problem();
+        result = subst(tr("Connected to {0}, but {1}"), {probe.connectedTo(), probe.problem()});
     }
     else if (probe.failed())
     {
@@ -853,7 +851,7 @@ void SettingsDialog::onRigctldTimer()
     }
     else if (++rigctldTicks_ > 50)
     {
-        result = probe.up() ? "Connected to " + probe.connectedTo() + ", but rigctld didn't tell the frequency in 10 s"
+        result = probe.up() ? subst(tr("Connected to {0}, but rigctld didn't tell the frequency in 10 s"), {probe.connectedTo()})
                             : tr("No answer from rigctld in 10 s");
     }
     else
@@ -1100,9 +1098,9 @@ void fillDevices(wxChoice* choice, std::vector<std::string>& names, const std::v
     }
     if (!picked.empty() && selection == 0)
     {
-        wxString text = utf8(picked) + "  (not plugged in)";
+        wxString text = wxString::Format(_("%s  (not plugged in)"), utf8(picked));
         for (const voice::RadioCard& r : all.radio)
-            if (r.node.name == picked) text = utf8(voice::label(r.node)) + "  (the radio's: refused)";
+            if (r.node.name == picked) text = wxString::Format(_("%s  (the radio's: refused)"), utf8(voice::label(r.node)));
         selection = (int)names.size();
         choice->Append(text);
         names.push_back(picked);
@@ -1421,9 +1419,7 @@ void SettingsDialog::check()
         if (protocol::normalCallsign(typed(callsign_)).empty()) missing.push_back(tr("your callsign (Station)"));
         if (globus::tidyLocator(typed(locator_)).empty()) missing.push_back(tr("your locator (Station)"));
         if (reporting && !rigctld && !hamlib) missing.push_back(tr("the dial, from rigctld or Hamlib (Rig)"));
-        for (size_t i = 0; i < missing.size(); i++)
-            needs += (i == 0 ? "Waiting for " : i + 1 == missing.size() ? " and " : ", ") + missing[i];
-        if (!needs.empty()) needs += ".";
+        if (!missing.empty()) needs = subst(tr("Waiting for {0}."), {listOf(missing)});
     }
     if (spotNeeds_->GetLabel() != wxString::FromUTF8(needs))
     {
@@ -1444,7 +1440,7 @@ void SettingsDialog::check()
     {
         wxString word = words.GetNextToken();
         if (protocol::normalCallsign(std::string(word.utf8_str())).empty())
-            problem = "\"" + word + "\" isn't a callsign: list the stations separated by spaces.";
+            problem = wxString::Format(_("\"%s\" isn't a callsign: list the stations separated by spaces."), word);
     }
     if (problem.empty() && hamlib)
     {

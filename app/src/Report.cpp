@@ -108,9 +108,9 @@ void saveReport(wxWindow* parent, FlightRecorder& recorder, const ReportFacts& f
     info += "System: " + std::string(wxGetOsDescription().utf8_str()) + ", "
             + std::string(wxGetCpuArchitectureName().utf8_str()) + ", "
             + std::string(wxGetLibraryVersionInfo().GetVersionString().utf8_str()) + "\n";
-    info += "Pictures: " + (ragtime::image::available() ? ragtime::image::versions() : std::string(tr("not built in")))
-            + (ragtime::image::heifAvailable() ? std::string(tr(", HEIF readable")) : std::string()) + "\n";
-    info += "Callsign: " + (facts.callsign.empty() ? std::string(tr("(none yet)")) : facts.callsign) + "\n";
+    info += "Pictures: " + (ragtime::image::available() ? ragtime::image::versions() : std::string("not built in"))
+            + (ragtime::image::heifAvailable() ? std::string(", HEIF readable") : std::string()) + "\n";
+    info += "Callsign: " + (facts.callsign.empty() ? std::string("(none yet)") : facts.callsign) + "\n";
     info += "data2g-host: " + facts.host + ", " + facts.hostState + "\n";
     if (!facts.lastError.empty()) info += "Last connection error: " + facts.lastError + "\n";
     info += "Plugins: " + (facts.plugins.empty() ? std::string("none") : std::to_string(facts.plugins.size())) + "\n";
@@ -151,7 +151,7 @@ void saveReport(wxWindow* parent, FlightRecorder& recorder, const ReportFacts& f
     }
     if (!ok)
     {
-        wxMessageBox("Ragtime couldn't write " + path + ".", _("Save a report"), wxOK | wxICON_ERROR, parent);
+        wxMessageBox(wxString::Format(_("Ragtime couldn't write %s."), path), _("Save a report"), wxOK | wxICON_ERROR, parent);
         return;
     }
 
@@ -159,9 +159,10 @@ void saveReport(wxWindow* parent, FlightRecorder& recorder, const ReportFacts& f
     wxString kb;
     if (size != wxInvalidSize) kb = wxString::Format(" (%llu KB)", (unsigned long long)((size.GetValue() + 1023) / 1024));
     wxMessageDialog done(parent,
-                         "Saved " + wxFileName(path).GetFullName() + kb
-                             + ".\n\nSend it with what you saw and when (UTC, near enough). It holds the last 7 days "
-                               "of the link to data2g-host and your settings, never a private key.",
+                         wxString::Format(_("Saved %s%s.\n\nSend it with what you saw and when (UTC, near enough). It "
+                                            "holds the last 7 days of the link to data2g-host and your settings, never a "
+                                            "private key."),
+                                          wxFileName(path).GetFullName(), kb),
                          _("Save a report"), wxYES_NO | wxICON_INFORMATION);
     done.SetYesNoLabels(_("Open folder"), _("Close"));
     if (done.ShowModal() == wxID_YES) openWithDesktop(std::string(wxFileName(path).GetPath().utf8_str()));

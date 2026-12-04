@@ -175,7 +175,7 @@ void SpotConnection::send(const std::vector<std::vector<uint8_t>>& datagrams, ui
     if (datagrams.empty()) return;
     if (reportIp_.empty())
     {
-        reportProblem_ = "can't find " + settings_.reportHost;
+        reportProblem_ = subst(tr("can't find {0}"), {settings_.reportHost});
         note_("PSKReporter: " + reportProblem_ + "; " + std::to_string(datagrams.size()) + " datagram(s) dropped");
         return;
     }
@@ -240,7 +240,7 @@ void SpotConnection::tick(uint64_t nowMs)
     if (std::optional<std::string> ip = lookedUp(feedLookup_))
     {
         if (ip->empty())
-            closeFeed("can't find " + settings_.feedHost, nowMs);
+            closeFeed(subst(tr("can't find {0}"), {settings_.feedHost}), nowMs);
         else
         {
             wxIPV4address address;
@@ -251,20 +251,20 @@ void SpotConnection::tick(uint64_t nowMs)
             tcp_->SetNotify(wxSOCKET_CONNECTION_FLAG | wxSOCKET_INPUT_FLAG | wxSOCKET_OUTPUT_FLAG | wxSOCKET_LOST_FLAG);
             tcp_->Notify(true);
             tcp_->Connect(address, false);
-            feedState_ = "connecting to " + *ip;
+            feedState_ = subst(tr("connecting to {0}"), {*ip});
             feedRetryMs_ = nowMs;
         }
     }
     if (tcp_ == nullptr && !feedLookup_ && nowMs >= feedRetryMs_) openFeed(nowMs);
     if (tcp_ != nullptr && !tcpUp_ && nowMs >= feedRetryMs_ + CONNECT_TIMEOUT_MS)
-        closeFeed("no answer from " + settings_.feedHost, nowMs);
+        closeFeed(subst(tr("no answer from {0}"), {settings_.feedHost}), nowMs);
     if (tcpUp_) mqtt_->tick(nowMs);
     pumpFeed(nowMs);
 }
 
 void SpotConnection::openFeed(uint64_t nowMs)
 {
-    feedState_ = "looking up " + settings_.feedHost;
+    feedState_ = subst(tr("looking up {0}"), {settings_.feedHost});
     startLookup(feedLookup_, settings_.feedHost, nowMs);
 }
 
@@ -302,7 +302,7 @@ void SpotConnection::onSocket(wxSocketEvent& event)
     {
         case wxSOCKET_CONNECTION:
             tcpUp_ = true;
-            feedState_ = "connected to " + settings_.feedHost;
+            feedState_ = subst(tr("connected to {0}"), {settings_.feedHost});
             mqtt_->opened(now);
             break;
         case wxSOCKET_INPUT:
@@ -320,7 +320,7 @@ void SpotConnection::onSocket(wxSocketEvent& event)
         case wxSOCKET_OUTPUT:
             break;
         case wxSOCKET_LOST:
-            closeFeed(tcpUp_ ? settings_.feedHost + " closed the connection" : settings_.feedHost + " refused",
+            closeFeed(subst(tcpUp_ ? tr("{0} closed the connection") : tr("{0} refused"), {settings_.feedHost}),
                       now);
             return;
     }
@@ -342,7 +342,7 @@ void SpotConnection::pumpFeed(uint64_t nowMs)
                 note_("PSKReporter feed: connected to " + settings_.feedHost);
                 break;
             case Kind::Subscribed:
-                feedState_ = "listening for spots of " + us;
+                feedState_ = subst(tr("listening for spots of {0}"), {us});
                 break;
             case Kind::Refused:
                 feedProblem_ = e.why;
@@ -407,29 +407,30 @@ std::string SpotConnection::status(uint64_t nowMs) const
     else if (spotter_)
     {
         if (spotter_->reportsSent() > 0)
-            out = "Sent " + counted(spotter_->reportsSent(), "station") + ", the last batch at "
-                  + hhmm(spotter_->lastSentMs()) + ".";
+            out = subst(trn("Sent {0} station, the last batch at {1}.", "Sent {0} stations, the last batch at {1}.",
+                            spotter_->reportsSent()),
+                        {std::to_string(spotter_->reportsSent()), hhmm(spotter_->lastSentMs())});
         else
             out = tr("Nothing sent yet.");
         if (spotter_->queued() > 0)
         {
             uint64_t next = spotter_->nextSendMs();
             uint64_t minutes = next > nowMs ? (next - nowMs + 59999) / 60000 : 0;
-            out += " " + std::to_string(spotter_->queued()) + " waiting, going in about "
-                   + counted(std::max<uint64_t>(minutes, 1), "minute") + ".";
+            const uint64_t about = std::max<uint64_t>(minutes, 1);
+            out += " " + subst(trn("{0} waiting, going in about {1} minute.", "{0} waiting, going in about {1} minutes.",
+                                   about),
+                               {std::to_string(spotter_->queued()), std::to_string(about)});
         }
-        if (!reportProblem_.empty()) out += " Problem: " + reportProblem_ + ".";
-        if (lastOursLandedMs_ != 0) out += " The last of ours seen on PSKReporter: " + hhmm(lastOursLandedMs_) + ".";
+        if (!reportProblem_.empty()) out += " " + subst(tr("Problem: {0}."), {reportProblem_});
+        if (lastOursLandedMs_ != 0) out += " " + subst(tr("The last of ours seen on PSKReporter: {0}."), {hhmm(lastOursLandedMs_)});
     }
     if (mqtt_)
     {
         out += out.empty() ? "" : "\n";
-        out += "The feed: ";
-        if (!feedProblem_.empty() && !tcpUp_)
-            out += feedProblem_ + ".";
-        else
-            out += (feedState_.empty() ? std::string("starting") : feedState_) + ".";
-        if (lastOfUsMs_ != 0) out += " The last spot of you: " + hhmm(lastOfUsMs_) + ".";
+        out += subst(tr("The feed: {0}."), {!feedProblem_.empty() && !tcpUp_ ? feedProblem_
+                                            : feedState_.empty()              ? tr("starting")
+                                                                              : feedState_});
+        if (lastOfUsMs_ != 0) out += " " + subst(tr("The last spot of you: {0}."), {hhmm(lastOfUsMs_)});
     }
     return out;
 }

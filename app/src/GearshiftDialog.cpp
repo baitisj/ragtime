@@ -245,7 +245,7 @@ private:
         std::vector<wxString> labels;
         for (Modulation kind : LEGEND_KINDS)
             labels.push_back(modulationLabel(kind));
-        labels.push_back(wxString::FromUTF8("wider than ") + widthLabel(shift_.effectiveWidth()));
+        labels.push_back(wxString::Format(_("wider than %s"), widthLabel(shift_.effectiveWidth())));
         std::vector<LegendItem> items;
         double x = left, y = 10;
         for (const wxString& label : labels)
@@ -451,7 +451,7 @@ private:
                 setPen(*gc, ink, 1, wxPENSTYLE_SHORT_DASH);
                 gc->StrokeLine(p.left, line, p.right, line);
                 gc->SetFont(small, ink);
-                const wxString label = "path S/N " + utf8(formatDb(*snr));
+                const wxString label = wxString::Format(_("path S/N %s"), utf8(formatDb(*snr)));
                 double w = 0, h = 0;
                 gc->GetTextExtent(label, &w, &h);
                 gc->DrawText(label, p.right - w - 4, line - h - 1);
@@ -589,8 +589,8 @@ private:
                                   + wxString::Format("%d Hz", hovered->widthHz) + wxString::FromUTF8(" \xC2\xB7 ")
                                   + modulationLabel(hovered->modulation) + "\n"
                                   + utf8(formatSpeed(hovered->bitsPerSecond)) + "\n"
-                                  + utf8(formatDb(*hovered->thresholdOn(shift_.path()))) + " on a "
-                                  + pathLabel(shift_.path()) + " path";
+                                  + wxString::Format(_("%s on a %s path"), utf8(formatDb(*hovered->thresholdOn(shift_.path()))),
+                                                     pathLabel(shift_.path()));
                 gc->SetFont(small, ink);
                 const TextLines lines = measureLines(*gc, text);
                 const double w = lines.width, h = lines.height;
@@ -801,7 +801,7 @@ GearshiftDialog::GearshiftDialog(wxWindow* owner, bool onTop, Gearshift& shift, 
                                         wxDefaultSize, wxBU_EXACTFIT);
         chip->SetToolTip(path == Path::Calm
                              ? _("No fading (AWGN)")
-                             : wxString("ITU-R F.1487 ") + pathLabel(path) + " fading channel");
+                             : wxString::Format(_("ITU-R F.1487 %s fading channel"), pathLabel(path)));
         chip->Bind(wxEVT_TOGGLEBUTTON, [this, path](wxCommandEvent&) {
             shift_.setPath(path);
             changed();
@@ -983,9 +983,11 @@ void GearshiftDialog::refresh()
     {
         // The weakest station heard lately, as data2g-host heard it.
         const int bursts = static_cast<int>(shift_.snrBursts());
-        snr_->SetLabel("Path S/N " + utf8(formatDb(*snr)) + ", " + utf8(shift_.snrFrom())
-                       + (bursts == 1 ? wxString(", from its last burst")
-                                      : wxString::Format(_(", the mean of its last %d bursts"), bursts)));
+        snr_->SetLabel(bursts == 1 ? wxString::Format(_("Path S/N %s, %s, from its last burst"), utf8(formatDb(*snr)),
+                                                      utf8(shift_.snrFrom()))
+                                   : wxString::Format(wxPLURAL("Path S/N %s, %s, the mean of its last %d burst",
+                                                               "Path S/N %s, %s, the mean of its last %d bursts", bursts),
+                                                      utf8(formatDb(*snr)), utf8(shift_.snrFrom()), bursts));
         snr_->SetToolTip(_("The weakest station whose bursts data2g-host heard in the last 15 minutes. "
                          "Broadcasts go to every station, so Auto shifts for the weakest. This is how "
                          "well you hear them; they may hear you a little better or worse."));
@@ -1064,7 +1066,7 @@ void GearshiftDialog::refresh()
                                            wxJoin(sources, ';', '\0'), count));
     source_->SetToolTip(shift_.hostThresholds() ? wxString(_("From data2g-host's MODES list"))
                         : sources.empty()
-                            ? "Looked in " + wxJoin(data2gSearchFolders(), ',', '\0')
+                            ? wxString::Format(_("Looked in %s"), wxJoin(data2gSearchFolders(), ',', '\0'))
                             : wxJoin(sources, '\n', '\0'));
 
     map_->Refresh();

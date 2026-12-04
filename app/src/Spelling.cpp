@@ -252,11 +252,11 @@ void Spelling::addMenu(wxFrame* frame, wxMenu* settings)
     else
         menu->AppendCheckItem(ID_SPELL_CHECK, _("&Check spelling (no dictionary found)"),
 #if defined(__WXMSW__)
-                              "Windows 8 or later checks spelling; add a language's spelling in Windows Settings, "
-                              "Time & language"
+                              _("Windows 8 or later checks spelling; add a language's spelling in Windows Settings, "
+                                "Time & language")
 #else
-                              "Install Enchant or Hunspell and a dictionary (on Ubuntu, hunspell-en-us), "
-                              "then start Ragtime again"
+                              _("Install Enchant or Hunspell and a dictionary (on Ubuntu, hunspell-en-us), "
+                                "then start Ragtime again")
 #endif
         );
     if (!langs.empty())
@@ -290,7 +290,7 @@ void Spelling::addMenu(wxFrame* frame, wxMenu* settings)
         {
             e.Check(!picked);
             e.SetText(picked || languageInUse().empty() ? wxString(_("The system's &language"))
-                                                        : "The system's &language (" + utf8(languageInUse()) + ")");
+                                                        : wxString::Format(_("The system's &language (%s)"), utf8(languageInUse())));
             return;
         }
         size_t i = (size_t)(e.GetId() - ID_SPELL_LANGUAGE);
@@ -352,8 +352,8 @@ bool Spelling::showWordMenu(wxTextCtrl* entry, wxPoint where)
     if (guesses.empty()) menu.Append(ID_WORD_NONE, _("(no guesses)"))->Enable(false);
     menu.AppendSeparator();
     const wxString quoted = wxString(L"\u201c") + utf8(word) + wxString(L"\u201d");
-    menu.Append(ID_WORD_ADD, "&Add " + quoted + " to my words");
-    menu.Append(ID_WORD_IGNORE, "&Ignore " + quoted + " until Ragtime closes");
+    menu.Append(ID_WORD_ADD, wxString::Format(_("&Add %s to my words"), quoted));
+    menu.Append(ID_WORD_IGNORE, wxString::Format(_("&Ignore %s until Ragtime closes"), quoted));
     menu.AppendSeparator();
     menu.Append(wxID_CUT)->Enable(entry->CanCut());
     menu.Append(wxID_COPY)->Enable(entry->CanCopy());
