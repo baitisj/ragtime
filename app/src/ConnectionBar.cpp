@@ -65,7 +65,7 @@ ConnectionBar::ConnectionBar(wxWindow* parent)
     // The two readings, small, one beside each bar.
     wxFont small = GetFont().Smaller();
     alcReading = new wxStaticText(this, wxID_ANY, "100%", wxDefaultPosition, wxDefaultSize, wxST_NO_AUTORESIZE);
-    swrReading = new wxStaticText(this, wxID_ANY, "TRIP", wxDefaultPosition, wxDefaultSize, wxST_NO_AUTORESIZE);
+    swrReading = new wxStaticText(this, wxID_ANY, _("TRIP"), wxDefaultPosition, wxDefaultSize, wxST_NO_AUTORESIZE);
     for (wxStaticText* t : {alcReading, swrReading})
     {
         t->SetFont(small);

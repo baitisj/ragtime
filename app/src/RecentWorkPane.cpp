@@ -77,7 +77,7 @@ protected:
         // On now, or when it was last heard (or worked, if never heard).
         std::string ago = r->onNow             ? std::string(tr("on now"))
                           : r->lastHeardMs != 0 ? ragtime::broadcast::heardAgo(r->lastHeardMs, owner_->nowMs_)
-                                                : "worked " + ragtime::broadcast::heardAgo(r->lastWorkedMs, owner_->nowMs_);
+                                                : subst(tr("worked {0}"), {ragtime::broadcast::heardAgo(r->lastWorkedMs, owner_->nowMs_)});
         // The call's line: its last burst's SNR and the band it was last
         // on, as in the station list. The line under it: why it is listed,
         // and on the right when it was heard, "on now" ending with its dot.

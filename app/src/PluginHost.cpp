@@ -514,7 +514,7 @@ std::string PluginHost::install(const std::string& source, std::string& installe
     if (!readFile(json.GetFullPath(), text) || !plugin::parseManifest(text, m, why))
         return why.empty() ? tr("its plugin.json can't be read") : why;
     Plugin* there = find(m.id);
-    if (there != nullptr && there->dev) return "it is running from its own folder with --plugin";
+    if (there != nullptr && there->dev) return tr("it is running from its own folder with --plugin");
     wxFileName::Mkdir(wxString::FromUTF8(pluginsDir()), wxS_DIR_DEFAULT, wxPATH_MKDIR_FULL);
     if (there != nullptr) forget(m.id);
     plugin::Installed done;
@@ -529,7 +529,7 @@ std::string PluginHost::install(const std::string& source, std::string& installe
 std::string PluginHost::uninstall(const std::string& id, bool alsoData)
 {
     Plugin* p = find(id);
-    if (p == nullptr) return "no such plugin";
+    if (p == nullptr) return tr("no such plugin");
     if (p->dev) return tr("it is running from its own folder with --plugin");
     forget(id);
     std::string error;

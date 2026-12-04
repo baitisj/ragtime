@@ -923,8 +923,8 @@ void AirtimeBar::paint(wxGraphicsContext& gc, const wxSize& size)
     // scale where they don't run into them.
     gc.SetFont(deckart::readoutFont(this, 6.8), c.dimInk);
     double ty = barH + FromDIP(2);
-    wxString max = wxString::FromUTF8(ragtime::deck::clockText(bar_.maxSeconds)) + " max";
-    if (bar_.maxSeconds < 60) max = wxString::Format("%g s max", std::round(bar_.maxSeconds));
+    wxString max = wxString::Format(_("%s max"), wxString::FromUTF8(ragtime::deck::clockText(bar_.maxSeconds)));
+    if (bar_.maxSeconds < 60) max = wxString::Format(_("%g s max"), std::round(bar_.maxSeconds));
     double mw = 0, mh = 0;
     gc.GetTextExtent(max, &mw, &mh);
     const double maxX = std::max(0.0, std::min(size.x - mw, mark - mw / 2));
@@ -1043,9 +1043,10 @@ void TalkButton::paint(wxGraphicsContext& gc, const wxSize& size)
     wxColour ink = rgb(0xfbefd6);
     gc.SetFont(deckart::captionFont(this, 9.5), ink);
     double tw = 0, th = 0;
-    gc.GetTextExtent("PUSH", &tw, &th);
+    const wxString push = _("PUSH");
+    gc.GetTextExtent(push, &tw, &th);
     double y = cy - th * (clock_.empty() ? 1.0 : 1.55);
-    deckart::drawCaption(gc, "PUSH", cx, y, dip(1.4));
+    deckart::drawCaption(gc, push, cx, y, dip(1.4));
     deckart::drawCaption(gc, _("TO TALK"), cx, y + th, dip(1.4));
     if (!clock_.empty())
     {

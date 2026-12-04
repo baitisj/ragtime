@@ -50,7 +50,7 @@ wxString utf8(const std::string& text)
 
 std::string bytesText(uint64_t bytes)
 {
-    return ragtime::files::groupedNumber(bytes) + " bytes";
+    return subst(trn("{0} byte", "{0} bytes", (unsigned long)bytes), {ragtime::files::groupedNumber(bytes)});
 }
 
 std::string secondsText(double seconds)

@@ -545,7 +545,7 @@ void EarScope::paint()
         bracket.AddLineToPoint(x1, y);
         bracket.AddLineToPoint(x1, y + FromDIP(6));
         gc->StrokePath(bracket);
-        wxString label = wxString::Format("rig %d Hz", rigWidth_);
+        wxString label = wxString::Format(_("rig %d Hz"), rigWidth_);
         gc->SetFont(small, purple);
         double w, h;
         gc->GetTextExtent(label, &w, &h);
@@ -791,7 +791,7 @@ void EarScope::paintNotch(wxGraphicsContext& gc, bool dark, const wxFont& small)
         {
             // "notch 1240 Hz · Wide · 400 Hz": the step a drag of a side
             // lands on, and how wide that step measures.
-            wxString label = wxString::Format("notch %d Hz", (int)std::lround(atHz / 10) * 10);
+            wxString label = wxString::Format(_("notch %d Hz"), (int)std::lround(atHz / 10) * 10);
             if (notch_->stepsHz.size() > 1)
             {
                 const int step = widening ? notchStepFor(widthDrag_) : notch_->step;

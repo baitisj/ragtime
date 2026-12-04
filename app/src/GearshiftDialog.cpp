@@ -631,7 +631,7 @@ private:
         gc.DrawText(title, GetClientSize().x - h - 2, (p.top + p.bottom + w) / 2, PI / 2);
         if (!noise_.dbOverS9)
         {
-            const wxString waiting = "QRN: reading";
+            const wxString waiting = _("QRN: reading");
             gc.GetTextExtent(waiting, &w, &h);
             gc.DrawText(waiting, p.right + 6, p.top - h - 4);
             return;
@@ -703,7 +703,7 @@ private:
             return;
         setPen(gc, ACCENT, 2, wxPENSTYLE_SHORT_DASH);
         gc.StrokeLine(p.left, y, p.right, y);
-        const wxString label = "QRN: " + utf8(levelText(noise));
+        const wxString label = wxString::Format(_("QRN: %s"), utf8(levelText(noise)));
         const wxFont bold = small.Bold();
         gc.SetFont(bold, *wxWHITE);
         gc.GetTextExtent(label, &w, &h);
@@ -976,7 +976,7 @@ void GearshiftDialog::refresh()
     const std::optional<double> snr = shift_.pathSnr();
     if (current)
         inGear_->SetLabel(utf8(gearLabel(*current)) + (current->name.empty() ? "" : ", " + utf8(current->mode))
-                          + (shift_.isAuto() && snr ? " (Auto)" : ""));
+                          + (shift_.isAuto() && snr ? " " + _("(Auto)") : wxString()));
     else
         inGear_->SetLabel(_("No gears"));
     if (snr)

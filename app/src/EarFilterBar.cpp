@@ -107,7 +107,7 @@ EarFilterBar::EarFilterBar(wxWindow* parent, EarScope* scope, FilterEdit& edit, 
     top->Add(disable_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(12));
     for (int i = 0; i < (int)presets_.size(); i++)
     {
-        auto* p = new PresetButton(this, wxString::Format("Preset %d", i + 1));
+        auto* p = new PresetButton(this, wxString::Format(_("Preset %d"), i + 1));
         p->SetToolTip(_("A tap sets the rig's filter to this preset; press and hold to store the filter the rig has "
                       "now (kept for this rig and mode)"));
         p->onTap([this, i] { recall(i + 1); });
@@ -281,7 +281,7 @@ void EarFilterBar::tick(uint64_t nowMs, bool quiet, ear::EdgeFinder& edges, cons
         }
         else if (quiet)
         {
-            write(*restore_, tr("put back after Calibrate"), edges);
+            write(*restore_, "put back after Calibrate", edges);
             restore_.reset();
         }
     }
@@ -303,7 +303,7 @@ void EarFilterBar::tick(uint64_t nowMs, bool quiet, ear::EdgeFinder& edges, cons
     {
         // The rig closed or the box was unticked: an unkept change goes
         // back (a Hamlib rig not open gets it once it is).
-        if (auto f = edit_.close()) write(*f, tr("put back: the rig can't be set now"), edges);
+        if (auto f = edit_.close()) write(*f, "put back: the rig can't be set now", edges);
         wanted_.reset();
     }
 
@@ -355,14 +355,14 @@ void EarFilterBar::closing()
     if (calibration_.running())
     {
         calibration_.cancel();
-        if (calibrationFrom_) write_(*calibrationFrom_, tr("put back: the Ear closed during Calibrate"));
+        if (calibrationFrom_) write_(*calibrationFrom_, "put back: the Ear closed during Calibrate");
     }
     else if (restore_)
     {
-        write_(*restore_, tr("put back after Calibrate"));
+        write_(*restore_, "put back after Calibrate");
     }
     restore_.reset();
-    if (auto f = edit_.close()) write_(*f, tr("put back: the Ear closed"));
+    if (auto f = edit_.close()) write_(*f, "put back: the Ear closed");
     wanted_.reset();
 }
 

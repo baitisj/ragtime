@@ -339,7 +339,7 @@ void EarFrame::showFilter(const audio::EarStatus& s)
     const bool fm = rig.filter && ear::fmMode(rig.filter->mode);
     if (fm) says += _(" (the IF filter's; the noise shows the audio)");
     scope_->setRigWidth(rig.filter && !fm ? rig.filter->widthHz : 0);
-    noiseText_ = rig.noiseDb ? "QRN " + utf8(radio::sUnitText(*rig.noiseDb)) : wxString();
+    noiseText_ = rig.noiseDb ? wxString::Format(_("QRN %s"), utf8(radio::sUnitText(*rig.noiseDb))) : wxString();
 
     const std::optional<ear::Edges> e = s.streaming ? edges_.edges() : std::nullopt;
     scope_->setEdges(e);

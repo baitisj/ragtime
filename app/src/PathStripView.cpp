@@ -91,7 +91,7 @@ int PathStripView::labelWidth() const
 {
     wxClientDC dc(const_cast<PathStripView*>(this));
     dc.SetFont(GetFont());
-    return dc.GetTextExtent("Dial ?").x + FromDIP(6);
+    return dc.GetTextExtent(_("Dial ?")).x + FromDIP(6);
 }
 
 int PathStripView::rowHeight() const
@@ -139,7 +139,7 @@ void PathStripView::onPaint()
     int y = 0;
     for (const BandRow& band : strip_.bands)
     {
-        wxString label = band.band.empty() ? wxString("Dial ?") : utf8(band.band);
+        wxString label = band.band.empty() ? _("Dial ?") : utf8(band.band);
         dc.SetTextForeground(ink);
         dc.DrawText(label, 0, y + (row - dc.GetCharHeight()) / 2);
         dc.SetPen(*wxTRANSPARENT_PEN);
@@ -213,9 +213,11 @@ void PathStripView::onMotion(const wxPoint& at)
             }
             else
             {
-                text += std::to_string(c.bursts) + (c.bursts == 1 ? " burst" : " bursts") + " on "
-                        + std::to_string(c.days) + (c.days == 1 ? " day" : " days");
-                if (c.medianDb) text += ", median " + ragtime::gearbox::formatDb(*c.medianDb);
+                const std::string bursts =
+                    subst(trn("{0} burst", "{0} bursts", (unsigned long)c.bursts), {std::to_string(c.bursts)});
+                const std::string days = subst(trn("{0} day", "{0} days", (unsigned long)c.days), {std::to_string(c.days)});
+                text += subst(tr("{0} on {1}"), {bursts, days});
+                if (c.medianDb) text += subst(tr(", median {0}"), {ragtime::gearbox::formatDb(*c.medianDb)});
             }
             tip = utf8(text);
         }

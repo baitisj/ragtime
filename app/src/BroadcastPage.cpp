@@ -1049,7 +1049,7 @@ void BroadcastPage::showMenu(int row)
         menu.Enable(ID_EDIT, false);
     }
     if (m->ours && m->state == State::Queued) menu.Append(ID_CANCEL, _("Cancel"));
-    if (chat_.canResend(*m)) menu.Append(ID_RESEND, "Re-send");
+    if (chat_.canResend(*m)) menu.Append(ID_RESEND, _("Re-send"));
     if (menu.GetMenuItemCount() > 0) menu.AppendSeparator();
     menu.Append(ID_COPY, _("Copy text"));
     menu.Bind(wxEVT_MENU, [=](wxCommandEvent& e) {

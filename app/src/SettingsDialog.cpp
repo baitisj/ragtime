@@ -297,7 +297,7 @@ wxWindow* SettingsDialog::stationPage(wxNotebook* book, const StationPrefs& pref
     plainRow->Add(plainBytes_, 0, wxALIGN_CENTER_VERTICAL);
     plainRow->Add(new wxStaticText(box, wxID_ANY, _("bytes a frame,")), 0, wxALIGN_CENTER_VERTICAL | wxLEFT | wxRIGHT, 6);
     plainRow->Add(plainSeconds_, 0, wxALIGN_CENTER_VERTICAL);
-    plainRow->Add(new wxStaticText(box, wxID_ANY, "s each"), 0, wxALIGN_CENTER_VERTICAL | wxLEFT, 6);
+    plainRow->Add(new wxStaticText(box, wxID_ANY, _("s each")), 0, wxALIGN_CENTER_VERTICAL | wxLEFT, 6);
     hostGrid->Add(new wxStaticText(box, wxID_ANY, _("KISS without extensions")), 0, wxALIGN_CENTER_VERTICAL);
     hostGrid->Add(plainRow, 0);
     host->Add(hostGrid, 0, wxEXPAND | wxALL, 6);
@@ -355,7 +355,7 @@ wxWindow* SettingsDialog::stationPage(wxNotebook* book, const StationPrefs& pref
     slowLabel->SetToolTip(slowTip);
     slowRow->Add(slowLabel, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
     slowRow->Add(slowRepair_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
-    slowRow->Add(new wxStaticText(box, wxID_ANY, "minutes"), 0, wxALIGN_CENTER_VERTICAL);
+    slowRow->Add(new wxStaticText(box, wxID_ANY, _("minutes")), 0, wxALIGN_CENTER_VERTICAL);
     broadcast->Add(slowRow, 0, wxLEFT | wxRIGHT | wxBOTTOM, 6);
 
     // Andrew's floor and cap (2026-10-25).
@@ -464,9 +464,9 @@ wxWindow* SettingsDialog::rigPage(wxNotebook* book, const StationPrefs& prefs)
 
     auto* rigctldRow = new wxBoxSizer(wxHORIZONTAL);
     rigctldRow->Add(useRigctld_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 12);
-    rigctldRow->Add(new wxStaticText(page, wxID_ANY, "at"), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
+    rigctldRow->Add(new wxStaticText(page, wxID_ANY, _("at")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
     rigctldRow->Add(rigctldHost_, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
-    rigctldRow->Add(new wxStaticText(page, wxID_ANY, "port"), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
+    rigctldRow->Add(new wxStaticText(page, wxID_ANY, _("port")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
     rigctldRow->Add(rigctldPort_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 12);
     rigctldRow->Add(rigctldTest_, 0, wxALIGN_CENTER_VERTICAL);
     // The test's answer, under the row, lined up with the radio button's text.
@@ -578,7 +578,7 @@ wxWindow* SettingsDialog::rigPage(wxNotebook* book, const StationPrefs& prefs)
     pttPort_->SetHint(_("the rig's port"));
     pttPort_->SetToolTip(_("The serial port whose DTR or RTS line keys the rig. Empty: the rig's own port."));
     auto* pttText = new wxStaticText(box, wxID_ANY, _("PTT by"));
-    auto* pttPortText = new wxStaticText(box, wxID_ANY, "on");
+    auto* pttPortText = new wxStaticText(box, wxID_ANY, _("on"));
     auto* hint = new wxStaticText(box, wxID_ANY,
                                   _("Start data2g-host with --no-rig, so it leaves the rig to Ragtime, and "
                                   "--ptt-on-delay-ms 300, so the rig is keyed before its audio starts. Ragtime "
@@ -694,7 +694,7 @@ void SettingsDialog::modelPicked()
     if (m != nullptr)
     {
         std::vector<rig::BackendParam> params = rig::backendParams(m->id);
-        if (!params.empty()) tip << "\n\nThe " << utf8(m->name) << "'s:";
+        if (!params.empty()) tip << "\n\n" << wxString::Format(_("The %s's:"), utf8(m->name));
         for (const rig::BackendParam& p : params)
         {
             tip << "\n" << utf8(p.name) << ": " << utf8(p.label);
@@ -781,7 +781,7 @@ void SettingsDialog::onTestTimer(wxTimerEvent& event)
     if (s.open && s.hz)
     {
         std::string band = radio::bandOf(*s.hz);
-        result = utf8(s.rig + " answered: " + radio::formatMHz(*s.hz) + (band.empty() ? "" : ", " + band));
+        result = utf8(subst(tr("{0} answered: {1}"), {s.rig, radio::formatMHz(*s.hz) + (band.empty() ? "" : ", " + band)}));
         testResult_->SetForegroundColour(goodText());
         done = true;
     }
@@ -1120,7 +1120,7 @@ std::string radioLine(const voice::RadioCard& r)
         why = tr("data2g-host used it before");
     else
         why = tr("the other half of data2g-host's card");
-    return voice::label(r.node) + (r.input ? ", input: " : ", output: ") + why;
+    return subst(r.input ? tr("{0}, input: {1}") : tr("{0}, output: {1}"), {voice::label(r.node), why});
 }
 
 } // namespace
@@ -1200,7 +1200,7 @@ void SettingsDialog::onVoiceTimer()
         }
         if (loudest > -120.0) level_->SetValue(std::max(0, std::min(60, (int)std::lround(loudest + 60.0))));
         const int left = (int)((MIC_TEST_MS - (steadyMs() - voiceTestMs_) + 999) / 1000);
-        microphoneTest_->SetLabel(wxString::Format("Recording %d", std::max(1, left)));
+        microphoneTest_->SetLabel(wxString::Format(_("Recording %d"), std::max(1, left)));
         if (!status.microphoneProblem.empty())
         {
             voiceTestResult_ = status.microphoneProblem;

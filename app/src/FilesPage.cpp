@@ -367,7 +367,7 @@ void FilesPage::showFinishedMenu(wxDataViewEvent& e)
         menu.AppendSeparator();
     menu.Append(ID_OPEN, _("&Open"));
     menu.Enable(ID_OPEN, there);
-    menu.Append(ID_OPEN_FOLDER, "Open &folder");
+    menu.Append(ID_OPEN_FOLDER, _("Open &folder"));
     menu.Enable(ID_OPEN_FOLDER, there);
     menu.AppendSeparator();
     menu.Append(ID_REMOVE, _("&Remove from list"));

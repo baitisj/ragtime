@@ -117,9 +117,10 @@ wxString stateLine(const Message& m, const std::string& peer)
         case State::Queued:
             return _("Queued: not yet written into the session");
         case State::Sent:
-            return wxString::FromUTF8("Sent: written into the session; " + far + "'s modem hasn't acknowledged it yet");
+            return wxString::FromUTF8(
+                subst(tr("Sent: written into the session; {0}'s modem hasn't acknowledged it yet"), {far}));
         case State::Delivered:
-            return wxString::FromUTF8("Delivered: " + far + "'s modem acknowledged it");
+            return wxString::FromUTF8(subst(tr("Delivered: {0}'s modem acknowledged it"), {far}));
         case State::NotDelivered:
             return _("Not delivered: the session ended first");
         case State::Heard:
@@ -142,8 +143,9 @@ wxString checkedBadge(bool ours, const wxWindow* window)
 wxString checkedLine(bool ours, const std::string& peer)
 {
     std::string far = peer.empty() ? std::string(tr("the far end")) : peer;
-    if (ours) return wxString::FromUTF8("Delivered: " + far + " saved all of it, and it matched its digest");
-    return wxString::FromUTF8("Sealed: all of it came, and it matched the digest " + far + " sent with the offer");
+    if (ours) return wxString::FromUTF8(subst(tr("Delivered: {0} saved all of it, and it matched its digest"), {far}));
+    return wxString::FromUTF8(
+        subst(tr("Sealed: all of it came, and it matched the digest {0} sent with the offer"), {far}));
 }
 
 } // namespace
@@ -279,8 +281,8 @@ protected:
         if (m->kind == Message::Kind::Rule)
         {
             // Where an earlier session ended: the log carries on below.
-            std::string caption = "Session with " + owner_->shownPeer() + " ended "
-                                  + std::string(clock(m->atMs).utf8_str());
+            std::string caption = subst(tr("Session with {0} ended {1}"),
+                                        {owner_->shownPeer(), std::string(clock(m->atMs).utf8_str())});
             if (m->beganMs != 0 && m->atMs > m->beganMs) caption += DOT + sessionLength(m->atMs - m->beganMs);
             wxString html;
             html << "<table width=\"100%\" cellspacing=\"0\" cellpadding=\"2\"><tr>"
@@ -583,7 +585,7 @@ void SessionPage::refresh(uint64_t nowMs, long utcOffsetS)
     SessionChat::Strip strip = session_.strip(nowMs, utcOffsetS);
     if (reviewing)
     {
-        strip.text = "Earlier ragchews with " + reviewCall_ + DOT + "read only";
+        strip.text = subst(tr("Earlier ragchews with {0}"), {reviewCall_}) + DOT + tr("read only");
         strip.live = false;
         strip.amber = false;
     }
@@ -617,8 +619,8 @@ void SessionPage::refresh(uint64_t nowMs, long utcOffsetS)
         leave_->Show(p == Phase::Connected);
         leaveNow_->Show(p == Phase::Leaving && !calling);
         callAgain_->Show(reviewing || (p == Phase::Ended && !session_.peer().empty()));
-        callAgain_->SetLabel(reviewing ? "Call " + wxString::FromUTF8(reviewCall_)
-                                       : "Call " + wxString::FromUTF8(session_.peer()) + " again");
+        callAgain_->SetLabel(reviewing ? wxString::Format(_("Call %s"), wxString::FromUTF8(reviewCall_))
+                                       : wxString::Format(_("Call %s again"), wxString::FromUTF8(session_.peer())));
         bool connected = p == Phase::Connected;
         // A lost link says so in the typing line itself, in bold red, where
         // the grey "No session" hint would be (Jeff, 2026-11-15). It is the
@@ -650,7 +652,8 @@ void SessionPage::refresh(uint64_t nowMs, long utcOffsetS)
         sendPicture_->Enable(connected);
         // After a session ends any other way than a lost link (Jeff,
         // 2026-11-15), the grey hint points the same two ways.
-        compose_->SetHint(connected       ? "Message to " + wxString::FromUTF8(session_.peer()) + " in the session"
+        compose_->SetHint(connected ? wxString::Format(_("Message to %s in the session"),
+                                                       wxString::FromUTF8(session_.peer()))
                           : p == Phase::Ended ? _("No session; try Broadcast, or Call the remote station again.")
                                               : wxString(_("No session: nothing to type into")));
         // Only in a window already in front (FrontWindow.h).
@@ -689,7 +692,7 @@ void SessionPage::refresh(uint64_t nowMs, long utcOffsetS)
 
 std::string SessionPage::reviewWords(const std::string& call)
 {
-    return "Read only: earlier ragchews with " + call + ". Call " + call + " to ragchew again.";
+    return subst(tr("Read only: earlier ragchews with {0}. Call {0} to ragchew again."), {call});
 }
 
 bool SessionPage::review(const std::string& call, ragtime::history::Pages<Message> pages)
@@ -876,13 +879,18 @@ wxString SessionPage::cardHtml(const FileTransfer& t, bool picked, const wxWindo
     std::string rate = ragtime::files::rateText(row.bytesPerSecond);
     // A picture or a voice message says so: "the picture shack.j2k", "The
     // voice message hello.sot".
-    const char* kind = t.picture ? "picture " : t.voice ? "voice message " : "";
-    wxString name = "the " + wxString(kind) + "<b>" + htmlEscape(t.name) + "</b>";
-    wxString Name = "The " + wxString(kind) + "<b>" + htmlEscape(t.name) + "</b>";
-    if (!t.picture && !t.voice)
+    const wxString bold = "<b>" + htmlEscape(t.name) + "</b>";
+    wxString name = bold;
+    wxString Name = bold;
+    if (t.picture)
     {
-        name = "<b>" + htmlEscape(t.name) + "</b>";
-        Name = name;
+        name = wxString::Format(_("the picture %s"), bold);
+        Name = wxString::Format(_("The picture %s"), bold);
+    }
+    else if (t.voice)
+    {
+        name = wxString::Format(_("the voice message %s"), bold);
+        Name = wxString::Format(_("The voice message %s"), bold);
     }
     wxString who = "<b>" + htmlEscape(t.peer) + "</b>";
     auto grey = [picked](const wxString& text) {
@@ -900,30 +908,36 @@ wxString SessionPage::cardHtml(const FileTransfer& t, bool picked, const wxWindo
         switch (t.state)
         {
             case FState::Asking:
-                body << who << " offers " << name << ", " << htmlEscape(size);
+                body << wxString::Format(_("%s offers %s, %s"), who, name, htmlEscape(size));
                 if (t.expiresInMs != 0)
-                    body << grey(utf8(DOT + std::string("answer within ") + ragtime::session::clockLength(t.expiresInMs)));
+                    body << grey(utf8(DOT + subst(tr("answer within {0}"),
+                                                  {ragtime::session::clockLength(t.expiresInMs)})));
                 if (t.kept > 0)
-                    body << "<br>" << htmlEscape(ragtime::files::progressText(t.kept, t.size))
-                         << " kept from before: Save carries on from there.";
+                    body << "<br>"
+                         << wxString::Format(_("%s kept from before: Save carries on from there."),
+                                             htmlEscape(ragtime::files::progressText(t.kept, t.size)));
                 if (!t.error.empty()) body << "<br>" << grey(htmlEscape(t.error));
                 body << "<br>" << link(picked, "save", t.id, _("Save")) << "&nbsp;&nbsp; " << link(picked, "saveas", t.id, _("Save as..."))
                      << "&nbsp;&nbsp; " << link(picked, "decline", t.id, _("Decline"));
                 break;
             case FState::Receiving:
-                body << "Receiving " << name << " from " << who << grey(utf8(DOT + progress + DOT + moving));
-                if (t.autoAccepted) body << grey(" (taken without asking)");
+                body << wxString::Format(_("Receiving %s from %s"), name, who)
+                     << grey(utf8(DOT + progress + DOT + moving));
+                if (t.autoAccepted) body << grey(" " + _("(taken without asking)"));
                 if (t.resumedFrom > 0)
-                    body << "<br>" << grey("Carrying on from " + htmlEscape(ragtime::files::groupedNumber(t.resumedFrom))
-                                           + " bytes kept from before");
+                    body << "<br>"
+                         << grey(wxString::Format(_("Carrying on from %s bytes kept from before"),
+                                                  htmlEscape(ragtime::files::groupedNumber(t.resumedFrom))));
                 body << "&nbsp;&nbsp; " << link(picked, "cancel", t.id, _("Cancel"));
                 break;
             case FState::Saved:
-                body << Name << " from " << who << ": "
-                     << tinted(t.enough ? utf8("saved, stopped at " + percentOf(t.done, t.size)) : wxString("saved"),
-                               goodText())
-                     << " as "
-                     << htmlEscape(t.path) << "&nbsp;&nbsp; " << link(picked, "open", t.id, _("Open")) << "&nbsp;&nbsp; "
+                body << wxString::Format(_("%s from %s: %s as %s"), Name, who,
+                                         tinted(t.enough ? utf8(subst(tr("saved, stopped at {0}"),
+                                                                      {percentOf(t.done, t.size)}))
+                                                         : _("saved"),
+                                                goodText()),
+                                         htmlEscape(t.path))
+                     << "&nbsp;&nbsp; " << link(picked, "open", t.id, _("Open")) << "&nbsp;&nbsp; "
                      << link(picked, "folder", t.id, _("Open folder"));
                 break;
             default:
@@ -937,10 +951,11 @@ wxString SessionPage::cardHtml(const FileTransfer& t, bool picked, const wxWindo
                            : t.state == FState::CancelledThere ? ragtime::files::FinishedFile::Result::CancelledThere
                            : t.state == FState::Expired        ? ragtime::files::FinishedFile::Result::Expired
                                                                : ragtime::files::FinishedFile::Result::Failed;
-                body << Name << " from " << who << ": " << tinted(htmlEscape(ragtime::files::resultLabel(f)),
-                                                                  badText());
+                body << wxString::Format(_("%s from %s: %s"), Name, who,
+                                         tinted(htmlEscape(ragtime::files::resultLabel(f)), badText()));
                 if (t.done > 0 && t.done < t.size && t.state != FState::Declined)
-                    body << grey(utf8(DOT + ragtime::files::progressText(t.done, t.size) + " kept, to carry on next time"));
+                    body << grey(utf8(DOT + subst(tr("{0} kept, to carry on next time"),
+                                                  {ragtime::files::progressText(t.done, t.size)})));
                 break;
             }
         }
@@ -950,21 +965,23 @@ wxString SessionPage::cardHtml(const FileTransfer& t, bool picked, const wxWindo
         switch (t.state)
         {
             case FState::Offered:
-                body << "You offered " << name << ", " << htmlEscape(size) << grey(utf8(DOT + std::string(tr("waiting for an answer"))));
+                body << wxString::Format(_("You offered %s, %s"), name, htmlEscape(size)) << grey(utf8(DOT + std::string(tr("waiting for an answer"))));
                 if (t.expiresInMs != 0) body << grey(utf8(DOT + ragtime::session::clockLength(t.expiresInMs)));
                 body << "&nbsp;&nbsp; " << link(picked, "cancel", t.id, _("Cancel"));
                 break;
             case FState::Sending:
-                body << "Sending " << name << grey(utf8(DOT + progress + DOT + moving));
+                body << wxString::Format(_("Sending %s"), name) << grey(utf8(DOT + progress + DOT + moving));
                 if (t.resumedFrom > 0)
-                    body << "<br>" << grey(who + " had " + htmlEscape(ragtime::files::groupedNumber(t.resumedFrom))
-                                           + " bytes from before; the rest is going");
+                    body << "<br>"
+                         << grey(wxString::Format(_("%s had %s bytes from before; the rest is going"), who,
+                                                  htmlEscape(ragtime::files::groupedNumber(t.resumedFrom))));
                 body << "&nbsp;&nbsp; " << link(picked, "cancel", t.id, _("Cancel"));
                 break;
             case FState::Delivered:
                 body << Name << ": "
-                     << tinted(htmlEscape(t.enough ? t.peer + " had enough at " + percentOf(t.done, t.size)
-                                                   : t.peer + " saved it"),
+                     << tinted(htmlEscape(t.enough ? subst(tr("{0} had enough at {1}"),
+                                                           {t.peer, percentOf(t.done, t.size)})
+                                                   : subst(tr("{0} saved it"), {t.peer})),
                                goodText());
                 break;
             default:
@@ -1099,7 +1116,7 @@ void SessionPage::showMenu(int row)
              && session_.phase() == SessionChat::Phase::Connected && session_.greeted())
     {
         // Ragtime before 0.2.0 skips reactions: say so rather than send one.
-        menu.Append(ID_REACT, "React (" + wxString::FromUTF8(session_.peer()) + "'s Ragtime takes none)")
+        menu.Append(ID_REACT, wxString::Format(_("React (%s's Ragtime takes none)"), wxString::FromUTF8(session_.peer())))
             ->Enable(false);
         menu.AppendSeparator();
     }
@@ -1107,7 +1124,7 @@ void SessionPage::showMenu(int row)
     {
         // Into the session that is up; greyed, saying why, when none is.
         bool connected = session_.phase() == SessionChat::Phase::Connected;
-        menu.Append(ID_RESEND, connected ? wxString("Re-send")
+        menu.Append(ID_RESEND, connected ? _("Re-send")
                                          : wxString(_("Re-send (no session up)")))->Enable(connected);
         menu.AppendSeparator();
     }

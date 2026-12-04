@@ -224,8 +224,8 @@ SearchPage::SearchPage(wxWindow* parent) : wxPanel(parent, wxID_ANY), typing_(th
     when_ = new wxChoice(this, wxID_ANY);
     when_->Append(_("Any time"));
     when_->Append(_("Today"));
-    when_->Append("Past 7 days");
-    when_->Append("Past 30 days");
+    when_->Append(_("Past 7 days"));
+    when_->Append(_("Past 30 days"));
     when_->SetSelection(0);
     close_ = new wxButton(this, wxID_ANY, _("Close"), wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
     close_->SetToolTip(_("Close the Search tab (Esc)"));

@@ -165,7 +165,7 @@ std::string DialMenu::tip() const
                               {path_});
     if (!readProblem_.empty()) tip += "\n" + readProblem_;
     for (size_t i = 0; i < list_.problems.size() && i < 5; i++) tip += "\n" + subst(tr("Skipped, {0}"), {list_.problems[i]});
-    if (list_.problems.size() > 5) tip += "\n... and " + std::to_string(list_.problems.size() - 5) + " more";
+    if (list_.problems.size() > 5) tip += "\n" + subst(tr("... and {0} more"), {std::to_string(list_.problems.size() - 5)});
     return tip;
 }
 
