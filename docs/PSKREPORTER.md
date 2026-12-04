@@ -37,7 +37,11 @@ they were heard.
   whole dB. WSJT-X's figures are in 2500 Hz too, so they compare.
 - **Locators.** Ours goes as the operator set it, six characters, or
   four with "Send only the first four characters of my locator" ticked.
-  Other stations' squares are always cut to four.
+  Other stations' squares are always cut to four. A plugin listening
+  through a remote receiver may give that receiver's locator instead,
+  for one run and never saved, once the operator lets it (PLUGINS.md,
+  "Where reports come from"); spots heard before go with the locator
+  they were heard at, each place in datagrams of its own.
 - **An antenna**, if typed in, goes with ours.
 - **KISS without extensions** is not Data2G, so nothing heard on such a
   modem is reported.

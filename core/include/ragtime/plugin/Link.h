@@ -60,8 +60,17 @@ constexpr uint64_t PAINT_WAIT_MS = 5000;
 
 struct Station
 {
+    Station() = default;
+    Station(std::string call_, std::string locator_, std::string reportLocator_ = std::string())
+        : call(std::move(call_)), locator(std::move(locator_)), reportLocator(std::move(reportLocator_))
+    {
+    }
+
     std::string call;
     std::string locator;
+    // The locator reports go with for now, set by a plugin for this run
+    // (station.report_locator), or "" for the operator's own.
+    std::string reportLocator;
 };
 
 // The mouse on a tab's canvas, in its pixels from the top left.
@@ -183,6 +192,11 @@ public:
         // hands.raise: a Hand answering from's window round with value.
         // "" when it waits with the host (channel set), else why not.
         std::function<std::string(const std::string& from, uint16_t round, uint32_t value, int& channel)> raiseHand;
+        // station.report_locator (docs/PLUGINS.md, "Where reports come
+        // from"): the locator reports go with until Ragtime closes, tidied
+        // ("JO22ab"), or "" to go back to the operator's own. "" when done,
+        // else why not. Asked only of a plugin that may.
+        std::function<std::string(const std::string& locator)> reportLocator;
         // Each text's width and height in pixels in this font, as the
         // paint would draw it.
         std::function<std::vector<std::pair<double, double>>(const FontSpec& font, const std::vector<std::string>& texts)>
@@ -233,6 +247,14 @@ public:
     // operator lets it (Settings > Plugins). Told as seals is.
     void setHands(bool may);
     bool hands() const { return outbox_.hands(); }
+    // Whether it may set the locator reports go with: its manifest asks
+    // ("locator": true) and the operator lets it (Settings > Plugins).
+    // Told as seals is (locator_override).
+    void setLocatorOverride(bool may);
+    bool locatorOverride() const { return locatorOverride_; }
+    // Unrestricted airtime (Outbox::setUnrestricted), the operator's
+    // choice: the plugin hears it in transport's budget.
+    void setUnrestricted(bool unrestricted) { outbox_.setUnrestricted(unrestricted); }
 
     // A line from the plugin's stdout, without its newline.
     void onLine(const std::string& line, uint64_t nowMs);
@@ -332,6 +354,8 @@ private:
     void showCard(Card card, uint64_t nowMs);
     void requestCall(const Message& m);
     void raiseHand(const Message& m, uint64_t nowMs);
+    void reportLocator(const Message& m);
+    void notifyLimits();
     // tab.*: answered when a request; a notification that can't be done
     // is noted as the problem.
     void tabMethod(const Message& m, uint64_t nowMs, bool isRequest);
@@ -358,6 +382,7 @@ private:
     GlobusLayers globus_;
     bool globusClicks_ = false;     // globus.listen on
     bool globusHover_ = false;      // globus.listen hover
+    bool locatorOverride_ = false;  // may set the locator reports go with
     std::vector<MenuItem> globusMenu_;
     HoverGate hoverGate_;
 

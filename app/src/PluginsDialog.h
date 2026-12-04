@@ -41,6 +41,9 @@ private:
     wxCheckBox* sends_ = nullptr;
     wxCheckBox* seals_ = nullptr;
     wxCheckBox* hands_ = nullptr;
+    wxCheckBox* unrestricted_ = nullptr;
+    wxCheckBox* locator_ = nullptr;
+    wxStaticText* reporting_ = nullptr;
     wxButton* restart_ = nullptr;
     wxButton* uninstall_ = nullptr;
     wxStaticText* about_ = nullptr;

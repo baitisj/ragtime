@@ -96,7 +96,9 @@ public:
     Spotter(uint32_t seed, uint64_t nowMs);
 
     // Who we are. Spots wait until there is a callsign and a locator.
-    // A change sends the templates again, as at the start.
+    // A change sends the templates again, as at the start. A spot heard
+    // before a change of locator still goes with the locator it was heard
+    // at, and a station heard from a new locator is new there.
     void setReceiver(const Receiver& receiver);
     const Receiver& receiver() const { return receiver_; }
     // Mark every report a test (for PSKReporter's test listener).
@@ -127,6 +129,10 @@ private:
     {
         Report report;
         std::string band;
+        // Our locator when it was heard: a spot goes from where it was
+        // heard, though a plugin has moved us since (docs/PLUGINS.md,
+        // "Where reports come from"). "" while we had none.
+        std::string where;
     };
     struct Sent
     {
@@ -143,7 +149,7 @@ private:
     bool test_ = false;
     uint64_t nextMs_ = 0;
     std::map<std::string, Queued> queue_;           // by callsign
-    std::map<std::string, Sent> sent_;              // by callsign and band
+    std::map<std::string, Sent> sent_;              // by callsign, band and where
     uint64_t dialHz_ = 0;
     uint64_t dialMovedMs_ = 0;
     int templatesLeft_ = TEMPLATES_FIRST;

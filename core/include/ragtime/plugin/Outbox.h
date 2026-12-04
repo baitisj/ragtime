@@ -219,6 +219,12 @@ public:
     // otherwise.
     void setHands(bool may) { hands_ = may; }
     bool hands() const { return hands_; }
+    // Unrestricted airtime (Settings > Plugins, off by default): no budget
+    // and no gap between unasked bursts. Its airtime is still counted, so
+    // the budget is as it would be once it is restricted again. The holds,
+    // the operator away among them, still hold it.
+    void setUnrestricted(bool unrestricted) { unrestricted_ = unrestricted; }
+    bool unrestricted() const { return unrestricted_; }
 
     // The operator used the plugin (its menu, tab or window).
     void operatorActive(uint64_t nowMs);
@@ -253,7 +259,8 @@ public:
     void stop();
 
     std::vector<Change> takeChanges();
-    // Airtime the plugin may still use on D2G, now.
+    // Airtime the plugin may still use on D2G, now: unrestricted, the
+    // whole budget, as a plugin that weighs its sends by it should see.
     double secondsLeft(uint64_t nowMs) const;
     // Data bytes a second of airtime carries at the gear, over a long
     // message (a short one costs more for its burst); 0 when unknown.
@@ -281,6 +288,8 @@ private:
     };
 
     double costOf(const Send& send) const;
+    // Airtime left in the window, unrestricted or not.
+    double budgetLeft(uint64_t nowMs) const;
     void prune(uint64_t nowMs);
     // How long until secondsLeft() reaches need, in ms.
     uint64_t waitFor(double need, uint64_t nowMs) const;
@@ -295,6 +304,7 @@ private:
     std::function<double(size_t)> airtime_;
     bool seals_ = false;
     bool hands_ = false;
+    bool unrestricted_ = false;
     std::deque<Entry> entries_;
     struct Spent
     {

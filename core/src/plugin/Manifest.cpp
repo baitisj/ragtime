@@ -148,6 +148,15 @@ bool parseManifest(const std::string& text, Manifest& out, std::string& error)
         }
         m.hands = hands->boolean;
     }
+    if (const json::Value* locator = v.member("locator"))
+    {
+        if (!locator->isBool())
+        {
+            error = "plugin.json's \"locator\" must be true or false";
+            return false;
+        }
+        m.locator = locator->boolean;
+    }
     out = std::move(m);
     return true;
 }

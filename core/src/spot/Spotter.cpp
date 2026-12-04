@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace ragtime
@@ -150,7 +151,8 @@ Verdict Spotter::heard(const Heard& h)
     if (band.empty()) return Verdict::NotOnABand;
 
     std::string locator = square(h.locator);
-    auto sent = sent_.find(call + "\t" + band);
+    std::string where = globus::tidyLocator(receiver_.locator);
+    auto sent = sent_.find(call + "\t" + band + "\t" + where);
     if (sent != sent_.end() && h.atMs < sent->second.atMs + REPEAT_MS && (sent->second.withLocator || locator.empty()))
         return Verdict::Repeat;
 
@@ -165,15 +167,15 @@ Verdict Spotter::heard(const Heard& h)
     auto queued = queue_.find(call);
     if (queued == queue_.end())
     {
-        queue_[call] = Queued{r, band};
+        queue_[call] = Queued{r, band, where};
         return Verdict::Queued;
     }
-    // The newer burst, with the better S/N of the two on the same band,
-    // and a locator if either had one.
+    // The newer burst, with the better S/N of the two on the same band
+    // heard from the same place, and a locator if either had one.
     Queued& q = queued->second;
-    if (q.band == band) r.snrDb = std::max(r.snrDb, q.report.snrDb);
+    if (q.band == band && q.where == where) r.snrDb = std::max(r.snrDb, q.report.snrDb);
     if (r.locator.empty()) r.locator = q.report.locator;
-    q = Queued{r, band};
+    q = Queued{r, band, where};
     return Verdict::Merged;
 }
 
@@ -183,36 +185,49 @@ std::vector<std::vector<uint8_t>> Spotter::send(uint64_t nowMs)
     if (queue_.empty()) return out;
     if (spottable(receiver_.callsign).empty() || globus::tidyLocator(receiver_.locator).empty()) return out;
 
-    std::vector<Report> reports;
-    reports.reserve(queue_.size());
+    // The spots by where they were heard, ours now first: the receiver
+    // record names the locator, so each place has datagrams of its own.
+    std::string here = globus::tidyLocator(receiver_.locator);
+    std::vector<std::pair<std::string, std::vector<Report>>> places;
+    size_t count = 0;
     for (const auto& [call, q] : queue_)
     {
-        reports.push_back(q.report);
-        Sent& s = sent_[call + "\t" + q.band];
+        std::string where = q.where.empty() ? here : q.where;
+        auto place = std::find_if(places.begin(), places.end(), [&](const auto& p) { return p.first == where; });
+        if (place == places.end()) place = places.insert(where == here ? places.begin() : places.end(),
+                                                          {where, std::vector<Report>()});
+        place->second.push_back(q.report);
+        Sent& s = sent_[call + "\t" + q.band + "\t" + q.where];
         s.atMs = static_cast<uint64_t>(q.report.atSeconds) * 1000;
         s.withLocator = !q.report.locator.empty();
+        count++;
     }
     queue_.clear();
 
     bool templates = templatesLeft_ > 0 || nowMs >= templatesMs_ + TEMPLATES_EVERY_MS;
-    size_t first = 0;
-    while (first < reports.size())
+    for (const auto& [where, reports] : places)
     {
-        size_t n = std::max<size_t>(1, IpfixWriter::fits(receiver_, reports, first, templates));
-        std::vector<Report> part(reports.begin() + static_cast<std::ptrdiff_t>(first),
-                                 reports.begin() + static_cast<std::ptrdiff_t>(std::min(first + n, reports.size())));
-        out.push_back(writer_.datagram(receiver_, part, seconds(nowMs), templates, test_));
-        if (templates)
+        Receiver receiver = receiver_;
+        receiver.locator = where;
+        size_t first = 0;
+        while (first < reports.size())
         {
-            if (templatesLeft_ > 0) templatesLeft_--;
-            templatesMs_ = nowMs;
-            templates = templatesLeft_ > 0;
+            size_t n = std::max<size_t>(1, IpfixWriter::fits(receiver, reports, first, templates));
+            std::vector<Report> part(reports.begin() + static_cast<std::ptrdiff_t>(first),
+                                     reports.begin() + static_cast<std::ptrdiff_t>(std::min(first + n, reports.size())));
+            out.push_back(writer_.datagram(receiver, part, seconds(nowMs), templates, test_));
+            if (templates)
+            {
+                if (templatesLeft_ > 0) templatesLeft_--;
+                templatesMs_ = nowMs;
+                templates = templatesLeft_ > 0;
+            }
+            first += part.size();
         }
-        first += part.size();
     }
     lastSentMs_ = nowMs;
-    lastSentReports_ = reports.size();
-    reportsSent_ += reports.size();
+    lastSentReports_ = count;
+    reportsSent_ += count;
 
     // Forget what an hour has passed over.
     for (auto s = sent_.begin(); s != sent_.end();)

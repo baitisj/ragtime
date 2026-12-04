@@ -33,6 +33,9 @@ struct Manifest
     std::string url;
     bool seals = false;             // it sends some messages sealed ("seals": true)
     bool hands = false;             // it asks for Hands and raises them ("hands": true)
+    // It may set the locator reports go with, for this run ("locator": true;
+    // docs/PLUGINS.md, "Where reports come from").
+    bool locator = false;
 };
 
 // Reads plugin.json's text. False, with a reason for the operator in

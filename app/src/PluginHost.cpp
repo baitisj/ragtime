@@ -214,6 +214,10 @@ void PluginHost::scan()
             p->sends = dev || pluginSends(p->manifest.id);
             p->seals = dev || pluginSeals(p->manifest.id);
             p->hands = dev || pluginHands(p->manifest.id);
+            // Unrestricted only when the operator ticks it, for --plugin too
+            // (for that run).
+            p->unrestricted = !dev && pluginUnrestricted(p->manifest.id);
+            p->locator = dev || pluginLocator(p->manifest.id);
             p->state = p->on ? State::Waiting : State::Off;
         }
         plugins_.push_back(std::move(p));
@@ -299,6 +303,39 @@ void PluginHost::setHands(const std::string& id, bool hands)
     if (hooks_.changed) hooks_.changed();
 }
 
+void PluginHost::setUnrestricted(const std::string& id, bool unrestricted)
+{
+    Plugin* p = find(id);
+    if (p == nullptr) return;
+    p->unrestricted = unrestricted;
+    if (!p->dev) setPluginUnrestricted(id, unrestricted);
+    if (p->link) p->link->setUnrestricted(unrestricted);
+    if (hooks_.changed) hooks_.changed();
+}
+
+void PluginHost::setLocator(const std::string& id, bool locator)
+{
+    Plugin* p = find(id);
+    if (p == nullptr) return;
+    p->locator = locator;
+    if (!p->dev) setPluginLocator(id, locator);
+    if (p->link) p->link->setLocatorOverride(locator);
+    if (!locator) setReportLocator(*p, std::string());
+    if (hooks_.changed) hooks_.changed();
+}
+
+void PluginHost::setReportLocator(const Plugin& p, const std::string& locator)
+{
+    if (locator.empty() && reportBy_ != p.manifest.id) return;
+    std::string by = locator.empty() ? std::string() : p.manifest.id;
+    if (locator == reportLocator_ && by == reportBy_) return;
+    reportLocator_ = locator;
+    reportBy_ = by;
+    if (hooks_.reportLocatorChanged)
+        hooks_.reportLocatorChanged(reportLocator_, p.manifest.name.empty() ? p.manifest.id : p.manifest.name);
+    if (hooks_.changed) hooks_.changed();
+}
+
 void PluginHost::restart(const std::string& id)
 {
     Plugin* p = find(id);
@@ -330,6 +367,11 @@ plugin::Link::Callbacks PluginHost::callbacksFor(Plugin& p)
         if (!pp->link) return std::string("hands_unavailable");
         if (!pp->sends) return std::string("held");
         return board_.raise(pp->link.get(), from, round, value, HostConnection::nowMs(), channel);
+    };
+    cb.reportLocator = [this, pp](const std::string& locator) {
+        if (!pp->locator) return std::string("not_allowed");
+        setReportLocator(*pp, locator);
+        return std::string();
     };
     cb.chatNote = [this, pp](const std::string& tab, const std::string& text, const std::string& call) {
         if (hooks_.chatNote) hooks_.chatNote(tab, text, call, pp->manifest.name);
@@ -403,10 +445,13 @@ void PluginHost::start(Plugin& p, const std::string& why)
     if (hooks_.airtime) p.link->outbox().setAirtime(hooks_.airtime);
     // Its hello is answered with the station as it is now.
     if (hooks_.station) station_ = hooks_.station();
+    station_.reportLocator = reportLocator_;
     p.link->setStation(station_);
     p.link->setTheme(PluginTabs::theme(), 0);
     p.link->setSeals(p.seals);
     p.link->setHands(p.hands);
+    p.link->setUnrestricted(p.unrestricted);
+    p.link->setLocatorOverride(p.locator);
     p.process = new PluginProcess(this);
     p.pid = wxExecute(argv.data(), wxEXEC_ASYNC | wxEXEC_HIDE_CONSOLE, p.process, &env);
     if (p.pid <= 0)
@@ -441,6 +486,7 @@ void PluginHost::forget(const std::string& id)
         if (p.link) board_.remove(p.link.get());
         p.link.reset();
         if (tabs_ != nullptr) tabs_->pluginGone(id);
+        setReportLocator(p, std::string());
         plugins_.erase(it);
         appsMayHaveChanged();
         if (hooks_.changed) hooks_.changed();
@@ -553,6 +599,8 @@ void PluginHost::ended(Plugin& p, int status)
     }
     p.pid = 0;
     if (tabs_ != nullptr) tabs_->pluginGone(p.manifest.id);
+    // What it set lasts only while it runs.
+    if (!closing_) setReportLocator(p, std::string());
     logLine(p, "-- ended, status " + std::to_string(status));
     appsMayHaveChanged();
     if (closing_) return;
@@ -660,7 +708,9 @@ void PluginHost::tick()
     plugin::Conditions base = hooks_.conditions ? hooks_.conditions() : plugin::Conditions();
     std::string mode = hooks_.mode ? hooks_.mode() : std::string();
     plugin::Station station = hooks_.station ? hooks_.station() : plugin::Station();
-    bool newStation = station.call != station_.call || station.locator != station_.locator;
+    station.reportLocator = reportLocator_;
+    bool newStation = station.call != station_.call || station.locator != station_.locator
+                      || station.reportLocator != station_.reportLocator;
     station_ = station;
     board_.setCallsign(station.call);
     // Light or dark as it is now: a link tells its plugin only of a change.
