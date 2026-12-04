@@ -1122,6 +1122,9 @@ void MainFrame::showSettings(SettingsDialog::Page page)
     if (!ok && base) autoAlc_.operatorSet(*base, HostConnection::nowMs());
     autoAlc_.hold(false);
     if (!ok) return;
+    if (dialog.saveLanguage())
+        wxMessageBox(_("Ragtime will use the language picked from its next start."), _("Language"),
+                     wxOK | wxICON_INFORMATION, this);
     StationPrefs next = dialog.prefs();
     bool reconnect = next.callsign != prefs_.callsign || next.host != prefs_.host || next.kissPort != prefs_.kissPort
                      || next.commandPort != prefs_.commandPort || host_->state() == HostConnection::State::Off;

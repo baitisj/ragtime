@@ -225,6 +225,22 @@ wxWindow* SettingsDialog::stationPage(wxNotebook* book, const StationPrefs& pref
     stationGrid->Add(callsign_, 1, wxEXPAND);
     stationGrid->Add(new wxStaticText(box, wxID_ANY, _("Locator")), 0, wxALIGN_CENTER_VERTICAL);
     stationGrid->Add(locator_, 1, wxEXPAND);
+    // The window's language, from the next start. Only the screen: what
+    // goes on the air is the same in every language.
+    language_ = new wxChoice(box, wxID_ANY);
+    const std::string savedLanguage = loadString(keys::LANGUAGE, "");
+    int pickLanguage = 0;
+    const std::vector<LanguageChoice> languages = languageChoices();
+    for (size_t i = 0; i < languages.size(); i++)
+    {
+        language_->Append(languages[i].name);
+        if (languages[i].code == savedLanguage) pickLanguage = (int)i;
+    }
+    language_->SetSelection(pickLanguage);
+    language_->SetToolTip(_("The language of Ragtime's windows, from its next start. What goes on the air "
+                            "is the same in every language."));
+    stationGrid->Add(new wxStaticText(box, wxID_ANY, _("Language")), 0, wxALIGN_CENTER_VERTICAL);
+    stationGrid->Add(language_, 0);
     station->Add(stationGrid, 0, wxEXPAND | wxALL, 6);
 
     auto* host = new wxStaticBoxSizer(wxVERTICAL, page, "data2g-host");
@@ -1338,6 +1354,17 @@ void SettingsDialog::finishTxLevel(bool ok)
     if (!hostTxLevel_ || !sentTxLevel_ || !setTxLevel_ || std::fabs(*sentTxLevel_ - *hostTxLevel_) < 0.05) return;
     sentTxLevel_ = hostTxLevel_;
     setTxLevel_(*hostTxLevel_);
+}
+
+bool SettingsDialog::saveLanguage() const
+{
+    const std::vector<LanguageChoice> languages = languageChoices();
+    const int picked = language_->GetSelection();
+    if (picked < 0 || (size_t)picked >= languages.size()) return false;
+    const std::string code = languages[(size_t)picked].code;
+    if (code == loadString(keys::LANGUAGE, "")) return false;
+    saveString(keys::LANGUAGE, code);
+    return true;
 }
 
 StationPrefs SettingsDialog::prefs() const
