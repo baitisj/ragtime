@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Ragtime 0.5.0\n"
 "Report-Msgid-Bugs-To: https://github.com/baitisj/ragtime/issues\n"
-"POT-Creation-Date: 2026-12-04 09:15+0000\n"
+"POT-Creation-Date: 2026-12-04 09:22+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5161,7 +5161,7 @@ msgstr ""
 msgid "Pick the rig."
 msgstr ""
 
-#: app/src/Spelling.cpp:193
+#: app/src/Spelling.cpp:194
 msgid ""
 "# Words Ragtime's spell checker takes as they are, one a line, whatever the "
 "case.\n"
@@ -5169,74 +5169,74 @@ msgid ""
 "file.\n"
 msgstr ""
 
-#: app/src/Spelling.cpp:243 app/src/Spelling.cpp:248
+#: app/src/Spelling.cpp:244 app/src/Spelling.cpp:249
 msgid "&Check spelling as I type"
 msgstr ""
 
-#: app/src/Spelling.cpp:244
+#: app/src/Spelling.cpp:245
 msgid "The Mac's own spell checking in the entry lines"
 msgstr ""
 
-#: app/src/Spelling.cpp:249
+#: app/src/Spelling.cpp:250
 msgid ""
 "Underlines misspelled words in the entry lines; right-click one for the "
 "dictionary's guesses. Callsigns, squares, numbers, Q-codes and ham words are "
 "left alone."
 msgstr ""
 
-#: app/src/Spelling.cpp:253
+#: app/src/Spelling.cpp:254
 msgid "&Check spelling (no dictionary found)"
 msgstr ""
 
-#: app/src/Spelling.cpp:255
+#: app/src/Spelling.cpp:256
 msgid ""
 "Windows 8 or later checks spelling; add a language's spelling in Windows "
 "Settings, Time & language"
 msgstr ""
 
-#: app/src/Spelling.cpp:258
+#: app/src/Spelling.cpp:259
 msgid ""
 "Install Enchant or Hunspell and a dictionary (on Ubuntu, hunspell-en-us), "
 "then start Ragtime again"
 msgstr ""
 
-#: app/src/Spelling.cpp:265
+#: app/src/Spelling.cpp:266
 msgid "The dictionary for your desktop's language"
 msgstr ""
 
-#: app/src/Spelling.cpp:265 app/src/Spelling.cpp:292
+#: app/src/Spelling.cpp:266 app/src/Spelling.cpp:293
 msgid "The system's &language"
 msgstr ""
 
-#: app/src/Spelling.cpp:270
+#: app/src/Spelling.cpp:271
 msgid "Edit &my words..."
 msgstr ""
 
-#: app/src/Spelling.cpp:271
+#: app/src/Spelling.cpp:272
 msgid ""
 "Opens the list of words taken as they are (Add to my words), one a line, in "
 "your text editor"
 msgstr ""
 
-#: app/src/Spelling.cpp:273
+#: app/src/Spelling.cpp:274
 msgid "Spe&lling"
 msgstr ""
 
-#: app/src/Spelling.cpp:293
+#: app/src/Spelling.cpp:294
 #, c-format
 msgid "The system's &language (%s)"
 msgstr ""
 
-#: app/src/Spelling.cpp:352
+#: app/src/Spelling.cpp:353
 msgid "(no guesses)"
 msgstr ""
 
-#: app/src/Spelling.cpp:355
+#: app/src/Spelling.cpp:356
 #, c-format
 msgid "&Add %s to my words"
 msgstr ""
 
-#: app/src/Spelling.cpp:356
+#: app/src/Spelling.cpp:357
 #, c-format
 msgid "&Ignore %s until Ragtime closes"
 msgstr ""
