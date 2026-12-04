@@ -193,7 +193,18 @@ void Link::setLocatorOverride(bool may)
     if (started_) notifyLimits();
 }
 
-json::Value Link::transportValue(uint64_t nowMs) const
+namespace
+{
+
+// Milliseconds as seconds, rounded up to a tenth.
+json::Value tenthsUp(uint64_t ms)
+{
+    return json::Value::of((double)((ms + 99) / 100) / 10.0);
+}
+
+} // namespace
+
+json::Value Link::transportValue(uint64_t nowMs, bool forChange) const
 {
     const Conditions& c = conditions_;
     bool hostUp = c.hostUp && !c.callsign.empty();
@@ -222,10 +233,30 @@ json::Value Link::transportValue(uint64_t nowMs) const
     v.set("session", s);
     json::Value budget = obj();
     budget.set("seconds_left", json::Value::of(std::floor(outbox_.secondsLeft(nowMs) * 10.0) / 10.0));
+    budget.set("limit_s", json::Value::of(outbox_.limits().seconds));
+    budget.set("used_s", json::Value::of(std::ceil(outbox_.secondsUsed(nowMs) * 10.0 - 1e-9) / 10.0));
     budget.set("window_s", json::Value::of((uint64_t)(outbox_.limits().windowMs / 1000)));
     double rate = outbox_.bytesPerSecond();
     if (rate > 0.0) budget.set("bytes_per_s", json::Value::of(std::floor(rate * 10.0) / 10.0));
     if (outbox_.unrestricted()) budget.set("unrestricted", json::Value::of(true));
+    // The clocks count down with time alone. transport goes again when
+    // what they lead to happens (a spend falls out of the window, the
+    // override ends), not as they count, so the change key has, in
+    // their place, what would end them.
+    uint64_t promptedMs = outbox_.promptedLeftMs(nowMs);
+    if (forChange)
+    {
+        budget.set("spends", json::Value::of((uint64_t)outbox_.spends(nowMs)));
+        budget.set("override", json::Value::of(promptedMs > 0));
+    }
+    else
+    {
+        budget.set("next_refill_s", tenthsUp(outbox_.nextRefillMs(nowMs)));
+        budget.set("full_refill_s", tenthsUp(outbox_.fullRefillMs(nowMs)));
+        // Unrestricted, the override has no end: null.
+        if (outbox_.unrestricted()) budget.set("override_remaining_s", json::Value::null());
+        else budget.set("override_remaining_s", tenthsUp(promptedMs));
+    }
     v.set("budget", budget);
     return v;
 }
@@ -236,11 +267,10 @@ void Link::setConditions(const Conditions& conditions, const std::string& mode, 
     conditions_.callsign = station_.call;
     mode_ = mode;
     if (!started_) return;
-    json::Value t = transportValue(nowMs);
-    std::string text = json::write(t);
-    if (text == lastTransport_) return;
-    lastTransport_ = text;
-    notify("transport", t);
+    std::string key = json::write(transportValue(nowMs, true));
+    if (key == lastTransport_) return;
+    lastTransport_ = key;
+    notify("transport", transportValue(nowMs));
 }
 
 void Link::onLine(const std::string& line, uint64_t nowMs)
@@ -1513,7 +1543,7 @@ void Link::flushChanges()
         {
             v.set("why", json::Value::of(whyName(c.why)));
             if (c.why == QueuedWhy::Held) v.set("held", json::Value::of(holdName(c.held)));
-            if (c.why == QueuedWhy::Budget && c.afterS > 0) v.set("after_s", json::Value::of(c.afterS));
+            if ((c.why == QueuedWhy::Budget || c.why == QueuedWhy::Throttle) && c.afterS > 0) v.set("after_s", json::Value::of(c.afterS));
         }
         else if (c.state == SendState::Transmitted)
         {

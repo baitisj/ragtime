@@ -47,6 +47,7 @@ enum class QueuedWhy
 {
     Channel,    // its burst, or the host
     Budget,     // the plugin's airtime budget
+    Throttle,   // the gap between bursts nobody just asked for
     Session,    // the ragchew's stream, busy with a file
     Held,       // a hold: see Hold
 };
@@ -262,6 +263,20 @@ public:
     // Airtime the plugin may still use on D2G, now: unrestricted, the
     // whole budget, as a plugin that weighs its sends by it should see.
     double secondsLeft(uint64_t nowMs) const;
+    // Airtime spent on D2G in the window, unrestricted or not.
+    double secondsUsed(uint64_t nowMs) const;
+    // Spends in the window: transport is told again when one goes or comes.
+    size_t spends(uint64_t nowMs) const;
+    // Until the oldest spend in the window falls out of it, and some
+    // airtime comes back; 0 when nothing is spent.
+    uint64_t nextRefillMs(uint64_t nowMs) const;
+    // Until the newest falls out, and the whole budget is back; 0 when
+    // nothing is spent.
+    uint64_t fullRefillMs(uint64_t nowMs) const;
+    // How long a send made now still skips the gap between unasked
+    // bursts: the operator used the plugin, or (operator present) a
+    // message for it came, within promptedMs. 0 when it wouldn't.
+    uint64_t promptedLeftMs(uint64_t nowMs) const;
     // Data bytes a second of airtime carries at the gear, over a long
     // message (a short one costs more for its burst); 0 when unknown.
     double bytesPerSecond() const;

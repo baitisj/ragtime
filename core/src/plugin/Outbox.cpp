@@ -35,6 +35,7 @@ const char* whyName(QueuedWhy why)
     {
     case QueuedWhy::Channel: return "channel";
     case QueuedWhy::Budget: return "budget";
+    case QueuedWhy::Throttle: return "throttle";
     case QueuedWhy::Session: return "session";
     case QueuedWhy::Held: return "held";
     }
@@ -195,12 +196,51 @@ double Outbox::secondsLeft(uint64_t nowMs) const
 
 double Outbox::budgetLeft(uint64_t nowMs) const
 {
+    return std::max(0.0, limits_.seconds - secondsUsed(nowMs));
+}
+
+double Outbox::secondsUsed(uint64_t nowMs) const
+{
     double used = 0.0;
     for (const auto& s : spent_)
     {
         if (nowMs - s.ms < limits_.windowMs) used += s.seconds;
     }
-    return std::max(0.0, limits_.seconds - used);
+    return used;
+}
+
+size_t Outbox::spends(uint64_t nowMs) const
+{
+    size_t n = 0;
+    for (const auto& s : spent_)
+    {
+        if (nowMs - s.ms < limits_.windowMs) n++;
+    }
+    return n;
+}
+
+uint64_t Outbox::nextRefillMs(uint64_t nowMs) const
+{
+    for (const auto& s : spent_)
+    {
+        if (nowMs - s.ms < limits_.windowMs) return s.ms + limits_.windowMs - nowMs;
+    }
+    return 0;
+}
+
+uint64_t Outbox::fullRefillMs(uint64_t nowMs) const
+{
+    if (spent_.empty() || nowMs - spent_.back().ms >= limits_.windowMs) return 0;
+    return spent_.back().ms + limits_.windowMs - nowMs;
+}
+
+uint64_t Outbox::promptedLeftMs(uint64_t nowMs) const
+{
+    uint64_t left = 0;
+    if (activeEver_ && nowMs - activeMs_ < limits_.promptedMs) left = activeMs_ + limits_.promptedMs - nowMs;
+    if (addressedEver_ && nowMs - addressedMs_ < limits_.promptedMs && operatorPresent(nowMs))
+        left = std::max(left, addressedMs_ + limits_.promptedMs - nowMs);
+    return left;
 }
 
 uint64_t Outbox::waitFor(double need, uint64_t nowMs) const
@@ -250,11 +290,12 @@ void Outbox::queue(Entry& e, QueuedWhy why, Hold held, double afterS, uint64_t n
     e.state = SendState::Queued;
     e.why = why;
     e.held = held;
-    // A budget wait is told again only when the time it ends moves by a
-    // second or more, not as the clock counts it down.
+    // A budget or throttle wait is told again only when the time it ends
+    // moves by a second or more, not as the clock counts it down.
     uint64_t dueMs = nowMs + (uint64_t)std::max(0.0, afterS * 1000.0);
     uint64_t moved = dueMs > e.budgetDueMs ? dueMs - e.budgetDueMs : e.budgetDueMs - dueMs;
-    if (same && (why != QueuedWhy::Budget || moved < 1000)) return;
+    bool timed = why == QueuedWhy::Budget || why == QueuedWhy::Throttle;
+    if (same && (!timed || moved < 1000)) return;
     e.afterS = afterS;
     e.budgetDueMs = dueMs;
     e.reported = true;
@@ -424,12 +465,16 @@ std::vector<Release> Outbox::release(const Conditions& now, uint64_t nowMs, bool
             // A message dearer than the whole budget goes once the window is empty.
             double need = std::min(cost, limits_.seconds);
             // Unrestricted (the operator's choice), it waits for neither.
-            uint64_t waitMs = unrestricted_ ? 0 : waitFor(need, nowMs);
+            uint64_t budgetMs = unrestricted_ ? 0 : waitFor(need, nowMs);
+            uint64_t gapMs = 0;
             if (!unrestricted_ && !e.prompted && !rider && !unpromptedOk && !unpromptedGone)
-                waitMs = std::max<uint64_t>(waitMs, unpromptedMs_ + limits_.unpromptedGapMs - nowMs);
+                gapMs = unpromptedMs_ + limits_.unpromptedGapMs - nowMs;
+            // Told by whichever ends last, the one that holds it.
+            uint64_t waitMs = std::max(budgetMs, gapMs);
             if (waitMs > 0)
             {
-                blockWith(QueuedWhy::Budget, Hold::None, std::ceil((double)waitMs / 1000.0));
+                QueuedWhy why = budgetMs >= gapMs ? QueuedWhy::Budget : QueuedWhy::Throttle;
+                blockWith(why, Hold::None, std::ceil((double)waitMs / 1000.0));
                 continue;
             }
             e.cost = cost;
