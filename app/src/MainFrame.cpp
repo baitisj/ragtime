@@ -5399,6 +5399,7 @@ void MainFrame::setupPlugins()
     };
     h.air.windowFree = [this](uint64_t now) {
         return link_.handsSeen() && !link_.plainKiss() && link_.handChannels() > 0 && !link_.windowBusy()
+               && link_.sessionState() == link::HostLink::SessionState::None
                && !chat_.rollUnderWay() && !seals_.handRoundOpen(now);
     };
     h.air.handChannels = [this]() { return link_.handChannels(); };

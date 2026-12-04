@@ -624,8 +624,13 @@ by Hand on its own: it answers someone's roll call.
   CRC is byte 4 of SHA-256 over net control's callsign, a zero byte and
   the round, big-endian, so a Hand can't be credited to another
   station's roll call. A check-in goes as a plain Hello, with no RollCall,
-  until the host has shown it does Hands (a REF for any burst), and while
-  a roll call of ours is still under way.
+  until the host has shown it does Hands (a REF for any burst), while
+  a roll call of ours is still under way, and from a ragchew: Data2G
+  keeps a session's bursts going through a Hand window, ours and the
+  partner's, and they land over the Hands. The host keeps one window at
+  a time, so a roll call called while our last window (a seal round's)
+  is open waits for that window's `HAND END` before it arms its own and
+  goes.
 - **Answering.** A station that hears a RollCall answers with `HAND SEND`
   on the burst's reference, `delay` after it, unless it is in a ragchew,
   its operator has turned answering
@@ -1070,8 +1075,9 @@ Hand, 10.56 s at -19 dB, in place of a RepairRequest burst.
 - **The sender** sends a seal with a SealRound, in one frame when they
   fit, and a Hand window over all its channels, 3 s after the burst: a
   burst of its own, or a burst of ours it rides in (Seals and repair,
-  above). A seal that won't fit one burst with the round, or a host with
-  no Hands (no REF yet), goes as before. The tag is byte 4 of SHA-256 over the sender's
+  above). A seal that won't fit one burst with the round, a host with
+  no Hands (no REF yet), or a seal sent while we are in a ragchew (whose
+  bursts don't stop for Hands), goes as before. The tag is byte 4 of SHA-256 over the sender's
   call, a `0x01` byte and the seal number, big-endian, so a roll call's
   Hand (seed `0x00`) never decodes as a repair Hand, nor the reverse.
 - **The listener** that heard the seal, lacks items or pieces of one
@@ -1083,14 +1089,16 @@ Hand, 10.56 s at -19 dB, in place of a RepairRequest burst.
   it asks by burst as before. A lack wider than one Hand holds (the
   seal itself, an earlier seal, two files, over the caps below) asks by
   burst.
-- **Not over the Hands.** A request burst keyed in the Hand window
-  would land tens of dB over the Hands in its passband, and no host
-  holds for them (a host holds its KISS bursts for a burst it hears
-  arriving or a CW ID, and a Hand has no header). So any station that
-  hears a SealRound, or a roll call, keeps its request bursts until
-  that window is over (the delay, 10.56 s and the 0.6 s search after it
-  heard the burst), then waits a random time within a listening window,
-  as after a seal (ragtime #185).
+- **Not over the Hands.** A burst keyed in the Hand window would land
+  tens of dB over the Hands in its passband, and no host holds for them
+  (a host holds its KISS bursts for a burst it hears arriving or a CW
+  ID, and a Hand has no header). So any station that hears a SealRound,
+  a roll call or a plugin's window keeps every burst of its own, chat
+  included, until that window is over (the delay, 10.56 s and the 0.6 s
+  search after it heard the burst); its request bursts then wait a
+  random time within a listening window, as after a seal (ragtime
+  #185). Until 2026-12-04 only the request bursts waited, and a line
+  typed in the window went over the Hands (Spud's roll calls).
 - **The sender** takes each Hand that unpacks and sits in its call's
   channel as a RepairRequest for every item of the seal, with the
   number of symbols wanted, and repairs as for any request. The
@@ -1476,7 +1484,8 @@ square and the S/N.
   has one window at a time (the host keeps one), shared by roll calls,
   seal rounds and plugins: a plugin's waits until the others' are over,
   and while it is open no roll call is called and a seal goes without
-  its SealRound.
+  its SealRound. None opens while we are in a ragchew: Data2G keeps a
+  session's bursts going through the window.
 - **The tag** is byte 4 of SHA-256 over the sender's callsign, the byte
   2, the app number and the round (both big-endian), so a plugin's
   Hands never count in a roll call (byte 0), a seal round (byte 1) or

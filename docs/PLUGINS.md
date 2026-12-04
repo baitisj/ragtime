@@ -314,7 +314,10 @@ in the App record: a `round` of Ragtime's own, the delay after the
 burst at which the Hands go, and the channels. Ragtime arms the host
 before the burst can go and sends the record in a burst of its own,
 once the station's one window is free (a roll call's, a seal round's
-and other plugins' come first; `queued`, `why: "channel"`, meanwhile).
+and other plugins' come first; `queued`, `why: "channel"`, meanwhile)
+and no ragchew is up, whose bursts don't stop for Hands. While another
+station's window is open, one this station heard, nothing of ours goes,
+so a plugin's sends wait for its end too.
 The window holds the channel for its delay, the Hand and the search
 either side, about `delay_s` + 12 s, and that time counts against the
 plugin's airtime budget beside the burst's. A longer delay gives

@@ -1099,6 +1099,78 @@ void testHands()
     CHECK(!down.handSend(1, 1, 3.0, 0, 1, 0) && !down.handCancel(0));
 }
 
+// One window at a time at the host (Spud's roll call of 2026-12-04 went
+// while our seal round's window was still open: WRONG, and nobody heard
+// the Hands): a burst with a window waits for the HAND END before it. And
+// another station's window, heard, holds every burst of ours, chat too.
+void testOneWindowAndHandsHold()
+{
+    HostLink link = opened(0);
+    say(link, "REF 1 1.00 0.0 0.0\r", 10);
+    link.takeEvents();
+    HostLink::HandWindow window;
+    window.delayS = 3.0;
+    window.tag = 7;
+    window.channels = {0, 1};
+
+    // A seal round's window: armed, its burst sent, the window open.
+    CHECK(link.broadcast({{1}}, "", 1000, "seal", window) != 0);
+    CHECK(linesOf(link.takeCommandOutput()).size() == 1);
+    say(link, "OK\r", 1010);
+    std::vector<uint16_t> tags = tagsWritten(link, 2);
+    ackTags(link, 2, tags, 4000);
+    CHECK(link.windowBusy() && !link.windowQueued());
+
+    // A roll call while it is open: queued, but no HAND LISTEN until the
+    // host says the window before it is over.
+    window.tag = 9;
+    uint64_t roll = link.broadcast({{2}}, "", 5000, "roll call", window);
+    CHECK(roll != 0);
+    CHECK(link.windowQueued());
+    link.tick(10000);
+    CHECK(link.takeCommandOutput().empty());
+    CHECK(link.takeKissOutput().empty());
+    CHECK(link.burstState(roll) == BurstState::Queued);
+    say(link, "HAND END\r", 18000);
+    link.tick(18000);
+    std::vector<std::string> lines = linesOf(link.takeCommandOutput());
+    CHECK(lines.size() == 1 && lines[0].compare(0, 19, "HAND LISTEN 3.000 9") == 0);
+    say(link, "OK\r", 18010);
+    tags = tagsWritten(link, 2);
+    CHECK_EQ(tags.size(), (size_t)1);
+    ackTags(link, 2, tags, 21000);
+    link.takeEvents();
+
+    // A window whose HAND END never comes doesn't hold the next for ever.
+    uint64_t next = link.broadcast({{3}}, "", 22000, "roll call", window);
+    link.tick(21000 + HostLink::WINDOW_STALE_MS - 1);
+    CHECK(link.takeCommandOutput().empty());
+    link.tick(21000 + HostLink::WINDOW_STALE_MS);
+    CHECK_EQ(linesOf(link.takeCommandOutput()).size(), (size_t)1);
+    say(link, "OK\r", 21000 + HostLink::WINDOW_STALE_MS);
+    tags = tagsWritten(link, 2);
+    CHECK_EQ(tags.size(), (size_t)1);
+    uint64_t t = 21000 + HostLink::WINDOW_STALE_MS + 10;
+    ackTags(link, 2, tags, t);
+    CHECK(link.burstState(next) == BurstState::Sent);
+    say(link, "HAND END\r", t + 15000);
+    link.takeEvents();
+
+    // Another station's window, heard: a chat line, which yields to
+    // nothing, waits until it is over.
+    t += 20000;
+    link.holdForHands(t + 14000);
+    link.holdForHands(t + 5000);      // the later hold stands
+    CHECK_EQ(link.handsHold(), t + 14000);
+    uint64_t chat = link.broadcast({{4}}, "", t, "chat");
+    CHECK(link.takeKissOutput().empty());
+    link.tick(t + 13999);
+    CHECK(link.takeKissOutput().empty());
+    CHECK(link.burstState(chat) == BurstState::Queued);
+    link.tick(t + 14000);
+    CHECK_EQ(tagsWritten(link, 2).size(), (size_t)1);
+}
+
 // The gap counts from PTT OFF when that comes after Sent, nothing yields
 // while our PTT is on, and each yielding burst waits a further whole
 // number of slots, drawn apart from another station's.
@@ -1191,5 +1263,6 @@ int main()
     testWhatIsGoingOut();
     testSnippets();
     testHands();
+    testOneWindowAndHandsHold();
     return ragtime_test::finish();
 }
