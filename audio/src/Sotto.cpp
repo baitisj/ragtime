@@ -3,6 +3,7 @@
 #include "ragtime/Translate.h"
 
 #include <algorithm>
+#include <cerrno>
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
@@ -262,6 +263,7 @@ Sotto::Sotto(const std::string& path)
         // every other path; the next place may still have a good one.
         bool there = file.find_first_of("\\/") != std::string::npos ? fileExists(file)
                      : why.find("No such file") == std::string::npos
+                           && why.find(std::strerror(ENOENT)) == std::string::npos
                            && why.find("Windows error 126") == std::string::npos;
         if (there && foundWhy.empty()) foundWhy = why;
     }
