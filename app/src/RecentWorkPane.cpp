@@ -136,7 +136,7 @@ RecentWorkPane::RecentWorkPane(wxWindow* parent)
     title->SetToolTip(why);
 
     orderChoice_ = new wxChoice(this, wxID_ANY);
-    for (WorkOrder o : ORDERS) orderChoice_->Append(workOrderLabel(o));
+    for (WorkOrder o : ORDERS) orderChoice_->Append(wxGetTranslation(workOrderLabel(o)));
     orderChoice_->SetSelection(0);
     orderChoice_->SetToolTip(utf8(tr("Likely now: (1 + days worked) \xc3\x97 (1 + days heard at this hour, on this band).\n"
                                   "Most worked: the most days with a session or a message.\n"

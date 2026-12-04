@@ -368,7 +368,7 @@ void StationList::appendColumnItems(wxMenu& menu) const
 {
     for (Column c : ALL_COLUMNS)
     {
-        wxMenuItem* item = menu.AppendCheckItem(ID_COLUMN_FIRST + (int)c, columnLabel(c));
+        wxMenuItem* item = menu.AppendCheckItem(ID_COLUMN_FIRST + (int)c, wxString::FromUTF8(columnLabel(c)));
         item->Check(std::find(columns_.begin(), columns_.end(), c) != columns_.end());
         // The call names the row, so it always shows.
         item->Enable(c != Column::Call);
@@ -404,7 +404,7 @@ void StationList::rebuildColumns()
         int align = c == Column::Distance || c == Column::Bearing || c == Column::Snr || c == Column::Frequency
                         ? wxLIST_FORMAT_RIGHT
                         : wxLIST_FORMAT_LEFT;
-        table_->AppendColumn(columnLabel(c), (wxListColumnFormat)align, FromDIP(width));
+        table_->AppendColumn(wxString::FromUTF8(columnLabel(c)), (wxListColumnFormat)align, FromDIP(width));
     }
     for (size_t i = 0; i < columns_.size(); i++)
     {

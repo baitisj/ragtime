@@ -1,4 +1,5 @@
 #include "ragtime/radio/Bands.h"
+#include "ragtime/Translate.h"
 
 #include <cstdio>
 #include <string>
@@ -93,7 +94,7 @@ std::string dialPhrase(uint64_t hz)
 {
     if (hz == 0) return std::string();
     std::string band = bandOf(hz);
-    return (band.empty() ? std::string() : "on " + band + " ") + "at " + formatMHz(hz);
+    return band.empty() ? subst(tr("at {0}"), {formatMHz(hz)}) : subst(tr("on {0} at {1}"), {band, formatMHz(hz)});
 }
 
 const std::vector<uint64_t>& us60mChannelCentres()
@@ -143,24 +144,25 @@ std::string rangeText(const Span& s)
 std::string usDataRefusal(uint64_t dialHz)
 {
     if (on60mChannel(dialHz) != 0 || insideSegment(dialHz) != nullptr) return std::string();
-    std::string why = formatMHz(dialHz);
     if (bandOf(dialHz) == "60 m")
     {
         // Every channel's dial setting, in order, then the band segment.
-        why += " is on 60 m, where data goes out only centred on a channel (47 CFR 97.303(h)): the dial at ";
         const std::vector<uint64_t>& centres = us60mChannelCentres();
-        for (size_t i = 0; i < centres.size(); i++)
+        std::string dials;
+        for (size_t i = 0; i + 1 < centres.size(); i++)
         {
             std::string dial = formatMHz(centres[i] - US_60M_DIAL_BELOW_HZ);
-            if (i + 1 < centres.size()) dial = dial.substr(0, dial.size() - 4);
-            why += (i == 0 ? "" : i + 1 == centres.size() ? " or " : ", ") + dial;
+            dials += (i == 0 ? "" : ", ") + dial.substr(0, dial.size() - 4);
         }
+        const std::string last = centres.empty() ? std::string() : formatMHz(centres.back() - US_60M_DIAL_BELOW_HZ);
         const Span& seg = us60mSegment();
         Span room = {seg.lowHz + SEGMENT_MARGIN_HZ, seg.highHz - SEGMENT_MARGIN_HZ, seg.band};
-        why += " in USB, 1.5 kHz below the channel's centre, exactly; or in the band segment "
-               + rangeText(seg) + ", with the dial at " + rangeText(room) + ".";
-        return why;
+        return subst(tr("{0} is on 60 m, where data goes out only centred on a channel (47 CFR 97.303(h)): the dial "
+                        "at {1} or {2} in USB, 1.5 kHz below the channel's centre, exactly; or in the band segment "
+                        "{3}, with the dial at {4}."),
+                     {formatMHz(dialHz), dials, last, rangeText(seg), rangeText(room)});
     }
+    std::string why = formatMHz(dialHz);
     const Span* nearest = nullptr;
     uint64_t nearestHz = UINT64_MAX;
     for (const Span& s : usDataSegments())
@@ -172,22 +174,23 @@ std::string usDataRefusal(uint64_t dialHz)
             nearestHz = away;
         }
     }
-    why += " is outside the US data segments (47 CFR 97.305).";
+    why = subst(tr("{0} is outside the US data segments (47 CFR 97.305)."), {why});
     if (nearest != nullptr)
-        why += " The nearest is " + rangeText(*nearest) + " (" + nearest->band + "), with 3 kHz to spare at each edge.";
+        why += " " + subst(tr("The nearest is {0} ({1}), with 3 kHz to spare at each edge."),
+                           {rangeText(*nearest), nearest->band});
     return why;
 }
 
 std::string usDataPlace(uint64_t dialHz)
 {
     if (uint64_t centre = on60mChannel(dialHz))
-        return "Centred on the 60 m channel at " + formatMHz(centre)
-               + ": sending allowed, at up to 100 W ERP (47 CFR 97.313(i))";
+        return subst(tr("Centred on the 60 m channel at {0}: sending allowed, at up to 100 W ERP (47 CFR 97.313(i))"),
+                     {formatMHz(centre)});
     const Span* s = insideSegment(dialHz);
     if (s == nullptr) return std::string();
     if (s->lowHz == us60mSegment().lowHz)
-        return "Inside the 60 m band segment: sending allowed, at up to 9.15 W ERP, 15 W EIRP (47 CFR 97.313(i))";
-    return "Inside a US data segment: sending allowed";
+        return tr("Inside the 60 m band segment: sending allowed, at up to 9.15 W ERP, 15 W EIRP (47 CFR 97.313(i))");
+    return tr("Inside a US data segment: sending allowed");
 }
 
 } // namespace radio

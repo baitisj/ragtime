@@ -213,7 +213,7 @@ struct Message
 
 // "Queued", "Sending", "Waiting for the session to go idle", "Sent",
 // "Not sent", "Cancelled", "Acknowledged"; "" for one heard.
-const char* stateLabel(Message::State state);
+std::string stateLabel(Message::State state);
 
 // The ping row's words: "Ping W1AW, waiting for its pong", "Pong from W1AW
 // in 12 s: it hears us at −8.0 dB, we hear it at −3.5 dB", "W1AW pinged

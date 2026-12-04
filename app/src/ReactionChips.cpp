@@ -62,7 +62,7 @@ wxMenu* reactionMenu(int firstId, uint8_t current, bool canTakeBack, std::functi
             menu->AppendSeparator();
             words = true;
         }
-        menu->AppendCheckItem(id, wxString::FromUTF8(e.shown) + "   " + wxString::FromUTF8(e.name));
+        menu->AppendCheckItem(id, wxString::FromUTF8(e.shown) + "   " + wxGetTranslation(e.name));
         if (e.code == current) menu->Check(id, true);
         id++;
     }
@@ -92,7 +92,7 @@ std::string reactionNote(const std::string& from, uint8_t code, const std::strin
 {
     const ReactionEntry* e = reactionEntry(code);
     std::string what = reactionShown(code);
-    if (e != nullptr && !e->word) what += std::string(" (") + e->name + ")";
+    if (e != nullptr && !e->word) what += " (" + tr(e->name) + ")";
     std::string quoted = line;
     // Cut short between UTF-8 characters.
     if (line.size() > 40)

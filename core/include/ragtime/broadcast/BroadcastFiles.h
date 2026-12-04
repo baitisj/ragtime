@@ -138,7 +138,7 @@ struct BroadcastFile
 
 // "Sending", "Repairing", "Sent", "Cancelled", "Heard", "Receiving",
 // "Ignored", "Saved", "Incomplete", "Failed", "Expired".
-const char* stateLabel(BroadcastFile::State state);
+std::string stateLabel(BroadcastFile::State state);
 
 // Ours, sealed: its repairs in a few words, for its card and row. A round
 // going: "sending repairs to KC2G, 12 of 39 pieces"; else who asked and

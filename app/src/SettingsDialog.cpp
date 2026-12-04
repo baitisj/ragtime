@@ -568,7 +568,7 @@ wxWindow* SettingsDialog::rigPage(wxNotebook* book, const StationPrefs& prefs)
                         "ends, even when it keys nothing itself. With this ticked Ragtime keys the rig at PTT ON "
                         "and unkeys it at PTT OFF."));
     ptt_ = new wxChoice(box, wxID_ANY);
-    for (radio::PttMethod m : PTTS) ptt_->Append(radio::pttLabel(m));
+    for (radio::PttMethod m : PTTS) ptt_->Append(wxGetTranslation(radio::pttLabel(m)));
     ptt_->SetSelection(indexOf(PTTS, r.ptt));
     ptt_->SetToolTip(_("CAT keys the rig by a command on its port; data audio takes the sound from the rear data "
                      "port (USB on most rigs). DTR and RTS key it with a line of a serial port, the rig's own or "
@@ -787,7 +787,7 @@ void SettingsDialog::onTestTimer(wxTimerEvent& event)
     }
     else if (!s.open && !s.problem.empty())
     {
-        result = utf8(s.problem.substr(0, s.problem.find("; trying again")));
+        result = utf8(s.problem.substr(0, s.problem.find(tr("; trying again"))));
         testResult_->SetForegroundColour(badText());
         done = true;
     }

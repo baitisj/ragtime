@@ -1,4 +1,5 @@
 #include "ragtime/broadcast/Seals.h"
+#include "ragtime/Translate.h"
 
 #include <algorithm>
 #include <cmath>
@@ -92,6 +93,22 @@ const char* refusalText(uint8_t reason)
             return "closed its repairs";
     }
     return "won't repair it";
+}
+
+std::string refusalLine(uint8_t reason, const std::string& from)
+{
+    switch ((protocol::RefusalReason)reason)
+    {
+        case protocol::RefusalReason::StoppedSharing:
+            return subst(tr("{0} stopped sharing it"), {from});
+        case protocol::RefusalReason::Cancelled:
+            return subst(tr("{0} cancelled it"), {from});
+        case protocol::RefusalReason::NotHeld:
+            return subst(tr("{0} no longer holds it"), {from});
+        case protocol::RefusalReason::Closed:
+            return subst(tr("{0} closed its repairs"), {from});
+    }
+    return subst(tr("{0} won't repair it"), {from});
 }
 
 size_t Seals::Lack::missingItems() const

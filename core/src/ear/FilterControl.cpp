@@ -1,4 +1,5 @@
 #include "ragtime/ear/FilterControl.h"
+#include "ragtime/Translate.h"
 
 #include <algorithm>
 #include <cmath>
@@ -94,9 +95,9 @@ std::string NotchModel::stepName(std::optional<int> step, int steps) const
     int rank = 0;
     for (int k = 0; k < steps; k++)
         if (k != *step && (widthAt(k, steps) < w || (widthAt(k, steps) == w && k < *step))) rank++;
-    if (steps == 2) return rank == 0 ? "Narrow" : "Wide";
-    if (steps == 3) return rank == 0 ? "Narrow" : rank == 1 ? "Mid" : "Wide";
-    return "width " + std::to_string(rank + 1);
+    if (steps == 2) return rank == 0 ? tr("Narrow") : tr("Wide");
+    if (steps == 3) return rank == 0 ? tr("Narrow") : rank == 1 ? tr("Mid") : tr("Wide");
+    return subst(tr("width {0}"), {std::to_string(rank + 1)});
 }
 
 std::string NotchModel::text() const
@@ -186,18 +187,18 @@ std::string notchChangeText(const RigFilter& from, const RigFilter& to, const No
 {
     const bool was = from.notchOn && *from.notchOn, is = to.notchOn && *to.notchOn;
     if (!was && !is) return std::string();
-    if (!is) return "Notch off";
+    if (!is) return tr("Notch off");
     const std::optional<double> toHz = notchCentre(to, m), fromHz = notchCentre(from, m);
-    if (!was) return toHz ? "Notch on at " + std::to_string(tens(*toHz)) + " Hz" : std::string("Notch on");
+    if (!was) return toHz ? subst(tr("Notch on at {0} Hz"), {std::to_string(tens(*toHz))}) : tr("Notch on");
     // Its width, where that alone changed.
     const bool widens = to.notchWidth && from.notchWidth && *to.notchWidth != *from.notchWidth;
-    const std::string width = widens ? "Notch " + m.stepName(from.notchWidth, from.notchWidths) + ARROW +
-                                           m.stepName(to.notchWidth, to.notchWidths)
+    const std::string width = widens ? subst(tr("Notch {0}"), {m.stepName(from.notchWidth, from.notchWidths) + ARROW +
+                                                               m.stepName(to.notchWidth, to.notchWidths)})
                                      : std::string();
     if (!toHz || !fromHz) return width;
     const int at = tens(*toHz), before = tens(*fromHz);
     if (before == at) return width;
-    return "Notch " + std::to_string(before) + ARROW + std::to_string(at) + " Hz" +
+    return subst(tr("Notch {0} Hz"), {std::to_string(before) + ARROW + std::to_string(at)}) +
            (widens ? ", " + m.stepName(to.notchWidth, to.notchWidths) : std::string());
 }
 
@@ -473,17 +474,18 @@ bool cutsData2G(const Span& span, bool narrow)
 std::string changeText(const Span& from, const Span& to)
 {
     const int dl = tens(to.lowHz - from.lowHz), dh = tens(to.highHz - from.highHz);
-    auto edge = [](const char* name, double a, double b) {
-        return std::string(name) + " " + std::to_string(tens(a)) + ARROW + std::to_string(tens(b)) + " Hz";
+    auto edge = [](const std::string& pattern, double a, double b) {
+        return subst(pattern, {std::to_string(tens(a)) + ARROW + std::to_string(tens(b))});
     };
-    if (dl == 0 && dh == 0) return "No change";
-    if (dl == 0) return edge("High edge", from.highHz, to.highHz);
-    if (dh == 0) return edge("Low edge", from.lowHz, to.lowHz);
-    if (dl == dh) return "Shifted " + std::to_string(std::abs(dl)) + " Hz " + (dl > 0 ? "up" : "down");
+    if (dl == 0 && dh == 0) return tr("No change");
+    if (dl == 0) return edge(tr("High edge {0} Hz"), from.highHz, to.highHz);
+    if (dh == 0) return edge(tr("Low edge {0} Hz"), from.lowHz, to.lowHz);
+    if (dl == dh)
+        return subst(dl > 0 ? tr("Shifted {0} Hz up") : tr("Shifted {0} Hz down"), {std::to_string(std::abs(dl))});
     if (dl == -dh)
-        return "Width " + std::to_string(tens(from.highHz) - tens(from.lowHz)) + ARROW +
-               std::to_string(tens(to.highHz) - tens(to.lowHz)) + " Hz";
-    return edge("Low edge", from.lowHz, to.lowHz) + ", " + edge("high edge", from.highHz, to.highHz);
+        return subst(tr("Width {0} Hz"), {std::to_string(tens(from.highHz) - tens(from.lowHz)) + ARROW +
+                                          std::to_string(tens(to.highHz) - tens(to.lowHz))});
+    return edge(tr("Low edge {0} Hz"), from.lowHz, to.lowHz) + ", " + edge(tr("high edge {0} Hz"), from.highHz, to.highHz);
 }
 
 void FilterEdit::seen(const RigFilter& f)
@@ -675,18 +677,18 @@ void Calibration::measured(const Span& span)
     const double movedUp = moved(spans_[1], spans_[2]);
     const double movedDown = moved(spans_[3], spans_[4]);
     const double kUp = movedUp / (up2 - up1), kDown = movedDown / (down2 - down1);
-    char text[240];
+    char text[512];
     if (std::fabs(movedUp) < LEAST_HZ || std::fabs(movedDown) < LEAST_HZ)
     {
         if (ifShift_)
             std::snprintf(text, sizeof text,
-                          "The edges hardly moved (%d Hz for 200 Hz of shift up, %d Hz down): the rig may not "
-                          "take IF SHIFT in this mode, or the band is too quiet to see",
+                          tr("The edges hardly moved (%d Hz for 200 Hz of shift up, %d Hz down): the rig may not "
+                          "take IF SHIFT in this mode, or the band is too quiet to see").c_str(),
                           tens(movedUp), tens(-movedDown));
         else
             std::snprintf(text, sizeof text,
-                          "The edges hardly moved (%d Hz for a turn up, %d Hz for a turn down): this rig's knobs may "
-                          "not be the twin PBT, or the band is too quiet to see",
+                          tr("The edges hardly moved (%d Hz for a turn up, %d Hz for a turn down): this rig's knobs may "
+                          "not be the twin PBT, or the band is too quiet to see").c_str(),
                           tens(movedUp), tens(movedDown));
         problem_ = text;
         return;
@@ -694,19 +696,19 @@ void Calibration::measured(const Span& span)
     if ((kUp > 0) != (kDown > 0) || std::fabs(kUp - kDown) > AGREE * std::max(std::fabs(kUp), std::fabs(kDown)))
     {
         if (ifShift_)
-            std::snprintf(text, sizeof text, "The shifts up and down disagreed (%d and %d Hz for 200 Hz): try again "
-                                             "on a steadier band",
+            std::snprintf(text, sizeof text, tr("The shifts up and down disagreed (%d and %d Hz for 200 Hz): try again "
+                                             "on a steadier band").c_str(),
                           tens(kUp * IF_STEP_HZ), tens(kDown * IF_STEP_HZ));
         else
-            std::snprintf(text, sizeof text, "The two knobs disagreed (%d and %d Hz for a full turn): try again on a "
-                                             "steadier band",
+            std::snprintf(text, sizeof text, tr("The two knobs disagreed (%d and %d Hz for a full turn): try again on a "
+                                             "steadier band").c_str(),
                           tens(kUp), tens(kDown));
         problem_ = text;
         return;
     }
     if (ifShift_ && (std::fabs(kUp + kDown) / 2 < IF_LEAST || std::fabs(kUp + kDown) / 2 > IF_MOST))
     {
-        std::snprintf(text, sizeof text, "200 Hz of IF SHIFT moved the edges %d Hz: that is no IF SHIFT to go by",
+        std::snprintf(text, sizeof text, tr("200 Hz of IF SHIFT moved the edges %d Hz: that is no IF SHIFT to go by").c_str(),
                       tens((kUp + kDown) / 2 * IF_STEP_HZ));
         problem_ = text;
         return;
@@ -742,23 +744,23 @@ std::string Calibration::stepText() const
     {
         switch (step_)
         {
-        case 0: return "Measuring with IF SHIFT centred (1 of 5)";
-        case 1: return "Measuring with IF SHIFT at +200 Hz (2 of 5)";
-        case 2: return "Measuring with IF SHIFT at +400 Hz (3 of 5)";
-        case 3: return "Measuring with IF SHIFT at -200 Hz (4 of 5)";
-        case 4: return "Measuring with IF SHIFT at -400 Hz (5 of 5)";
-        case PUT_BACK: return "Putting the shift back";
+        case 0: return tr("Measuring with IF SHIFT centred (1 of 5)");
+        case 1: return tr("Measuring with IF SHIFT at +200 Hz (2 of 5)");
+        case 2: return tr("Measuring with IF SHIFT at +400 Hz (3 of 5)");
+        case 3: return tr("Measuring with IF SHIFT at -200 Hz (4 of 5)");
+        case 4: return tr("Measuring with IF SHIFT at -400 Hz (5 of 5)");
+        case PUT_BACK: return tr("Putting the shift back");
         default: return std::string();
         }
     }
     switch (step_)
     {
-    case 0: return "Measuring with the knobs centred (1 of 5)";
-    case 1: return "Measuring with PBT_IN turned up (2 of 5)";
-    case 2: return "Measuring with PBT_IN turned up further (3 of 5)";
-    case 3: return "Measuring with PBT_OUT turned down (4 of 5)";
-    case 4: return "Measuring with PBT_OUT turned down further (5 of 5)";
-    case PUT_BACK: return "Putting the knobs back";
+    case 0: return tr("Measuring with the knobs centred (1 of 5)");
+    case 1: return tr("Measuring with PBT_IN turned up (2 of 5)");
+    case 2: return tr("Measuring with PBT_IN turned up further (3 of 5)");
+    case 3: return tr("Measuring with PBT_OUT turned down (4 of 5)");
+    case 4: return tr("Measuring with PBT_OUT turned down further (5 of 5)");
+    case PUT_BACK: return tr("Putting the knobs back");
     default: break;
     }
     return std::string();

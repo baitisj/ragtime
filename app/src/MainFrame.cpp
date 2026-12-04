@@ -543,7 +543,7 @@ void MainFrame::buildMenus()
     auto* columns = new wxMenu;
     for (broadcast::Column c : broadcast::ALL_COLUMNS)
     {
-        columns->AppendCheckItem(StationList::ID_COLUMN_FIRST + (int)c, broadcast::columnLabel(c));
+        columns->AppendCheckItem(StationList::ID_COLUMN_FIRST + (int)c, wxString::FromUTF8(broadcast::columnLabel(c)));
     }
     viewMenu_->AppendSubMenu(columns, _("Station &columns"),
                              _("The station table's columns, shown while Globus is off"));
@@ -3197,7 +3197,7 @@ bool MainFrame::fileCard(uint64_t id, FileCard& card)
             if (f.refusal)
             {
                 // The sender said no: asking again would only hear no again.
-                std::string why = f.from + " " + broadcast::refusalText(*f.refusal);
+                std::string why = broadcast::refusalLine(*f.refusal, f.from);
                 card.state = subst(tr("Not repaired: {0}, {1} kept. It comes whole if {2} sends it again"),
                                    {why, pieces, f.from});
                 card.menu[0] = {"", subst(tr("Can't ask again: {0}"), {why})};

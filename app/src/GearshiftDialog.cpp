@@ -244,7 +244,7 @@ private:
         const wxFont small = GetFont().Smaller();
         std::vector<wxString> labels;
         for (Modulation kind : LEGEND_KINDS)
-            labels.push_back(modulationLabel(kind));
+            labels.push_back(wxGetTranslation(modulationLabel(kind)));
         labels.push_back(wxString::Format(_("wider than %s"), widthLabel(shift_.effectiveWidth())));
         std::vector<LegendItem> items;
         double x = left, y = 10;
@@ -587,10 +587,10 @@ private:
                       : onNeedle ? needleTip(*noise_.dbOverS9)
                             : utf8(shift_.shortName(hovered->name)) + "   " + utf8(hovered->name) + "\n"
                                   + wxString::Format("%d Hz", hovered->widthHz) + wxString::FromUTF8(" \xC2\xB7 ")
-                                  + modulationLabel(hovered->modulation) + "\n"
+                                  + wxGetTranslation(modulationLabel(hovered->modulation)) + "\n"
                                   + utf8(formatSpeed(hovered->bitsPerSecond)) + "\n"
                                   + wxString::Format(_("%s on a %s path"), utf8(formatDb(*hovered->thresholdOn(shift_.path()))),
-                                                     pathLabel(shift_.path()));
+                                                     wxGetTranslation(pathLabel(shift_.path())));
                 gc->SetFont(small, ink);
                 const TextLines lines = measureLines(*gc, text);
                 const double w = lines.width, h = lines.height;
@@ -797,11 +797,11 @@ GearshiftDialog::GearshiftDialog(wxWindow* owner, bool onTop, Gearshift& shift, 
     for (std::size_t i = 0; i < ALL_PATHS.size(); i++)
     {
         const Path path = ALL_PATHS[i];
-        auto* chip = new wxToggleButton(panel, wxID_ANY, pathLabel(path), wxDefaultPosition,
+        auto* chip = new wxToggleButton(panel, wxID_ANY, wxGetTranslation(pathLabel(path)), wxDefaultPosition,
                                         wxDefaultSize, wxBU_EXACTFIT);
         chip->SetToolTip(path == Path::Calm
                              ? _("No fading (AWGN)")
-                             : wxString::Format(_("ITU-R F.1487 %s fading channel"), pathLabel(path)));
+                             : wxString::Format(_("ITU-R F.1487 %s fading channel"), wxGetTranslation(pathLabel(path))));
         chip->Bind(wxEVT_TOGGLEBUTTON, [this, path](wxCommandEvent&) {
             shift_.setPath(path);
             changed();

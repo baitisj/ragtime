@@ -1,4 +1,5 @@
 #include "ragtime/radio/RigSettings.h"
+#include "ragtime/Translate.h"
 
 #include <cstddef>
 
@@ -95,8 +96,8 @@ const char* pttLabel(PttMethod ptt)
 {
     switch (ptt)
     {
-    case PttMethod::CatData: return "CAT, data audio (rear port)";
-    case PttMethod::CatMic: return "CAT, the radio's usual audio";
+    case PttMethod::CatData: return RT_N_("CAT, data audio (rear port)");
+    case PttMethod::CatMic: return RT_N_("CAT, the radio's usual audio");
     case PttMethod::Dtr: return "DTR";
     case PttMethod::Rts: return "RTS";
     }
@@ -119,7 +120,7 @@ bool parseBackendConf(const std::string& text, std::vector<std::pair<std::string
         size_t equals = word.find('=');
         if (equals == std::string::npos || equals == 0)
         {
-            problem = "\"" + word + "\" isn't a backend setting: write name=value, such as civaddr=0x88.";
+            problem = subst(tr("\"{0}\" isn't a backend setting: write name=value, such as civaddr=0x88."), {word});
             out.clear();
             return false;
         }
@@ -135,8 +136,8 @@ std::vector<std::pair<std::string, std::string>> hamlibConf(const RigSettings& s
     if (!parseBackendConf(s.backendConf, backend, problem)) return conf;
     if (s.port.empty() && port != PortType::None)
     {
-        problem = port == PortType::Network ? "No address for the rig: write host:port."
-                                            : "No port for the rig: name its serial port.";
+        problem = port == PortType::Network ? tr("No address for the rig: write host:port.")
+                                            : tr("No port for the rig: name its serial port.");
         return conf;
     }
     if (port != PortType::None) conf.push_back({"rig_pathname", s.port});

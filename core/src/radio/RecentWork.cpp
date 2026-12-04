@@ -1,4 +1,5 @@
 #include "ragtime/radio/RecentWork.h"
+#include "ragtime/Translate.h"
 
 #include <algorithm>
 #include <cmath>
@@ -25,7 +26,7 @@ constexpr uint64_t HOUR_MS = 60ull * 60 * 1000;
 
 std::string days(size_t n)
 {
-    return std::to_string(n) + (n == 1 ? " day" : " days");
+    return subst(trn("{0} day", "{0} days", (unsigned long)n), {std::to_string(n)});
 }
 
 // Within HOUR_SPREAD of the hour now, round midnight.
@@ -42,9 +43,9 @@ const char* workOrderLabel(WorkOrder order)
 {
     switch (order)
     {
-    case WorkOrder::LikelyNow: return "Likely now";
-    case WorkOrder::MostWorked: return "Most worked";
-    case WorkOrder::Latest: return "Latest";
+    case WorkOrder::LikelyNow: return RT_N_("Likely now");
+    case WorkOrder::MostWorked: return RT_N_("Most worked");
+    case WorkOrder::Latest: return RT_N_("Latest");
     }
     return "";
 }
@@ -168,12 +169,13 @@ std::string workLine(const WorkRow& row, const std::string& shownBand)
     std::string line;
     if (row.hourDays > 0)
     {
-        line = "At this hour " + days(row.hourDays);
+        line = subst(tr("At this hour {0}"), {days(row.hourDays)});
         if (!row.hourBand.empty() && row.hourBand != shownBand) line += ", " + row.hourBand;
     }
     if (row.workedDays > 0)
-        line += line.empty() ? "Worked " + days(row.workedDays) : " \xc2\xb7 worked " + std::to_string(row.workedDays);
-    if (line.empty()) line = "Heard " + days(row.heardDays);
+        line += line.empty() ? subst(tr("Worked {0}"), {days(row.workedDays)})
+                             : " \xc2\xb7 " + subst(tr("worked {0}"), {std::to_string(row.workedDays)});
+    if (line.empty()) line = subst(tr("Heard {0}"), {days(row.heardDays)});
     return line;
 }
 
@@ -202,36 +204,39 @@ std::string workPlace(const WorkRow& row, const std::string& homeLocator)
 std::string workTip(const WorkRow& row, const RecentWork& work, uint64_t nowMs, const std::string& homeLocator)
 {
     std::string tip = row.call;
-    if (row.onNow) tip += ", on now";
+    if (row.onNow) tip += tr(", on now");
     tip += "\n";
     std::string place = workPlace(row, homeLocator);
-    tip += place.empty() ? std::string("No locator heard from it.") : "Last at " + place + ".";
+    tip += place.empty() ? tr("No locator heard from it.") : subst(tr("Last at {0}."), {place});
     tip += "\n";
     if (row.heardDays == 0)
     {
-        tip += "Not heard in the last " + days(work.days) + ".";
+        tip += subst(tr("Not heard in the last {0}."), {days(work.days)});
     }
     else
     {
-        tip += "Heard on " + std::to_string(row.heardDays) + " of the last " + days(work.days) + ", last "
-               + broadcast::heardAgo(row.lastHeardMs, nowMs) + ".";
-        if (!row.lastBand.empty()) tip += " Last on " + row.lastBand + ".";
-        tip += "\nAt this hour (" + hourSpan(work.hour) + (work.band.empty() ? "" : ", " + work.band) + "): ";
+        tip += subst(tr("Heard on {0} of the last {1}, last {2}."),
+                     {std::to_string(row.heardDays), days(work.days), broadcast::heardAgo(row.lastHeardMs, nowMs)});
+        if (!row.lastBand.empty()) tip += " " + subst(tr("Last on {0}."), {row.lastBand});
+        tip += "\n" + subst(tr("At this hour ({0}): "), {hourSpan(work.hour) + (work.band.empty() ? "" : ", " + work.band)});
         if (row.hourDays == 0)
-            tip += "never.";
+            tip += tr("never.");
         else
-            tip += days(row.hourDays) + (row.hourBand.empty() || !work.band.empty() ? "" : ", most on " + row.hourBand)
+            tip += (row.hourBand.empty() || !work.band.empty()
+                        ? days(row.hourDays)
+                        : subst(tr("{0}, most on {1}"), {days(row.hourDays), row.hourBand}))
                    + ".";
     }
     if (row.workedDays > 0)
     {
-        tip += "\nWorked on " + days(row.workedDays) + ", last " + broadcast::heardAgo(row.lastWorkedMs, nowMs) + ".";
-        if (row.heardDays == 0 && !row.lastBand.empty()) tip += " Last on " + row.lastBand + ".";
+        tip += "\n" + subst(tr("Worked on {0}, last {1}."),
+                            {days(row.workedDays), broadcast::heardAgo(row.lastWorkedMs, nowMs)});
+        if (row.heardDays == 0 && !row.lastBand.empty()) tip += " " + subst(tr("Last on {0}."), {row.lastBand});
     }
     else
-        tip += "\nNot worked: no session or message with it.";
-    tip += "\nLikely now: (1 + " + std::to_string(row.workedDays) + " worked) \xc3\x97 (1 + "
-           + std::to_string(row.hourDays) + " at this hour) = " + std::to_string(row.score) + ".";
+        tip += "\n" + tr("Not worked: no session or message with it.");
+    tip += "\n" + subst(tr("Likely now: (1 + {0} worked) \xc3\x97 (1 + {1} at this hour) = {2}."),
+                        {std::to_string(row.workedDays), std::to_string(row.hourDays), std::to_string(row.score)});
     return tip;
 }
 

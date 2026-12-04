@@ -1,4 +1,5 @@
 #include "ragtime/gearbox/Submodes.h"
+#include "ragtime/Translate.h"
 
 #include <algorithm>
 #include <cmath>
@@ -15,10 +16,10 @@ const char* pathLabel(Path path)
 {
     switch (path)
     {
-    case Path::Calm: return "Calm";
-    case Path::Good: return "Good";
-    case Path::Poor: return "Poor";
-    case Path::Disturbed: return "Disturbed";
+    case Path::Calm: return RT_N_("Calm");
+    case Path::Good: return RT_N_("Good");
+    case Path::Poor: return RT_N_("Poor");
+    case Path::Disturbed: return RT_N_("Disturbed");
     }
     return "";
 }
@@ -88,7 +89,7 @@ const char* modulationLabel(Modulation modulation)
     case Modulation::Qam64: return "64-QAM";
     case Modulation::Qam256: return "256-QAM";
     case Modulation::Polar: return "Polar";
-    case Modulation::Other: return "Other";
+    case Modulation::Other: return RT_N_("Other");
     }
     return "";
 }

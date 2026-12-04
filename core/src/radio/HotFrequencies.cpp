@@ -1,4 +1,5 @@
 #include "ragtime/radio/HotFrequencies.h"
+#include "ragtime/Translate.h"
 
 #include <algorithm>
 #include <cctype>
@@ -206,7 +207,7 @@ HotFrequencyList parseHotFrequencies(const std::string& text)
         }
         line = trim(line);
         if (line.empty()) continue;
-        const std::string where = "line " + std::to_string(number) + ": ";
+        const std::string where = std::to_string(number);
         if (std::optional<uint64_t> hz = parseFrequency(line))
         {
             list.entries.push_back(HotFrequency{*hz, note, HotWidth::Leave});
@@ -236,9 +237,10 @@ HotFrequencyList parseHotFrequencies(const std::string& text)
         // Skipped whole rather than tuned without its bandwidth: "7 066"
         // is a typo, not 7 MHz.
         if (!badWidth.empty())
-            list.problems.push_back(where + "\"" + line + "\": \"" + badWidth + "\" is no bandwidth (500 or wide)");
+            list.problems.push_back(
+                subst(tr("line {0}: \"{1}\": \"{2}\" is no bandwidth (500 or wide)"), {where, line, badWidth}));
         else
-            list.problems.push_back(where + "\"" + line + "\" is no frequency in MHz");
+            list.problems.push_back(subst(tr("line {0}: \"{1}\" is no frequency in MHz"), {where, line}));
     }
     return list;
 }

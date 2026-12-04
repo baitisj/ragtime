@@ -1,4 +1,5 @@
 #include "ragtime/voice/Devices.h"
+#include "ragtime/Translate.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -169,24 +170,27 @@ DevicePick pickDevice(const std::vector<ear::GraphNode>& allowed, const Devices&
 
 std::string describe(const DevicePick& pick, bool microphone)
 {
-    const std::string what = microphone ? "microphone" : "speaker";
     switch (pick.why)
     {
     case Pick::Chosen:
-        return "Using " + label(pick.node);
+        return subst(tr("Using {0}"), {label(pick.node)});
     case Pick::Default:
-        return "Using " + label(pick.node) + ", the system's " + (microphone ? "input" : "output");
+        return subst(microphone ? tr("Using {0}, the system's input") : tr("Using {0}, the system's output"),
+                     {label(pick.node)});
     case Pick::InsteadOfRadio:
-        return "Using " + label(pick.node) + ": the system's " + (microphone ? "input" : "output") +
-               " is the radio's";
+        return subst(microphone ? tr("Using {0}: the system's input is the radio's")
+                                : tr("Using {0}: the system's output is the radio's"),
+                     {label(pick.node)});
     case Pick::Missing:
-        return "The " + what + " picked isn't there: plug it in, or pick another";
+        return microphone ? tr("The microphone picked isn't there: plug it in, or pick another")
+                          : tr("The speaker picked isn't there: plug it in, or pick another");
     case Pick::Refused:
-        return "That is the radio's sound card: pick your own " + what;
+        return microphone ? tr("That is the radio's sound card: pick your own microphone")
+                          : tr("That is the radio's sound card: pick your own speaker");
     case Pick::None:
         break;
     }
-    return microphone ? "No microphone found, other than the radio's" : "No speaker found, other than the radio's";
+    return microphone ? tr("No microphone found, other than the radio's") : tr("No speaker found, other than the radio's");
 }
 
 std::string joinNames(const std::vector<std::string>& names)
