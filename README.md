@@ -58,7 +58,7 @@ modem. Current features include:
   Ubuntu, `hunspell-en-us`), the Windows spell checker, the Mac's own.
   Settings > Spelling turns it off, picks the language and edits your
   words. With no dictionary, nothing is underlined.
-- In English or French: Ragtime follows the system's language, or the
+- In English, French, German, Spanish or Russian: Ragtime follows the system's language, or the
   one picked in Settings > Station > Language (from its next start).
   What goes on the air never changes with it: Q-codes, roll calls and
   the rest stay as every station expects them.
@@ -241,8 +241,8 @@ have them under their own names.
 | libheif, with its libde265 plugin | `libheif-dev libheif-plugin-libde265` | Pictures read from HEIF (phones' `.heic`) | `-DRAGTIME_HEIF=OFF` |
 | Enchant 2 or Hunspell, and a dictionary | `libenchant-2-2` or `libhunspell-1.7-0`, and `hunspell-en-us` | Spelling in the entry lines, loaded at run time: nothing is needed to build | Nothing is underlined |
 | git | `git` | Building libsotto for voice when configuring (below) | `-DRAGTIME_BUILD_SOTTO=OFF`, or a warning and no voice |
-| gettext | `gettext` | The French translation (`po/`), compiled when building | A warning, and English only |
-| wxWidgets' own translations | `wx3.2-i18n` | wxWidgets' own words in French, at run time (GTK's buttons come with the desktop's French) | Those stay in English |
+| gettext | `gettext` | The translations (`po/`), compiled when building | A warning, and English only |
+| wxWidgets' own translations | `wx3.2-i18n` | wxWidgets' own words in those languages, at run time (GTK's buttons come with the desktop's language pack) | Those stay in English |
 
 Warnings are errors by default. If a compiler we haven't tried stops
 the build on a warning, `-DRAGTIME_WERROR=OFF` lets it finish, and we'd
