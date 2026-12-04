@@ -6,6 +6,7 @@
 #include <wx/stattext.h>
 
 #include "Html.h"
+#include "Language.h"
 #include "Theme.h"
 
 FindStrip::FindStrip(wxWindow* parent) : wxPanel(parent, wxID_ANY)
@@ -14,14 +15,14 @@ FindStrip::FindStrip(wxWindow* parent) : wxPanel(parent, wxID_ANY)
     label_ = new wxStaticText(this, wxID_ANY, wxEmptyString);
     earlier_ = new wxButton(this, wxID_ANY, wxString::FromUTF8("\xe2\x96\xb2"), wxDefaultPosition, wxDefaultSize,
                             wxBU_EXACTFIT);
-    earlier_->SetToolTip("The earlier line found here");
+    earlier_->SetToolTip(_("The earlier line found here"));
     later_ = new wxButton(this, wxID_ANY, wxString::FromUTF8("\xe2\x96\xbc"), wxDefaultPosition, wxDefaultSize,
                           wxBU_EXACTFIT);
-    later_->SetToolTip("The later line found here");
-    auto* back = new wxButton(this, wxID_ANY, "Back to search");
+    later_->SetToolTip(_("The later line found here"));
+    auto* back = new wxButton(this, wxID_ANY, _("Back to search"));
     auto* close = new wxButton(this, wxID_ANY, wxString::FromUTF8("\xe2\x9c\x95"), wxDefaultPosition, wxDefaultSize,
                                wxBU_EXACTFIT);
-    close->SetToolTip("Close this strip (Esc)");
+    close->SetToolTip(_("Close this strip (Esc)"));
 
     auto* sizer = new wxBoxSizer(wxHORIZONTAL);
     sizer->Add(label_, 0, wxALIGN_CENTER_VERTICAL | wxLEFT | wxRIGHT, FromDIP(6));

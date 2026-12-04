@@ -1,4 +1,5 @@
 #include "GlobusView.h"
+#include "../Language.h"
 
 #include <algorithm>
 #include <cmath>
@@ -72,9 +73,9 @@ constexpr double HOVER_PAD = 3.0;
 
 // How to work the globe. It shows off the globe only: over it, the tooltip
 // would cover the locator in the corner.
-const char* const HELP = "Drag the globe to spin it and hold it to stop it; turn the mouse wheel over it to "
+const char* const HELP = RT_N_("Drag the globe to spin it and hold it to stop it; turn the mouse wheel over it to "
                          "zoom; double-click to fit the path again; right-click it for its menu. Over the "
-                         "globe, the locator under the pointer shows in the lower right corner.";
+                         "globe, the locator under the pointer shows in the lower right corner.");
 
 // A station's dot is under the pointer this far from its middle.
 constexpr double DOT_REACH = DOT_RADIUS + 3.0;
@@ -178,7 +179,7 @@ GlobusView::GlobusView(wxWindow* parent, wxWindowID id)
     roller_.jump(fitted());
     setTime((std::int64_t)std::time(nullptr));
 
-    SetToolTip(HELP);
+    SetToolTip(wxGetTranslation(HELP));
     SetCursor(wxCursor(wxCURSOR_HAND));
     Bind(wxEVT_PAINT, &GlobusView::OnPaint, this);
     Bind(wxEVT_SIZE, &GlobusView::OnSize, this);
@@ -428,7 +429,7 @@ void GlobusView::OnMouseMove(wxMouseEvent& event)
     {
         helpHidden_ = overGlobe;
         if (overGlobe) UnsetToolTip();
-        else SetToolTip(HELP);
+        else SetToolTip(wxGetTranslation(HELP));
     }
     if (!roller_.held())
     {
@@ -458,7 +459,7 @@ void GlobusView::OnMouseLeave(wxMouseEvent&)
     if (helpHidden_)
     {
         helpHidden_ = false;
-        SetToolTip(HELP);
+        SetToolTip(wxGetTranslation(HELP));
     }
 }
 

@@ -1,3 +1,4 @@
+#include "Language.h"
 #include "TxLamp.h"
 
 #include <memory>
@@ -17,7 +18,7 @@ TxLamp::TxLamp(wxWindow* parent, wxWindowID id)
     : wxControl(parent, id, wxDefaultPosition, wxDefaultSize, wxBORDER_NONE)
 {
     SetBackgroundStyle(wxBG_STYLE_PAINT);
-    SetToolTip("Lit while data2g-host is transmitting");
+    SetToolTip(_("Lit while data2g-host is transmitting"));
     Bind(wxEVT_PAINT, &TxLamp::OnPaint, this);
 }
 
@@ -32,7 +33,7 @@ wxSize TxLamp::DoGetBestClientSize() const
 {
     wxClientDC dc(const_cast<TxLamp*>(this));
     dc.SetFont(GetFont().Bold());
-    wxSize text = dc.GetTextExtent("TX Off");
+    wxSize text = dc.GetTextExtent(_("TX Off"));
     return wxSize(text.x + FromDIP(20), text.y + FromDIP(8));
 }
 
@@ -65,7 +66,7 @@ void TxLamp::OnPaint(wxPaintEvent&)
 
     wxFont font = GetFont().Bold();
     gc->SetFont(font, text);
-    wxString label = on_ ? "TX" : "TX Off";
+    wxString label = on_ ? "TX" : _("TX Off");
     double w = 0, h = 0;
     gc->GetTextExtent(label, &w, &h);
     gc->DrawText(label, (size.x - w) / 2.0, (size.y - h) / 2.0);

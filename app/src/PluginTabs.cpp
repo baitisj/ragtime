@@ -1,3 +1,4 @@
+#include "Language.h"
 #include "PluginTabs.h"
 #include "TabBook.h"
 
@@ -1108,7 +1109,7 @@ public:
     using Done = std::function<void(const std::optional<json::Value>& values)>;
 
     PluginForm(wxWindow* parent, const plugin::Form& form, const wxString& from, Done done)
-        : wxDialog(parent, wxID_ANY, utf8(form.title.empty() ? std::string("Plugin") : form.title) + from),
+        : wxDialog(parent, wxID_ANY, utf8(form.title.empty() ? std::string(tr("Plugin")) : form.title) + from),
           form_(form), done_(std::move(done))
     {
         auto* sizer = new wxBoxSizer(wxVERTICAL);
@@ -1385,9 +1386,9 @@ std::string PluginTabs::image(const std::string& plugin, const std::string& id, 
     wxImage img;
     {
         wxLogNull quiet;
-        if (!img.LoadFile(in, wxBITMAP_TYPE_PNG) || !img.IsOk()) return "not a PNG";
+        if (!img.LoadFile(in, wxBITMAP_TYPE_PNG) || !img.IsOk()) return tr("not a PNG");
     }
-    if (img.GetWidth() > 4096 || img.GetHeight() > 4096) return "a picture is 4096 pixels a side at most";
+    if (img.GetWidth() > 4096 || img.GetHeight() > 4096) return tr("a picture is 4096 pixels a side at most");
     images_[plugin][id] = wxBitmap(img);
     for (auto& [key, t] : tabs_)
         if (key.first == plugin) t->canvas()->Refresh(false);

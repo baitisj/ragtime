@@ -1,3 +1,4 @@
+#include "Language.h"
 #include "PictureFrame.h"
 
 #include <algorithm>
@@ -42,18 +43,18 @@ PictureFrame::PictureFrame(wxWindow* parent, const wxString& title, const std::s
     auto* panel = new wxPanel(this);
     auto* sizer = new wxBoxSizer(wxVERTICAL);
     view_ = new PictureView(panel, FromDIP(wxSize(400, 300)), true);
-    view_->setNote("Nothing to show yet");
-    view_->SetToolTip("The wheel zooms, a drag moves it, a double click goes between Fit and 1:1");
+    view_->setNote(_("Nothing to show yet"));
+    view_->SetToolTip(_("The wheel zooms, a drag moves it, a double click goes between Fit and 1:1"));
     sizer->Add(view_, 1, wxEXPAND);
 
     auto* row = new wxBoxSizer(wxHORIZONTAL);
-    auto* fit = new wxButton(panel, wxID_ANY, "Fit", wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
+    auto* fit = new wxButton(panel, wxID_ANY, _("Fit"), wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
     auto* one = new wxButton(panel, wxID_ANY, "1:1", wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
     zoom_ = new wxSlider(panel, wxID_ANY, 0, sliderFor(PictureView::MIN_SCALE), sliderFor(PictureView::MAX_SCALE));
-    zoom_->SetToolTip("Zoom");
+    zoom_->SetToolTip(_("Zoom"));
     zoomText_ = new wxStaticText(panel, wxID_ANY, "100%", wxDefaultPosition, wxDefaultSize, wxALIGN_RIGHT);
     zoomText_->SetMinSize(wxSize(zoomText_->GetTextExtent("1600%").x + FromDIP(4), -1));
-    auto* saveAs = new wxButton(panel, wxID_ANY, "Save as...");
+    auto* saveAs = new wxButton(panel, wxID_ANY, _("Save as..."));
     row->Add(fit, 0, wxALIGN_CENTER_VERTICAL);
     row->Add(one, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, 4);
     row->Add(zoom_, 1, wxALIGN_CENTER_VERTICAL | wxLEFT, 8);
@@ -89,7 +90,7 @@ void PictureFrame::show(const wxImage& image, int width, int height, uint64_t by
     wxString line = wxString::Format(wxString::FromUTF8("%d \xc3\x97 %d"), width > 0 ? width : image.GetWidth(),
                                      height > 0 ? height : image.GetHeight());
     if (size > 0 && bytes < size)
-        line += wxString::Format(", %s of %s bytes so far (%d%%): sharper as the rest comes",
+        line += wxString::Format(_(", %s of %s bytes so far (%d%%): sharper as the rest comes"),
                                  wxString::FromUTF8(ragtime::files::groupedNumber(bytes)),
                                  wxString::FromUTF8(ragtime::files::groupedNumber(size)),
                                  (int)(100 * bytes / size));
@@ -108,12 +109,12 @@ void PictureFrame::save()
 {
     if (!image_.IsOk()) return;
     wxString name = wxFileName(wxString::FromUTF8(suggestedName_)).GetName() + ".png";
-    wxFileDialog pick(this, "Save the picture", "", name, "PNG pictures (*.png)|*.png",
+    wxFileDialog pick(this, _("Save the picture"), "", name, _("PNG pictures (*.png)|*.png"),
                       wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
     if (pick.ShowModal() != wxID_OK) return;
     wxString path = pick.GetPath();
     if (wxFileName(path).GetExt().empty()) path += ".png";
     if (wxImage::FindHandler(wxBITMAP_TYPE_PNG) == nullptr) wxImage::AddHandler(new wxPNGHandler);
     if (!image_.SaveFile(path, wxBITMAP_TYPE_PNG))
-        wxMessageBox("It couldn't be saved there.", "Save the picture", wxOK | wxICON_WARNING, this);
+        wxMessageBox(_("It couldn't be saved there."), _("Save the picture"), wxOK | wxICON_WARNING, this);
 }

@@ -11,6 +11,7 @@
 #include <wx/stattext.h>
 
 #include "EarScope.h"
+#include "Language.h"
 #include "Prefs.h"
 #include "ragtime/radio/Noise.h"
 
@@ -20,10 +21,10 @@ namespace
 {
 
 constexpr double SPEEDS[] = {5.0, 10.0, 20.0};
-const char* const SPEED_NAMES[] = {"Slow", "Normal", "Fast"};
+const char* const SPEED_NAMES[] = {RT_N_("Slow"), RT_N_("Normal"), RT_N_("Fast")};
 // How high the picture goes: Auto (0), or fixed.
 constexpr double SPANS_HZ[] = {0.0, 4000.0, 8000.0, 12000.0};
-const char* const SPAN_NAMES[] = {"Auto", "4 kHz", "8 kHz", "12 kHz"};
+const char* const SPAN_NAMES[] = {RT_N_("Auto"), "4 kHz", "8 kHz", "12 kHz"};
 constexpr int TICK_MS = 50;
 constexpr int HOST_LOOK_TICKS = 100;    // every 5 s
 
@@ -52,7 +53,7 @@ bool onThisMachine(const std::string& host)
 
 EarFrame::EarFrame(wxWindow* parent, ear::FilterEdit& edit, EarFilterBar::Write write, std::function<void()> onClosed,
                    bool onTop)
-    : wxFrame(parent, wxID_ANY, wxString::FromUTF8("Ear \xc2\xb7 what the radio hears"), wxDefaultPosition,
+    : wxFrame(parent, wxID_ANY, wxString::FromUTF8(tr("Ear \xc2\xb7 what the radio hears")), wxDefaultPosition,
               wxDefaultSize, wxDEFAULT_FRAME_STYLE | (onTop ? wxFRAME_FLOAT_ON_PARENT : 0))
     , audio_(audio::makeEarAudio())
     , onClosed_(std::move(onClosed))
@@ -61,27 +62,27 @@ EarFrame::EarFrame(wxWindow* parent, ear::FilterEdit& edit, EarFilterBar::Write 
     auto* panel = new wxPanel(this);
     auto* top = new wxBoxSizer(wxHORIZONTAL);
     source_ = new wxChoice(panel, wxID_ANY);
-    source_->SetToolTip("What the Ear listens to: by default the sound card data2g-host records from, alongside it, "
+    source_->SetToolTip(_("What the Ear listens to: by default the sound card data2g-host records from, alongside it, "
                         "or the default input while the host isn't recording. It only records, and never plays a "
-                        "sound.");
+                        "sound."));
     speed_ = new wxChoice(panel, wxID_ANY);
-    for (const char* name : SPEED_NAMES) speed_->Append(name);
-    speed_->SetToolTip("How fast the waterfall runs: 5, 10 or 20 rows a second");
+    for (const char* name : SPEED_NAMES) speed_->Append(wxGetTranslation(name));
+    speed_->SetToolTip(_("How fast the waterfall runs: 5, 10 or 20 rows a second"));
     span_ = new wxChoice(panel, wxID_ANY);
-    for (const char* name : SPAN_NAMES) span_->Append(name);
-    span_->SetToolTip("How high the picture goes. Auto fits it to what the radio passes, a little past the "
+    for (const char* name : SPAN_NAMES) span_->Append(wxGetTranslation(name));
+    span_->SetToolTip(_("How high the picture goes. Auto fits it to what the radio passes, a little past the "
                       "filter's high edge, and goes by the mode until it has measured the edges: 4 kHz for SSB "
-                      "and data, 8 kHz for FM and AM.");
+                      "and data, 8 kHz for FM and AM."));
     format_ = new wxStaticText(panel, wxID_ANY, "");
-    top->Add(new wxStaticText(panel, wxID_ANY, "Listen to"), 0, wxALIGN_CENTER_VERTICAL);
+    top->Add(new wxStaticText(panel, wxID_ANY, _("Listen to")), 0, wxALIGN_CENTER_VERTICAL);
     // It gives way to the rate and the QRN at the right (2026-10-26: a long
     // source name pushed them out of the window).
     source_->SetMinSize(FromDIP(wxSize(150, -1)));
     source_->SetMaxSize(FromDIP(wxSize(380, -1)));
     top->Add(source_, 1, wxALIGN_CENTER_VERTICAL | wxLEFT, FromDIP(8));
-    top->Add(new wxStaticText(panel, wxID_ANY, "Speed"), 0, wxALIGN_CENTER_VERTICAL | wxLEFT, FromDIP(16));
+    top->Add(new wxStaticText(panel, wxID_ANY, _("Speed")), 0, wxALIGN_CENTER_VERTICAL | wxLEFT, FromDIP(16));
     top->Add(speed_, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, FromDIP(8));
-    top->Add(new wxStaticText(panel, wxID_ANY, "Span"), 0, wxALIGN_CENTER_VERTICAL | wxLEFT, FromDIP(16));
+    top->Add(new wxStaticText(panel, wxID_ANY, _("Span")), 0, wxALIGN_CENTER_VERTICAL | wxLEFT, FromDIP(16));
     top->Add(span_, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, FromDIP(8));
     top->AddStretchSpacer();
     top->Add(format_, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, FromDIP(12));
@@ -245,7 +246,7 @@ void EarFrame::showStatus(const audio::EarStatus& s)
     // "Listen to": data2g-host's card first, then every source.
     std::vector<std::string> names{""};
     std::vector<wxString> labels;
-    wxString follow = "Same as data2g-host";
+    wxString follow = _("Same as data2g-host");
     if (s.host.found)
     {
         follow = "Same as " + utf8(s.host.found->program);
@@ -313,7 +314,7 @@ void EarFrame::showStatus(const audio::EarStatus& s)
     }
     else
     {
-        line = s.listeningDescription.empty() ? wxString("That source isn't there.")
+        line = s.listeningDescription.empty() ? wxString(_("That source isn't there."))
                                               : "Listening to " + utf8(s.listeningDescription) + ".";
         if (s.listening != 0 && !s.streaming) line += " Waiting for audio.";
     }
@@ -329,7 +330,7 @@ void EarFrame::showFilter(const audio::EarStatus& s)
     const EarRig& rig = rigNow_;
     wxString says;
     if (rig.via.empty())
-        says = "The rig: none in Settings > Rig, so only the noise shows the filter";
+        says = _("The rig: none in Settings > Rig, so only the noise shows the filter");
     else if (!rig.filter)
         says = "The rig hasn't said its filter yet (" + utf8(rig.via) + ")";
     else
@@ -345,7 +346,7 @@ void EarFrame::showFilter(const audio::EarStatus& s)
     auto hz = [](double v) { return wxString::Format("%d", (int)std::lround(v / 10.0) * 10); };
     wxString shows;
     if (!s.streaming)
-        shows = "The noise: no audio";
+        shows = _("The noise: no audio");
     else if (e && e->lowHz && e->highHz)
         shows = "The noise shows " + hz(*e->lowHz) + dash + hz(*e->highHz) + " Hz, " +
                 // The edges' difference as shown, so the numbers add up.
@@ -357,19 +358,19 @@ void EarFrame::showFilter(const audio::EarStatus& s)
     else if (e && e->highHz)
         shows = "The noise shows a high edge at " + hz(*e->highHz) + " Hz";
     else if (edges_.quietSeconds() < ear::EdgeFinder::NEEDED_S)
-        shows = "The noise: listening for a quiet moment";
+        shows = _("The noise: listening for a quiet moment");
     else
-        shows = "The noise shows no clear filter edges";
+        shows = _("The noise shows no clear filter edges");
     if (rigSays_->GetLabel() != says)
     {
         rigSays_->SetLabel(says);
-        rigSays_->SetToolTip(says + (rig.filter ? ", read between bursts while the Ear is open" : ""));
+        rigSays_->SetToolTip(says + (rig.filter ? _(", read between bursts while the Ear is open") : ""));
     }
     if (noiseShows_->GetLabel() != shows)
     {
         noiseShows_->SetLabel(shows);
-        noiseShows_->SetToolTip("Where the band's noise falls 6 dB below the passband, from the quiet moments "
-                                "between signals: the filter's real edges, whatever the rig says.");
+        noiseShows_->SetToolTip(_("Where the band's noise falls 6 dB below the passband, from the quiet moments "
+                                "between signals: the filter's real edges, whatever the rig says."));
     }
 }
 
@@ -383,8 +384,8 @@ void EarFrame::fitSpan(const audio::EarStatus& s)
     const double maxHz = s.rate > 0 ? s.rate / 2.0 : ear::Spectrum::MAX_TOP_HZ;
     const double top = autoSpan_.update(nowMs(), SPANS_HZ[pick], mode, edges, reachesTop, maxHz);
     // Auto says what it picked.
-    const wxString autoName = pick == 0 ? "Auto" + DOT + wxString::Format("%g kHz", top / 1000.0)
-                                        : wxString(SPAN_NAMES[0]);
+    const wxString autoName = pick == 0 ? _("Auto") + DOT + wxString::Format("%g kHz", top / 1000.0)
+                                        : wxGetTranslation(SPAN_NAMES[0]);
     if (span_->GetString(0) != autoName)
     {
         span_->SetString(0, autoName);

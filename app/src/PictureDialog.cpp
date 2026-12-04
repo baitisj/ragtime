@@ -1,3 +1,4 @@
+#include "Language.h"
 #include "PictureDialog.h"
 
 #include <algorithm>
@@ -85,7 +86,7 @@ PictureDialog::PictureDialog(wxWindow* parent, const PictureTarget& target, cons
     panel_ = new wxPanel(this);
     auto* sizer = new wxBoxSizer(wxVERTICAL);
     view_ = new PictureView(panel_, FromDIP(PREVIEW_DIP), false);
-    view_->setNote("Reading the picture...");
+    view_->setNote(_("Reading the picture..."));
     sizer->Add(view_, 1, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 12);
     // Under it, how much has come of the whole as it plays: a bar with
     // the picture's size on a scale, and "1.2k / 4.0k" (Jeff, 2026-10-29).
@@ -119,9 +120,9 @@ PictureDialog::PictureDialog(wxWindow* parent, const PictureTarget& target, cons
     sizeText_->SetFont(sizeText_->GetFont().Bold());
     // Beside it while Cool-chic fits, Cancel; once stopped, Encode. Its
     // room is kept either side, so the count stays in the middle.
-    stop_ = new wxButton(panel_, wxID_ANY, "Encode", wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
+    stop_ = new wxButton(panel_, wxID_ANY, _("Encode"), wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
     stop_->SetFont(stop_->GetFont().Smaller());
-    const int stopWide = std::max(stop_->GetBestSize().x, stop_->GetSizeFromTextSize(stop_->GetTextExtent("Cancel")).x);
+    const int stopWide = std::max(stop_->GetBestSize().x, stop_->GetSizeFromTextSize(stop_->GetTextExtent(_("Cancel"))).x);
     stop_->SetMinSize(wxSize(stopWide, -1));
     auto* countRow = new wxBoxSizer(wxHORIZONTAL);
     countRow->AddSpacer(stopWide);
@@ -137,11 +138,11 @@ PictureDialog::PictureDialog(wxWindow* parent, const PictureTarget& target, cons
     // holds on the whole and goes round again (Jeff, 2026-10-27). The
     // slider sets how fast.
     auto* speedRow = new wxBoxSizer(wxHORIZONTAL);
-    speedRow->Add(new wxStaticText(panel_, wxID_ANY, "Simulation speed:"), 0, wxALIGN_CENTER_VERTICAL);
+    speedRow->Add(new wxStaticText(panel_, wxID_ANY, _("Simulation speed:")), 0, wxALIGN_CENTER_VERTICAL);
     // 8× to start with, always (Jeff, 2026-10-29).
     speed_ = new wxSlider(panel_, wxID_ANY, DEFAULT_SPEED_STEP, 0, MAX_SPEED_STEP);
-    speed_->SetToolTip("How fast the preview plays the picture arriving: from real time to 64 times as fast. "
-                       "Only the preview: it changes nothing that is sent");
+    speed_->SetToolTip(_("How fast the preview plays the picture arriving: from real time to 64 times as fast. "
+                       "Only the preview: it changes nothing that is sent"));
     speedRow->Add(speed_, 1, wxALIGN_CENTER_VERTICAL | wxLEFT, 6);
     speedText_ = new wxStaticText(panel_, wxID_ANY, wxString::FromUTF8("64\xc3\x97"), wxDefaultPosition, wxDefaultSize, wxALIGN_RIGHT);
     speedText_->SetMinSize(wxSize(speedText_->GetTextExtent(wxString::FromUTF8("64\xc3\x97")).x + FromDIP(4), -1));
@@ -152,20 +153,20 @@ PictureDialog::PictureDialog(wxWindow* parent, const PictureTarget& target, cons
     auto* fileRow = new wxBoxSizer(wxHORIZONTAL);
     file_ = new wxStaticText(panel_, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxST_ELLIPSIZE_MIDDLE);
     fileRow->Add(file_, 1, wxALIGN_CENTER_VERTICAL);
-    another_ = new wxButton(panel_, wxID_ANY, "Open...");
-    another_->SetToolTip("Pick another picture to send");
+    another_ = new wxButton(panel_, wxID_ANY, _("Open..."));
+    another_->SetToolTip(_("Pick another picture to send"));
     fileRow->Add(another_, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, 8);
     sizer->Add(fileRow, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 12);
 
     auto* grid = new wxFlexGridSizer(2, FromDIP(4), FromDIP(8));
     side_ = new wxSpinCtrl(panel_, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS, picture::MIN_SIDE,
                            picture::MAX_SIDE, loadInt(keys::PICTURE_SIDE, picture::DEFAULT_MAX_SIDE));
-    side_->SetToolTip("The most pixels across or down, whichever is longer; a smaller picture keeps its own size");
+    side_->SetToolTip(_("The most pixels across or down, whichever is longer; a smaller picture keeps its own size"));
     seconds_ = new wxSpinCtrl(panel_, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS,
                               picture::MIN_SECONDS, picture::MAX_SECONDS,
                               loadInt(keys::PICTURE_SECONDS, picture::DEFAULT_SECONDS));
-    seconds_->SetToolTip("The most airtime the picture may take in the gear it goes in. It is coded to fit, and "
-                         "goes in less when it needs less");
+    seconds_->SetToolTip(_("The most airtime the picture may take in the gear it goes in. It is coded to fit, and "
+                         "goes in less when it needs less"));
     // Each field with its unit right beside it (Jeff, 2026-10-29).
     auto withUnit = [this](wxWindow* field, const char* unit) {
         auto* row = new wxBoxSizer(wxHORIZONTAL);
@@ -173,10 +174,10 @@ PictureDialog::PictureDialog(wxWindow* parent, const PictureTarget& target, cons
         row->Add(new wxStaticText(panel_, wxID_ANY, unit), 0, wxALIGN_CENTER_VERTICAL | wxLEFT, FromDIP(6));
         return row;
     };
-    sideLabel_ = new wxStaticText(panel_, wxID_ANY, "Longest side:");
+    sideLabel_ = new wxStaticText(panel_, wxID_ANY, _("Longest side:"));
     grid->Add(sideLabel_, 0, wxALIGN_CENTER_VERTICAL);
     grid->Add(withUnit(side_, "pixels"), 0, wxALIGN_CENTER_VERTICAL);
-    airLabel_ = new wxStaticText(panel_, wxID_ANY, "Max airtime:");
+    airLabel_ = new wxStaticText(panel_, wxID_ANY, _("Max airtime:"));
     grid->Add(airLabel_, 0, wxALIGN_CENTER_VERTICAL);
     grid->Add(withUnit(seconds_, "seconds"), 0, wxALIGN_CENTER_VERTICAL);
     // The gear: on D2G the one it goes in; in a session only what it is
@@ -186,27 +187,27 @@ PictureDialog::PictureDialog(wxWindow* parent, const PictureTarget& target, cons
     if (!target_.gears.empty()) gears_->SetSelection(0);
     gears_->Enable(target_.gears.size() > 1);
     gears_->SetToolTip(target_.broadcast
-                           ? wxString("The gear the picture goes in. The first is the one in effect; another "
-                                      "sends this picture in that gear")
+                           ? wxString(_("The gear the picture goes in. The first is the one in effect; another "
+                                      "sends this picture in that gear"))
                            : wxString("The gear the picture is planned for. Data2G picks the session's gear "
                                       "burst by burst, from how each end hears the other, so this only sizes the "
                                       "picture: the first is from how we have heard ")
                                  + utf8(target_.peer)
                                  + " over the last few minutes, the path back being much the same");
-    gearLabel_ = new wxStaticText(panel_, wxID_ANY, target_.broadcast ? "Gear:" : "Plan for:");
+    gearLabel_ = new wxStaticText(panel_, wxID_ANY, target_.broadcast ? _("Gear:") : _("Plan for:"));
     grid->Add(gearLabel_, 0, wxALIGN_CENTER_VERTICAL);
     grid->Add(gears_, 0, wxALIGN_CENTER_VERTICAL);
     // The codec (Jeff, 2026-10-29): JPEG 2000 at once, or Cool-chic,
     // sharper for its bytes but minutes in the making.
     codec_ = new wxChoice(panel_, wxID_ANY);
-    codec_->Append("JPEG 2000 (made at once)");
-    codec_->Append("Cool-chic (sharper, takes minutes)");
+    codec_->Append(_("JPEG 2000 (made at once)"));
+    codec_->Append(_("Cool-chic (sharper, takes minutes)"));
     codec_->SetSelection(loadInt(keys::PICTURE_CODEC, JPEG2000) == COOLCHIC ? COOLCHIC : JPEG2000);
-    codec_->SetToolTip("How the picture is coded. JPEG 2000 is made at once. Cool-chic fits a small network to "
+    codec_->SetToolTip(_("How the picture is coded. JPEG 2000 is made at once. Cool-chic fits a small network to "
                        "this one picture, which takes this computer a few minutes, and sends the network with "
                        "it: about 2 dB sharper for the same bytes. Ragtime 0.2 and older can't show a Cool-chic "
-                       "picture, only save it as a file");
-    grid->Add(new wxStaticText(panel_, wxID_ANY, "Codec:"), 0, wxALIGN_CENTER_VERTICAL);
+                       "picture, only save it as a file"));
+    grid->Add(new wxStaticText(panel_, wxID_ANY, _("Codec:")), 0, wxALIGN_CENTER_VERTICAL);
     grid->Add(codec_, 0, wxALIGN_CENTER_VERTICAL);
     sizer->Add(grid, 0, wxLEFT | wxRIGHT | wxTOP, 12);
 
@@ -222,8 +223,8 @@ PictureDialog::PictureDialog(wxWindow* parent, const PictureTarget& target, cons
 
     auto* buttons = new wxBoxSizer(wxHORIZONTAL);
     buttons->AddStretchSpacer();
-    auto* cancel = new wxButton(panel_, wxID_CANCEL, "Cancel");
-    send_ = new wxButton(panel_, wxID_OK, target_.broadcast ? "Broadcast" : "Send");
+    auto* cancel = new wxButton(panel_, wxID_CANCEL, _("Cancel"));
+    send_ = new wxButton(panel_, wxID_OK, target_.broadcast ? _("Broadcast") : _("Send"));
     send_->SetDefault();
     buttons->Add(cancel, 0);
     buttons->Add(send_, 0, wxLEFT, 8);
@@ -325,7 +326,7 @@ PictureDialog::~PictureDialog()
 
 void PictureDialog::choose()
 {
-    wxFileDialog pick(this, "Pick a picture", wxFileName(utf8(path_)).GetPath(), "", pictureWildcard(),
+    wxFileDialog pick(this, _("Pick a picture"), wxFileName(utf8(path_)).GetPath(), "", pictureWildcard(),
                       wxFD_OPEN | wxFD_FILE_MUST_EXIST);
     PicturePreview preview(pick);
     if (pick.ShowModal() != wxID_OK) return;
@@ -344,7 +345,7 @@ bool PictureDialog::load(const std::string& path)
                          wxOK | wxICON_INFORMATION, this);
             if (picked_.empty())
             {
-                view_->setNote("No picture");
+                view_->setNote(_("No picture"));
                 send_->Enable(false);
             }
             return false;
@@ -423,7 +424,7 @@ void PictureDialog::remake()
         file_->SetLabel(wxString::Format(wxString::FromUTF8("%s, %d \xc3\x97 %d, %s"), name, shrunk_.width,
                                          shrunk_.height, colour));
     else
-        file_->SetLabel(wxString::Format(wxString::FromUTF8("%s, %d \xc3\x97 %d, sent at %d \xc3\x97 %d, %s"), name,
+        file_->SetLabel(wxString::Format(wxString::FromUTF8(tr("%s, %d \xc3\x97 %d, sent at %d \xc3\x97 %d, %s")), name,
                                          picked_.width, picked_.height, shrunk_.width, shrunk_.height, colour));
 
     coded_ = ragtime::image::Coded();
@@ -435,14 +436,14 @@ void PictureDialog::remake()
     showGearTooSlow(gear_.mode.valid() && most == 0);
     if (!gear_.mode.valid())
     {
-        air_->SetLabel("data2g-host hasn't listed its gears yet: connect, then try again.");
+        air_->SetLabel(_("data2g-host hasn't listed its gears yet: connect, then try again."));
         air_->SetForegroundColour(badText());
     }
     else if (most == 0)
     {
-        wxString gear = gear_.words.empty() ? wxString("this gear") : utf8(gear_.words);
-        air_->SetLabel(wxString::Format("Too slow: in %s not even a small picture fits in %s. Allow more time, "
-                                        "or pick a faster gear.",
+        wxString gear = gear_.words.empty() ? wxString(_("this gear")) : utf8(gear_.words);
+        air_->SetLabel(wxString::Format(_("Too slow: in %s not even a small picture fits in %s. Allow more time, "
+                                        "or pick a faster gear."),
                                         gear, utf8(secondsText(seconds))));
         air_->SetForegroundColour(badText());
     }
@@ -453,10 +454,10 @@ void PictureDialog::remake()
     if (target_.broadcast)
     {
         double seal = gear_.mode.valid() ? picture::sealSeconds(target_.callsign, gear_.mode) : 0.0;
-        seal_->SetLabel(seal > 0 ? wxString::Format("Then its seal: about %s more, then repairs for stations that "
-                                                    "miss pieces, which take airtime too.",
+        seal_->SetLabel(seal > 0 ? wxString::Format(_("Then its seal: about %s more, then repairs for stations that "
+                                                    "miss pieces, which take airtime too."),
                                                     utf8(secondsText(seal)))
-                                 : wxString("Then its seal, and repairs for stations that miss pieces."));
+                                 : wxString(_("Then its seal, and repairs for stations that miss pieces.")));
     }
     else
     {
@@ -471,8 +472,8 @@ void PictureDialog::remake()
     stop_->Show(fitting() || (codec() == COOLCHIC && cancelled_ && most > 0));
     if (!fitting())
     {
-        stop_->SetLabel("Encode");
-        stop_->SetToolTip("Fit the picture with Cool-chic again");
+        stop_->SetLabel(_("Encode"));
+        stop_->SetToolTip(_("Fit the picture with Cool-chic again"));
     }
     if (whole_.IsOk())
         showCoded();
@@ -509,10 +510,10 @@ void PictureDialog::remake()
 
 wxString PictureDialog::onTheAir(uint64_t bytes) const
 {
-    wxString gear = gear_.words.empty() ? wxString("this gear") : utf8(gear_.words);
+    wxString gear = gear_.words.empty() ? wxString(_("this gear")) : utf8(gear_.words);
     double air = airSeconds(bytes);
-    return target_.broadcast ? wxString::Format("about %s on the air in %s", utf8(secondsText(air)), gear)
-                             : wxString::Format("about %s in the session in %s", utf8(secondsText(air)), gear);
+    return target_.broadcast ? wxString::Format(_("about %s on the air in %s"), utf8(secondsText(air)), gear)
+                             : wxString::Format(_("about %s in the session in %s"), utf8(secondsText(air)), gear);
 }
 
 bool PictureDialog::makeJpeg2000(uint64_t most)
@@ -560,12 +561,12 @@ bool PictureDialog::makeCoolChic(uint64_t most)
     }
     if (cancelled_)
     {
-        air_->SetLabel("Cool-chic stopped. Encode fits it again; so does changing a setting.");
+        air_->SetLabel(_("Cool-chic stopped. Encode fits it again; so does changing a setting."));
         air_->SetForegroundColour(GetForegroundColour());
         return false;
     }
     startFit(most);
-    air_->SetLabel(wxString::Format("Fitting to at most %s: %s", utf8(bytesText(most)), onTheAir(most)));
+    air_->SetLabel(wxString::Format(_("Fitting to at most %s: %s"), utf8(bytesText(most)), onTheAir(most)));
     air_->SetForegroundColour(GetForegroundColour());
     return false;
 }
@@ -638,8 +639,8 @@ void PictureDialog::showFitting(double done)
     sizeText_->SetLabel(words);
     if (stop_->GetLabel() != "Cancel")
     {
-        stop_->SetLabel("Cancel");
-        stop_->SetToolTip("Stop Cool-chic fitting the picture (it asks first)");
+        stop_->SetLabel(_("Cancel"));
+        stop_->SetToolTip(_("Stop Cool-chic fitting the picture (it asks first)"));
     }
     if (!stop_->IsShown())
     {
@@ -713,12 +714,12 @@ bool PictureDialog::askStop(bool closing)
 {
     if (!fitting()) return true;
     const int done = (int)std::floor(fit_->done * 100.0);
-    wxMessageDialog ask(this, closing ? "Stop encoding and close?" : "Stop encoding?", GetTitle(),
+    wxMessageDialog ask(this, closing ? _("Stop encoding and close?") : _("Stop encoding?"), GetTitle(),
                         wxYES_NO | wxNO_DEFAULT | wxICON_QUESTION);
-    ask.SetExtendedMessage(wxString::Format("Cool-chic is %d%% of the way through fitting this picture. "
-                                            "Stopping throws that work away.",
+    ask.SetExtendedMessage(wxString::Format(_("Cool-chic is %d%% of the way through fitting this picture. "
+                                            "Stopping throws that work away."),
                                             done));
-    ask.SetYesNoLabels("Stop encoding", "Keep encoding");
+    ask.SetYesNoLabels(_("Stop encoding"), _("Keep encoding"));
     return ask.ShowModal() == wxID_YES;
 }
 

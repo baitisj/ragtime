@@ -27,6 +27,7 @@ endif()
 add_executable(ragtime WIN32
     src/RagtimeApp.cpp
     src/AppIcon.cpp
+    src/Language.cpp
     src/MainFrame.cpp
     src/BroadcastPage.cpp
     src/ChatList.cpp
@@ -94,6 +95,9 @@ if(APPLE)
     include(${PROJECT_SOURCE_DIR}/packaging/macos/Bundle.cmake)
 endif()
 
+# The translations (po/): ragtime.mo for each language, beside the program.
+include(${PROJECT_SOURCE_DIR}/po/Translations.cmake)
+
 # The ham phrase highlight in the entry lines talks to GTK itself
 # (PhraseHighlight.cpp): a GtkEntry takes no wx text styles.
 if(UNIX AND NOT APPLE AND NOT RAGTIME_BUILD_WX)
@@ -126,6 +130,9 @@ if(WIN32)
 else()
     target_link_libraries(ragtime PRIVATE ${CMAKE_DL_LIBS})
 endif()
+# No silent wxString to char* conversions: they use the C library's encoding,
+# which would garble translated words on Windows. Use utf8_str().
+target_compile_definitions(ragtime PRIVATE wxNO_UNSAFE_WXSTRING_CONV)
 ragtime_warnings(ragtime)
 
 if(RAGTIME_TESTS AND NOT WIN32)

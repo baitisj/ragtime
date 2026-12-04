@@ -1,3 +1,4 @@
+#include "Language.h"
 #include "Prefs.h"
 
 #include <algorithm>
@@ -452,7 +453,7 @@ std::string receivedFolder()
     std::string folder = readString(keys::RECEIVED_FOLDER, "");
     if (!folder.empty()) return folder;
     wxFileName dir = wxFileName::DirName(wxStandardPaths::Get().GetDocumentsDir());
-    dir.AppendDir("Ragtime received");
+    dir.AppendDir(_("Ragtime received"));
     return std::string(dir.GetPath().utf8_str());
 }
 

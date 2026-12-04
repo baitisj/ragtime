@@ -1,3 +1,4 @@
+#include "Language.h"
 #include "RecentWorkPane.h"
 
 #include <string>
@@ -74,7 +75,7 @@ protected:
                                                                          : accentText())
                             : wxString();
         // On now, or when it was last heard (or worked, if never heard).
-        std::string ago = r->onNow             ? std::string("on now")
+        std::string ago = r->onNow             ? std::string(tr("on now"))
                           : r->lastHeardMs != 0 ? ragtime::broadcast::heardAgo(r->lastHeardMs, owner_->nowMs_)
                                                 : "worked " + ragtime::broadcast::heardAgo(r->lastWorkedMs, owner_->nowMs_);
         // The call's line: its last burst's SNR and the band it was last
@@ -127,19 +128,19 @@ RecentWorkPane::RecentWorkPane(wxWindow* parent)
 {
     followThemeBackground(this, wxSYS_COLOUR_LISTBOX);
 
-    auto* title = new wxStaticText(this, wxID_ANY, "Recent work");
+    auto* title = new wxStaticText(this, wxID_ANY, _("Recent work"));
     title->SetFont(title->GetFont().Bold());
     followThemeText(title, []() { return wxSystemSettings::GetColour(wxSYS_COLOUR_LISTBOXTEXT); });
-    wxString why = "Stations you work often, likely ones first: the friends to look for at this hour, "
-                   "from the path log's last two weeks.";
+    wxString why = _("Stations you work often, likely ones first: the friends to look for at this hour, "
+                   "from the path log's last two weeks.");
     title->SetToolTip(why);
 
     orderChoice_ = new wxChoice(this, wxID_ANY);
     for (WorkOrder o : ORDERS) orderChoice_->Append(workOrderLabel(o));
     orderChoice_->SetSelection(0);
-    orderChoice_->SetToolTip(utf8("Likely now: (1 + days worked) \xc3\x97 (1 + days heard at this hour, on this band).\n"
+    orderChoice_->SetToolTip(utf8(tr("Likely now: (1 + days worked) \xc3\x97 (1 + days heard at this hour, on this band).\n"
                                   "Most worked: the most days with a session or a message.\n"
-                                  "Latest: heard or worked most lately."));
+                                  "Latest: heard or worked most lately.")));
 
     auto* header = new wxBoxSizer(wxHORIZONTAL);
     header->Add(title, 1, wxALIGN_CENTER_VERTICAL | wxLEFT, FromDIP(6));
@@ -152,8 +153,8 @@ RecentWorkPane::RecentWorkPane(wxWindow* parent)
     auto* empty = new wxPanel(book_);
     followThemeBackground(empty, wxSYS_COLOUR_LISTBOX);
     auto* hint = new wxStaticText(empty, wxID_ANY,
-                                  "Nobody yet. The stations you hear and work gather here, the ones likely "
-                                  "around at this hour first.",
+                                  _("Nobody yet. The stations you hear and work gather here, the ones likely "
+                                  "around at this hour first."),
                                   wxDefaultPosition, wxDefaultSize, wxALIGN_CENTRE_HORIZONTAL);
     followThemeText(hint, secondaryText);
     hint->Wrap(FromDIP(200));

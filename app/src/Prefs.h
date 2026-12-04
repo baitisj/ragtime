@@ -240,6 +240,7 @@ constexpr const char* TABLE_WIDTH = "/Window/StationTableWidth";      // Globus 
 constexpr const char* GLOBUS_WIDTH = "/Window/GlobusWidth";
 constexpr const char* RECENT_HEIGHT = "/Window/RecentWorkHeight";      // under the station list
 constexpr const char* THEME = "/Window/Theme";                        // ThemeChoice: 0 the desktop's, 1 light, 2 dark
+constexpr const char* LANGUAGE = "/Window/Language";                  // "" the system's, else "fr" and so on
 constexpr const char* SORT_COLUMN = "/Stations/SortColumn";
 constexpr const char* SORT_ASCENDING = "/Stations/SortAscending";
 constexpr const char* RECENT_ORDER = "/Stations/RecentWorkOrder";     // radio::WorkOrder

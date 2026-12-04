@@ -1,3 +1,4 @@
+#include "Language.h"
 #include "MainFrame.h"
 
 #include <algorithm>
@@ -419,7 +420,7 @@ MainFrame::MainFrame()
         if (plugins_) plugins_->stopAll();
         // What is under way ends here; a part received is kept, and the
         // log keeps it for next time.
-        sessionFiles_.stopAll("Ragtime was closed");
+        sessionFiles_.stopAll(tr("Ragtime was closed"));
         // Closing the client sockets does not end the modem's ARQ link.
         // Leave it explicitly while the command port is still open, so
         // the next Ragtime can call again and resume the kept file.
@@ -434,10 +435,10 @@ MainFrame::MainFrame()
         // The Ear's change goes back, and a filter Ragtime changed is put
         // back as it was found, before the rig closes.
         if (ear_) ear_->Close(true);
-        if (auto f = filterEdit_.quit()) setRigFilter(*f, "put back as found: Ragtime closed");
+        if (auto f = filterEdit_.quit()) setRigFilter(*f, tr("put back as found: Ragtime closed"));
         // data2g-host keeps its TX level after we go: what Auto ALC took
         // off goes back.
-        if (std::optional<double> back = autoAlc_.restore()) sendTxLevel(*back, "Ragtime closed");
+        if (std::optional<double> back = autoAlc_.restore()) sendTxLevel(*back, tr("Ragtime closed"));
         // What is queued for PSKReporter goes, and the feed is told goodbye.
         spots_->quit(HostConnection::nowMs());
         // Unkeyed and closed before anything else.
@@ -498,96 +499,96 @@ MainFrame::~MainFrame()
 void MainFrame::buildMenus()
 {
     auto* file = new wxMenu;
-    file->Append(ID_SEND_FILE, "&Send file...\tCtrl+O",
-                 "Offers files to the station you're in a session with, or calls the station picked first");
-    file->Append(ID_SEND_PICTURE, "Send a &picture...",
-                 "Sends a picture to the station you're in a session with, shown as it comes");
-    file->Append(ID_OPEN_RECEIVED, "Open &received folder", "Where files you receive go");
+    file->Append(ID_SEND_FILE, _("&Send file...\tCtrl+O"),
+                 _("Offers files to the station you're in a session with, or calls the station picked first"));
+    file->Append(ID_SEND_PICTURE, _("Send a &picture..."),
+                 _("Sends a picture to the station you're in a session with, shown as it comes"));
+    file->Append(ID_OPEN_RECEIVED, _("Open &received folder"), _("Where files you receive go"));
     file->AppendSeparator();
-    file->Append(ID_BROADCAST_FILE, "&Broadcast a file...\tCtrl+Shift+B",
-                 "Sends a file to everyone on D2G, with repairs for stations that miss pieces");
-    file->Append(ID_BROADCAST_PICTURE, "Broadcast a pi&cture...",
-                 "Sends a picture to everyone on D2G, shown as it comes, with repairs for stations that miss "
-                 "pieces");
-    file->AppendCheckItem(ID_AUTO_RECEIVE, "&Receive broadcast files automatically",
-                          "Files broadcast on D2G are saved in the received folder without asking");
+    file->Append(ID_BROADCAST_FILE, _("&Broadcast a file...\tCtrl+Shift+B"),
+                 _("Sends a file to everyone on D2G, with repairs for stations that miss pieces"));
+    file->Append(ID_BROADCAST_PICTURE, _("Broadcast a pi&cture..."),
+                 _("Sends a picture to everyone on D2G, shown as it comes, with repairs for stations that miss "
+                 "pieces"));
+    file->AppendCheckItem(ID_AUTO_RECEIVE, _("&Receive broadcast files automatically"),
+                          _("Files broadcast on D2G are saved in the received folder without asking"));
     file->AppendSeparator();
-    file->Append(wxID_EXIT, "&Quit\tCtrl+Q");
+    file->Append(wxID_EXIT, _("&Quit\tCtrl+Q"));
 
     auto* station = new wxMenu;
-    station->Append(ID_MESSAGE_STATION, "&Message the selected station\tCtrl+M",
-                    "Starts a line to the station picked in the list, \"@W1AW\"");
-    station->Append(ID_CHECK_IN, "Request &roll call\tCtrl+I",
-                    "Broadcasts your check-in (callsign, locator and whether you take sessions) and calls the "
-                    "roll: every Ragtime that hears it checks in back by Hand");
+    station->Append(ID_MESSAGE_STATION, _("&Message the selected station\tCtrl+M"),
+                    _("Starts a line to the station picked in the list, \"@W1AW\""));
+    station->Append(ID_CHECK_IN, _("Request &roll call\tCtrl+I"),
+                    _("Broadcasts your check-in (callsign, locator and whether you take sessions) and calls the "
+                    "roll: every Ragtime that hears it checks in back by Hand"));
     station->AppendSeparator();
-    station->Append(ID_CALL, "&Call...\tCtrl+K", "Starts a session (a ragchew) with the station picked in the list, "
-                                                "or one you name");
-    station->Append(ID_LEAVE, "&Leave the session\tCtrl+L",
-                    "Leaves once what you sent is acknowledged (DISCONNECT); while calling, stops the call");
-    station->Append(ID_LEAVE_NOW, "Leave &now\tCtrl+Shift+L", "Leaves at once (ABORT)");
-    station->Append(ID_STATION_SEND_FILE, "Send a &file...", "Offers files in the session, calling the station first if "
-                                                             "you aren't in one with it");
+    station->Append(ID_CALL, "&Call...\tCtrl+K", _("Starts a session (a ragchew) with the station picked in the list, "
+                                                "or one you name"));
+    station->Append(ID_LEAVE, _("&Leave the session\tCtrl+L"),
+                    _("Leaves once what you sent is acknowledged (DISCONNECT); while calling, stops the call"));
+    station->Append(ID_LEAVE_NOW, "Leave &now\tCtrl+Shift+L", _("Leaves at once (ABORT)"));
+    station->Append(ID_STATION_SEND_FILE, _("Send a &file..."), _("Offers files in the session, calling the station first if "
+                                                             "you aren't in one with it"));
     station->AppendSeparator();
-    station->Append(ID_WATCH_LIST, "&Watch list...", "Bells on callsigns: a notification when one is heard on D2G "
-                                                     "or sends QRV");
+    station->Append(ID_WATCH_LIST, _("&Watch list..."), _("Bells on callsigns: a notification when one is heard on D2G "
+                                                     "or sends QRV"));
     station->AppendSeparator();
-    station->AppendCheckItem(ID_PAUSE, "&Pause sending\tCtrl+P");
+    station->AppendCheckItem(ID_PAUSE, _("&Pause sending\tCtrl+P"));
 
     viewMenu_ = new wxMenu;
-    viewMenu_->AppendCheckItem(ID_GLOBUS, "&Globus\tCtrl+Shift+G");
-    viewMenu_->AppendCheckItem(ID_EAR, "&Ear\tCtrl+E", "A waterfall of what the radio hears");
-    viewMenu_->AppendCheckItem(ID_VOICE_DECK, "&Microphone deck\tCtrl+Shift+M",
-                               "Push to talk: record a voice message for the net or the session");
+    viewMenu_->AppendCheckItem(ID_GLOBUS, _("&Globus\tCtrl+Shift+G"));
+    viewMenu_->AppendCheckItem(ID_EAR, _("&Ear\tCtrl+E"), _("A waterfall of what the radio hears"));
+    viewMenu_->AppendCheckItem(ID_VOICE_DECK, _("&Microphone deck\tCtrl+Shift+M"),
+                               _("Push to talk: record a voice message for the net or the session"));
     auto* columns = new wxMenu;
     for (broadcast::Column c : broadcast::ALL_COLUMNS)
     {
         columns->AppendCheckItem(StationList::ID_COLUMN_FIRST + (int)c, broadcast::columnLabel(c));
     }
     viewMenu_->AppendSubMenu(columns, "Station &columns",
-                             "The station table's columns, shown while Globus is off");
-    viewMenu_->AppendCheckItem(ID_TOOLS_ON_TOP, "Keep tool windows on &top",
-                               "The Ear, the microphone deck, the gearshift and pictures stay above the main "
-                               "window, from the next time each opens");
+                             _("The station table's columns, shown while Globus is off"));
+    viewMenu_->AppendCheckItem(ID_TOOLS_ON_TOP, _("Keep tool windows on &top"),
+                               _("The Ear, the microphone deck, the gearshift and pictures stay above the main "
+                               "window, from the next time each opens"));
     viewMenu_->AppendSeparator();
-    viewMenu_->Append(ID_TAB_BROADCAST, "&Broadcast\tCtrl+1");
-    viewMenu_->Append(ID_TAB_SESSION, "&Session\tCtrl+2");
-    viewMenu_->Append(ID_TAB_FILES, "&Files\tCtrl+3");
-    viewMenu_->Append(ID_SEARCH, "Sea&rch...\tCtrl+F", "Finds words in every Broadcast line and every ragchew kept");
+    viewMenu_->Append(ID_TAB_BROADCAST, _("&Broadcast\tCtrl+1"));
+    viewMenu_->Append(ID_TAB_SESSION, _("&Session\tCtrl+2"));
+    viewMenu_->Append(ID_TAB_FILES, _("&Files\tCtrl+3"));
+    viewMenu_->Append(ID_SEARCH, "Sea&rch...\tCtrl+F", _("Finds words in every Broadcast line and every ragchew kept"));
 
     auto* settings = new wxMenu;
     settings->Append(ID_STATION_SETTINGS, "&Station...\tCtrl+,");
-    settings->Append(ID_RIG_SETTINGS, "&Rig...");
-    settings->Append(ID_VOICE_SETTINGS, "&Voice...", "The microphone and speaker for voice messages");
-    settings->Append(ID_SPOTTING_SETTINGS, "Spo&tting...",
-                     "Reporting the stations you hear to PSKReporter, and who hears you");
-    settings->Append(ID_PLUGINS_SETTINGS, "&Plugins...", "The plugins Ragtime runs: on or off, whether they may send, "
-                                                         "and what they wrote");
-    settings->Append(ID_CLEAR_SWR_TRIP, "&Clear the SWR trip...",
-                     "Lets Ragtime send and key the rig again after the SWR went over 3:1");
+    settings->Append(ID_RIG_SETTINGS, _("&Rig..."));
+    settings->Append(ID_VOICE_SETTINGS, _("&Voice..."), _("The microphone and speaker for voice messages"));
+    settings->Append(ID_SPOTTING_SETTINGS, _("Spo&tting..."),
+                     _("Reporting the stations you hear to PSKReporter, and who hears you"));
+    settings->Append(ID_PLUGINS_SETTINGS, _("&Plugins..."), _("The plugins Ragtime runs: on or off, whether they may send, "
+                                                         "and what they wrote"));
+    settings->Append(ID_CLEAR_SWR_TRIP, _("&Clear the SWR trip..."),
+                     _("Lets Ragtime send and key the rig again after the SWR went over 3:1"));
     settings->Append(ID_GEARSHIFT, "&Gearshift...\tCtrl+G");
-    settings->AppendCheckItem(ID_NARROW, "&500 Hz only\tCtrl+5");
-    settings->AppendCheckItem(ID_SEAL_CHAT, "Seal my broadcast &messages",
-                              "A minute after you stop sending, a seal goes out listing your messages, so a station "
+    settings->AppendCheckItem(ID_NARROW, _("&500 Hz only\tCtrl+5"));
+    settings->AppendCheckItem(ID_SEAL_CHAT, _("Seal my broadcast &messages"),
+                              _("A minute after you stop sending, a seal goes out listing your messages, so a station "
                               "that missed one can ask for it again. It is a transmission of its own: 10 to 60 s of "
-                              "airtime on a poor link. Files you broadcast are always sealed.");
+                              "airtime on a poor link. Files you broadcast are always sealed."));
     settings->AppendSeparator();
     Spelling::get().addMenu(this, settings);
 
     auto* help = new wxMenu;
-    help->Append(ID_SAVE_REPORT, "Save a &report...",
-                 "Zips the flight recorder (the last 7 days of the link to data2g-host) with your settings, "
-                 "to send with a bug");
-    help->Append(ID_OPEN_FLIGHT, "Open the &flight recorder folder");
+    help->Append(ID_SAVE_REPORT, _("Save a &report..."),
+                 _("Zips the flight recorder (the last 7 days of the link to data2g-host) with your settings, "
+                 "to send with a bug"));
+    help->Append(ID_OPEN_FLIGHT, _("Open the &flight recorder folder"));
     help->AppendSeparator();
-    help->Append(wxID_ABOUT, "&About Ragtime");
+    help->Append(wxID_ABOUT, _("&About Ragtime"));
 
     auto* menus = new wxMenuBar;
-    menus->Append(file, "&File");
-    menus->Append(station, "S&tation");
-    menus->Append(viewMenu_, "&View");
-    menus->Append(settings, "&Settings");
-    menus->Append(help, "&Help");
+    menus->Append(file, _("&File"));
+    menus->Append(station, _("S&tation"));
+    menus->Append(viewMenu_, _("&View"));
+    menus->Append(settings, _("&Settings"));
+    menus->Append(help, _("&Help"));
     SetMenuBar(menus);
 
     Bind(wxEVT_MENU, [this](wxCommandEvent&) { Close(); }, wxID_EXIT);
@@ -674,8 +675,8 @@ void MainFrame::buildMenus()
                 if (link && link->commitDiffers()) line += ", says it is " + link->commit();
                 line += p->on ? ", on, " : ", off, ";
                 line += PluginHost::stateName(p->state);
-                if (p->dev) line += ", given with --plugin";
-                if (p->unrestricted) line += ", airtime unrestricted";
+                if (p->dev) line += tr(", given with --plugin");
+                if (p->unrestricted) line += tr(", airtime unrestricted");
                 if (plugins_->reportLocatorBy() == p->manifest.id) line += ", reporting from " + plugins_->reportLocator();
                 if (!p->problem.empty()) line += ": " + p->problem;
                 facts.plugins.push_back(line);
@@ -700,10 +701,10 @@ void MainFrame::buildMenus()
                                                            : wxString()));
         info.SetLicence("MIT");
         info.SetWebSite("https://github.com/baitisj/ragtime");
-        info.AddDeveloper("Jeff Baitis, AG7EW");
-        info.AddDeveloper("Tim Vetter: the macOS port");
-        info.AddDeveloper("Eduardo, N4EAC: hot frequencies on the dial");
-        info.AddDeveloper("Larry O'Cull: dark mode on Windows");
+        info.AddDeveloper(_("Jeff Baitis, AG7EW"));
+        info.AddDeveloper(_("Tim Vetter: the macOS port"));
+        info.AddDeveloper(_("Eduardo, N4EAC: hot frequencies on the dial"));
+        info.AddDeveloper(_("Larry O'Cull: dark mode on Windows"));
         wxAboutBox(info, this);
     }, wxID_ABOUT);
 }
@@ -739,11 +740,11 @@ void MainFrame::buildLayout()
     broadcast_ = new BroadcastPage(tabs_, chat_);
     // Broadcast, Session, Files, in that order; Search follows them while
     // it is open (CLAUDE.md).
-    tabs_->AddPage(broadcast_, "Broadcast", true);
+    tabs_->AddPage(broadcast_, _("Broadcast"), true);
     sessionPage_ = new SessionPage(tabs_, session_, fileTraffic_);
-    tabs_->AddPage(sessionPage_, wxString::FromUTF8("Session \xc2\xb7 none"));
+    tabs_->AddPage(sessionPage_, wtr("Session \xc2\xb7 none"));
     filesPage_ = new FilesPage(tabs_, history_);
-    tabs_->AddPage(filesPage_, "Files");
+    tabs_->AddPage(filesPage_, _("Files"));
     // The Search tab is made now and put on the strip only while open.
     searchPage_ = new SearchPage(tabs_);
     searchPage_->Hide();
@@ -991,7 +992,7 @@ void MainFrame::buildLayout()
         if (session_.phase() == session::SessionChat::Phase::Connected)
             queueFiles(session_.peer(), paths);
         else
-            wxMessageBox("Files go in a session: call a station first, then drop them here.", "Send a file",
+            wxMessageBox(_("Files go in a session: call a station first, then drop them here."), _("Send a file"),
                          wxOK | wxICON_INFORMATION, this);
     });
     sessionPage_->onFileAction([this](const std::string& action, uint64_t id) { fileAction(action, id); });
@@ -1098,7 +1099,7 @@ void MainFrame::showSettings(SettingsDialog::Page page)
     // never kept here. Auto ALC holds still while the operator has it.
     auto setTxLevel = [this](double dB) {
         autoAlc_.operatorSet(dB, HostConnection::nowMs());
-        sendTxLevel(dB, "set in Settings");
+        sendTxLevel(dB, tr("set in Settings"));
     };
     SettingsDialog dialog(this, prefs_, gears, openRig, page, link_.txPower(), setTxLevel);
     std::string spotStatus = spots_->status(HostConnection::nowMs());
@@ -1203,7 +1204,7 @@ void MainFrame::onHostEvents(const std::vector<Event>& events)
                 note_ = "data2g-host refused \"" + e.text + "\"";
                 break;
             case Event::Type::PlainKiss:
-                note_ = "This modem has no D2G groups (it refused BCAST OPEN): broadcasting KISS without extensions on its port 0";
+                note_ = tr("This modem has no D2G groups (it refused BCAST OPEN): broadcasting KISS without extensions on its port 0");
                 showGear();
                 break;
             case Event::Type::TxPower:
@@ -1381,28 +1382,28 @@ void MainFrame::onClock()
 
 void MainFrame::showConnection()
 {
-    wxString state = utf8(host_ ? host_->describe() : std::string("Not connected"));
+    wxString state = utf8(host_ ? host_->describe() : std::string(tr("Not connected")));
     wxString tip;
     if (prefs_.callsign.empty())
     {
-        state = "Waiting for your callsign";
+        state = _("Waiting for your callsign");
     }
     else if (host_ && host_->state() == HostConnection::State::Connected && link_.plainKiss())
     {
-        state = "Connected, KISS without extensions";
+        state = _("Connected, KISS without extensions");
         tip = wxString::Format(
-            "The modem on these ports answered BCAST OPEN with WRONG: it isn't data2g-host and has no D2G "
+            _("The modem on these ports answered BCAST OPEN with WRONG: it isn't data2g-host and has no D2G "
             "groups. Ragtime broadcasts KISS without extensions on its port 0 instead, in frames of %d bytes, %.1f s each "
             "(Settings > Station): only Ragtimes on the same kind of modem hear them. No Hands (roll calls), "
-            "gearshift or SNRs here. A frame bigger than the modem's is cut short there and lost.",
+            "gearshift or SNRs here. A frame bigger than the modem's is cut short there and lost."),
             prefs_.plainFrameBytes, prefs_.plainFrameSeconds);
     }
     else if (host_ && host_->state() == HostConnection::State::Connected && !link_.groupOpen())
     {
-        state = "Connected, opening D2G";
+        state = _("Connected, opening D2G");
     }
     if (tip.empty() && host_ && !host_->lastError().empty()) tip = utf8(host_->lastError());
-    if (tip.empty()) tip = "Ragtime talks to a data2g-host you run; it never starts one. Settings > Station";
+    if (tip.empty()) tip = _("Ragtime talks to a data2g-host you run; it never starts one. Settings > Station");
     hostTip_ = tip;
     bar_->setPlainKiss(link_.plainKiss());
     wxString text = (link_.plainKiss() ? "Modem " : "data2g-host ")
@@ -1446,7 +1447,7 @@ void MainFrame::showThemeButton()
     if (themeButton_ == nullptr) return;
     const bool dark = themeIsDark();
     themeButton_->SetBitmap(themeIcon(dark, wxSystemSettings::GetColour(wxSYS_COLOUR_BTNTEXT)));
-    themeButton_->SetToolTip(dark ? "Light mode" : "Dark mode");
+    themeButton_->SetToolTip(dark ? _("Light mode") : _("Dark mode"));
 }
 
 void MainFrame::showStatus()
@@ -1457,7 +1458,7 @@ void MainFrame::showStatus()
     if (GetStatusBar()->GetStatusText(FIELD_CHANNEL) != channel) SetStatusText(channel, FIELD_CHANNEL);
     channelTip_ = utf8(link::channelTip(link_));
     std::string mode = !modeUsed_.empty() ? modeUsed_ : link_.groupMode();
-    SetStatusText(mode.empty() ? wxString("Mode: the host's") : "Mode " + utf8(gearshift_.shortName(mode)),
+    SetStatusText(mode.empty() ? wxString(_("Mode: the host's")) : "Mode " + utf8(gearshift_.shortName(mode)),
                   FIELD_MODE);
     // With a seal of ours waiting, how long until it goes (Jeff,
     // 2026-10-25).
@@ -1471,7 +1472,7 @@ void MainFrame::showStatus()
         char clock[32];
         std::snprintf(clock, sizeof clock, "%u:%02u", (unsigned)(left / 60), (unsigned)(left % 60));
         if (left == 0)
-            transfers += DOT + std::string("Seal due");
+            transfers += DOT + std::string(tr("Seal due"));
         else if (seals_.sealRiding(now))
             transfers += DOT + std::string("Seal rides with our next burst, or goes alone in ") + clock;
         else
@@ -1688,15 +1689,15 @@ void MainFrame::fillStationMenu(wxMenu& menu, const std::string& call, const std
     // with the reason, when it can't go or wouldn't be answered.
     std::string noPing = whyNoPing(call);
     menu.Append(ID_STATION_PING, "Ping " + utf8(call) + (noPing.empty() ? wxString() : " (" + utf8(noPing) + ")"),
-                "Asks it how well it hears us; it answers by itself, in this gear");
+                _("Asks it how well it hears us; it answers by itself, in this gear"));
     menu.Enable(ID_STATION_PING, noPing.empty());
     menu.Append(ID_STATION_SEND_FILE, "Send a file to " + utf8(call) + "...");
     menu.Enable(ID_STATION_SEND_FILE, canCall() || (session_.phase() == session::SessionChat::Phase::Connected));
-    menu.Append(ID_STATION_COPY, "Copy callsign");
+    menu.Append(ID_STATION_COPY, _("Copy callsign"));
     menu.AppendSeparator();
     // The bells: a lasting one, and Tell me when free on a busy station.
     menu.AppendCheckItem(ID_STATION_WATCH, "Watch " + utf8(call),
-                         "A notification when it is heard on D2G or sends QRV");
+                         _("A notification when it is heard on D2G or sends QRV"));
     menu.Check(ID_STATION_WATCH, watch_.watching(call));
     if (watch_.waitingFree(call))
     {
@@ -1783,8 +1784,8 @@ void MainFrame::globusMenu(const plugin::GlobusSpot& spot, const PluginHost::Glo
     menu.Append(ID_GLOBUS_HEADER, utf8(header));
     menu.Enable(ID_GLOBUS_HEADER, false);
     menu.AppendSeparator();
-    menu.Append(ID_GLOBUS_COPY, "Copy locator");
-    menu.Append(ID_GLOBUS_CENTRE, "Centre here");
+    menu.Append(ID_GLOBUS_COPY, _("Copy locator"));
+    menu.Append(ID_GLOBUS_CENTRE, _("Centre here"));
     // A station's dot here: its callsign menu, as in the station list.
     if (!spot.station.empty())
     {
@@ -1808,7 +1809,7 @@ void MainFrame::globusMenu(const plugin::GlobusSpot& spot, const PluginHost::Glo
                 list->Check(id, layerShown(l.plugin, l.layer->id, l.layer->visible));
                 layers->push_back({l.plugin, l.layer->id});
             }
-            menu.AppendSubMenu(list, "Layers");
+            menu.AppendSubMenu(list, _("Layers"));
         }
     }
     std::string locator = spot.locator;
@@ -1922,7 +1923,7 @@ void MainFrame::updateTabLabels()
     {
         unread_ = unread;
         tabs_->SetPageText(TAB_BROADCAST, unread_ == 0 ? wxString("Broadcast")
-                                                       : wxString::Format("Broadcast (%zu)", unread_));
+                                                       : wxString::Format(_("Broadcast (%zu)"), unread_));
         placeTabToggle();
     }
 
@@ -2016,7 +2017,7 @@ void MainFrame::openSearch()
         // GTK leaves a hidden page's tab off the strip.
         searchPage_->Show();
         // After Files, before any plugin's tabs.
-        tabs_->InsertPage(TAB_SEARCH, searchPage_, "Search");
+        tabs_->InsertPage(TAB_SEARCH, searchPage_, _("Search"));
     }
     else if (tabs_->GetSelection() != TAB_SEARCH)
         tabBeforeSearch_ = tabs_->GetSelection();
@@ -2083,9 +2084,10 @@ void MainFrame::jumpToHit(const search::Hit& hit)
     std::vector<size_t> same = hitsAlongside(hit, at);
     wxString words = searchPage_->typed();
     words.Trim(true).Trim(false);
-    auto label = [&](const char* where) {
-        return wxString::FromUTF8("\xe2\x80\x9c") + words + wxString::FromUTF8("\xe2\x80\x9d: ")
-               + wxString::Format("%zu of %zu ", at < same.size() ? at + 1 : 1, std::max<size_t>(same.size(), 1)) + where;
+    // "“73”: 2 of 5 on Broadcast"
+    auto label = [&](const wxString& format) {
+        return wxString::Format(format, wxString::FromUTF8("\xe2\x80\x9c") + words + wxString::FromUTF8("\xe2\x80\x9d"),
+                                at < same.size() ? at + 1 : 1, std::max<size_t>(same.size(), 1));
     };
     bool earlier = at < same.size() && at > 0;
     bool later = at + 1 < same.size();
@@ -2098,14 +2100,14 @@ void MainFrame::jumpToHit(const search::Hit& hit)
         });
         if (row == broadcast::BroadcastChat::NOT_FOUND)
         {
-            searchPage_->setNote("That line isn't in the Broadcast log any more.");
+            searchPage_->setNote(_("That line isn't in the Broadcast log any more."));
             return;
         }
         searchPage_->setNote(wxString());
         sessionPage_->findStrip()->close();
         tabs_->SetSelection(TAB_BROADCAST);
         broadcast_->showLine(row);
-        broadcast_->findStrip()->showHit(label("on Broadcast"), earlier, later);
+        broadcast_->findStrip()->showHit(label(_("%s: %zu of %zu on Broadcast")), earlier, later);
         return;
     }
 
@@ -2114,7 +2116,7 @@ void MainFrame::jumpToHit(const search::Hit& hit)
     if (session_.active() && session_.peer() != peer)
     {
         searchPage_->setNote(wxString::Format(
-            "A ragchew with %s is up, so the Session tab is its until you Leave. The line shows below.",
+            _("A ragchew with %s is up, so the Session tab is its until you Leave. The line shows below."),
             wxString::FromUTF8(session_.peer())));
         return;
     }
@@ -2127,14 +2129,14 @@ void MainFrame::jumpToHit(const search::Hit& hit)
     size_t index = sessionPage_->findThrough(match);
     if (index == SessionPage::NOT_SHOWN)
     {
-        searchPage_->setNote("That line isn't in the ragchew's log any more.");
+        searchPage_->setNote(_("That line isn't in the ragchew's log any more."));
         return;
     }
     searchPage_->setNote(wxString());
     broadcast_->findStrip()->close();
     tabs_->SetSelection(TAB_SESSION);
     sessionPage_->showMessage(index);
-    sessionPage_->findStrip()->showHit(label("in this ragchew"), earlier, later);
+    sessionPage_->findStrip()->showHit(label(_("%s: %zu of %zu in this ragchew")), earlier, later);
 }
 
 void MainFrame::endReview()
@@ -2163,7 +2165,7 @@ void MainFrame::callPrompt()
     std::string call = pickedCall();
     if (call.empty() || (session_.active() && call == session_.peer()))
     {
-        wxTextEntryDialog ask(this, "The callsign of the station to call:", "Call a station");
+        wxTextEntryDialog ask(this, _("The callsign of the station to call:"), _("Call a station"));
         if (ask.ShowModal() != wxID_OK) return;
         call = std::string(ask.GetValue().Upper().utf8_str());
     }
@@ -2199,8 +2201,8 @@ void MainFrame::callStation(const std::string& call, bool askFirst)
         wxMessageDialog ask(this,
                             "You're in a session with " + utf8(session_.peer()) + ". Leave it and call " + utf8(them)
                                 + "?",
-                            "One session at a time", wxYES_NO | wxNO_DEFAULT | wxICON_QUESTION);
-        ask.SetYesNoLabels("Leave and call", "Stay");
+                            _("One session at a time"), wxYES_NO | wxNO_DEFAULT | wxICON_QUESTION);
+        ask.SetYesNoLabels(_("Leave and call"), _("Stay"));
         if (ask.ShowModal() != wxID_YES) return;
         pendingCall_ = them;
         leaveSession();
@@ -2215,8 +2217,8 @@ void MainFrame::callStation(const std::string& call, bool askFirst)
     if (!canCall())
     {
         note_ = host_ && !host_->dataUp() && link_.commandConnected()
-                    ? "Can't call: data2g-host's session data port isn't connected"
-                    : "Can't call: data2g-host isn't connected";
+                    ? tr("Can't call: data2g-host's session data port isn't connected")
+                    : tr("Can't call: data2g-host isn't connected");
         showStatus();
         return;
     }
@@ -2238,12 +2240,12 @@ void MainFrame::callStation(const std::string& call, bool askFirst)
             bool busy = view.word != "No sessions";
             wxMessageDialog ask(this,
                                 utf8(why)
-                                    + (busy ? "\n\nCall anyway, send it a message on D2G instead, or wait for its QRV?"
-                                            : "\n\nCall anyway, or send it a message on D2G instead?"),
+                                    + (busy ? _("\n\nCall anyway, send it a message on D2G instead, or wait for its QRV?")
+                                            : _("\n\nCall anyway, or send it a message on D2G instead?")),
                                 "Call " + utf8(them),
                                 wxYES_NO | wxCANCEL | wxCANCEL_DEFAULT | wxICON_QUESTION | (busy ? wxHELP : 0));
-            ask.SetYesNoCancelLabels("Call anyway", "Message instead", "Cancel");
-            if (busy) ask.SetHelpLabel("Tell me when free");
+            ask.SetYesNoCancelLabels(_("Call anyway"), _("Message instead"), _("Cancel"));
+            if (busy) ask.SetHelpLabel(_("Tell me when free"));
             int answer = ask.ShowModal();
             if (answer == wxID_HELP)
             {
@@ -2269,7 +2271,7 @@ void MainFrame::callStation(const std::string& call, bool askFirst)
         wxString words = "Call " + utf8(them) + " for a ragchew?";
         if (!callWhy_.empty()) words += "\n\n" + utf8(callWhy_);
         wxMessageDialog ask(this, words, "Call " + utf8(them), wxYES_NO | wxNO_DEFAULT | wxICON_QUESTION);
-        ask.SetYesNoLabels("Call", "Cancel");
+        ask.SetYesNoLabels(_("Call"), _("Cancel"));
         if (ask.ShowModal() != wxID_YES) return;
     }
 
@@ -2298,8 +2300,8 @@ void MainFrame::leaveSession()
         wxMessageDialog ask(this,
                             "A file is still moving with " + utf8(session_.peer())
                                 + ". Leave anyway? It can carry on next time.",
-                            "Leave the session", wxYES_NO | wxNO_DEFAULT | wxICON_QUESTION);
-        ask.SetYesNoLabels("Leave", "Stay");
+                            _("Leave the session"), wxYES_NO | wxNO_DEFAULT | wxICON_QUESTION);
+        ask.SetYesNoLabels(_("Leave"), _("Stay"));
         if (ask.ShowModal() != wxID_YES)
         {
             pendingCall_.clear();
@@ -2542,7 +2544,7 @@ void MainFrame::onFileEvents()
             // A file whose part is kept is still in progress, in the
             // Files tab, and not yet in Completed.
             const files::FinishedFile* f = &e.finished;
-            std::string result = files::resultLabel(*f) + (e.partKept ? (f->outgoing ? ", part sent" : ", part kept") : "");
+            std::string result = files::resultLabel(*f) + (e.partKept ? (f->outgoing ? tr(", part sent") : tr(", part kept")) : std::string());
             note_ = f->name + (f->outgoing ? " to " : " from ") + f->peer + ": " + result;
             if (f->via == files::Via::Session)
             {
@@ -2572,7 +2574,7 @@ void MainFrame::sendFilePrompt(const std::string& call)
     if (them.empty()) them = session_.active() ? session_.peer() : pickedCall();
     if (them.empty())
     {
-        wxTextEntryDialog ask(this, "The callsign of the station to send files to:", "Send a file");
+        wxTextEntryDialog ask(this, _("The callsign of the station to send files to:"), _("Send a file"));
         if (ask.ShowModal() != wxID_OK) return;
         them = protocol::normalCallsign(std::string(ask.GetValue().Upper().utf8_str()));
         if (them.empty()) return;
@@ -2586,10 +2588,10 @@ void MainFrame::sendFilePrompt(const std::string& call)
                             "Files go in a session. Call " + utf8(them)
                                 + " and send them once you're connected?",
                             "Send a file to " + utf8(them), wxYES_NO | wxYES_DEFAULT | wxICON_QUESTION);
-        ask.SetYesNoLabels("Pick files and call", "Cancel");
+        ask.SetYesNoLabels(_("Pick files and call"), _("Cancel"));
         if (ask.ShowModal() != wxID_YES) return;
     }
-    wxFileDialog pick(this, "Send to " + utf8(them), wxEmptyString, wxEmptyString, "All files|*",
+    wxFileDialog pick(this, "Send to " + utf8(them), wxEmptyString, wxEmptyString, _("All files|*"),
                       wxFD_OPEN | wxFD_FILE_MUST_EXIST | wxFD_MULTIPLE);
     if (pick.ShowModal() != wxID_OK) return;
     wxArrayString picked;
@@ -2613,7 +2615,7 @@ void MainFrame::queueFiles(const std::string& call, const std::vector<std::strin
     host_->flush();
     refreshSession();
     refreshFiles();
-    if (!problems.empty()) wxMessageBox(utf8(problems), "Send a file", wxOK | wxICON_WARNING, this);
+    if (!problems.empty()) wxMessageBox(utf8(problems), _("Send a file"), wxOK | wxICON_WARNING, this);
 }
 
 void MainFrame::saveOffer(uint64_t id, bool ask)
@@ -2634,7 +2636,7 @@ void MainFrame::saveOffer(uint64_t id, bool ask)
     {
         std::string name = t->name;
         wxFileDialog save(this, "Save " + utf8(name) + " from " + utf8(t->peer), utf8(folder),
-                          wxFileName(utf8(path.empty() ? name : path)).GetFullName(), "All files|*",
+                          wxFileName(utf8(path.empty() ? name : path)).GetFullName(), _("All files|*"),
                           wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
         if (save.ShowModal() != wxID_OK) return;
         path = std::string(save.GetPath().utf8_str());
@@ -2644,7 +2646,7 @@ void MainFrame::saveOffer(uint64_t id, bool ask)
     }
     if (path.empty()) return;
     std::string error;
-    if (!sessionFiles_.accept(id, path, error)) wxMessageBox(utf8(error), "Save the file", wxOK | wxICON_WARNING, this);
+    if (!sessionFiles_.accept(id, path, error)) wxMessageBox(utf8(error), _("Save the file"), wxOK | wxICON_WARNING, this);
 }
 
 void MainFrame::fileAction(const std::string& action, uint64_t id)
@@ -2692,7 +2694,7 @@ void MainFrame::askAgain(const std::string& call, const std::string& name, uint6
     }
     wxMessageDialog ask(this, "Call " + utf8(call) + " first? The request goes into the session once you're connected:\n\n\"" + utf8(text) + "\"",
                         "Ask " + utf8(call), wxYES_NO | wxYES_DEFAULT | wxICON_QUESTION);
-    ask.SetYesNoLabels("Call", "Cancel");
+    ask.SetYesNoLabels(_("Call"), _("Cancel"));
     if (ask.ShowModal() != wxID_YES) return;
     askOnConnect_[call] = text;
     callStation(call);
@@ -2713,9 +2715,9 @@ void MainFrame::sessionFileMenu(const files::FileRow& row, wxMenu& menu)
         }
         menu.Append(ID_FILE_SEND_AGAIN, "&Send the rest to " + utf8(peer));
         menu.Enable(ID_FILE_SEND_AGAIN, !path.empty() && wxFileName::FileExists(utf8(path)));
-        menu.Append(ID_FILE_KEEP_LONGER, "&Keep 7 days longer");
+        menu.Append(ID_FILE_KEEP_LONGER, _("&Keep 7 days longer"));
         menu.AppendSeparator();
-        menu.Append(ID_FILE_DELETE_PART, "&Forget it");
+        menu.Append(ID_FILE_DELETE_PART, _("&Forget it"));
         menu.Bind(wxEVT_MENU, [=](wxCommandEvent&) { CallAfter([=]() { sendAgain(peer, path); }); },
                   ID_FILE_SEND_AGAIN);
         menu.Bind(wxEVT_MENU, [this, id](wxCommandEvent&) {
@@ -2734,9 +2736,9 @@ void MainFrame::sessionFileMenu(const files::FileRow& row, wxMenu& menu)
         std::string peer = row.peer, name = row.name;
         uint64_t kept = row.done, size = row.size;
         menu.Append(ID_FILE_ASK_REST, "&Ask " + utf8(peer) + " to send the rest");
-        menu.Append(ID_FILE_KEEP_LONGER, "&Keep 7 days longer");
+        menu.Append(ID_FILE_KEEP_LONGER, _("&Keep 7 days longer"));
         menu.AppendSeparator();
-        menu.Append(ID_FILE_DELETE_PART, "&Delete part");
+        menu.Append(ID_FILE_DELETE_PART, _("&Delete part"));
         menu.Bind(wxEVT_MENU, [=](wxCommandEvent&) { CallAfter([=]() { askAgain(peer, name, kept, size); }); },
                   ID_FILE_ASK_REST);
         menu.Bind(wxEVT_MENU, [this, id](wxCommandEvent&) {
@@ -2758,24 +2760,24 @@ void MainFrame::sessionFileMenu(const files::FileRow& row, wxMenu& menu)
     switch (t->state)
     {
         case files::FileTransfer::State::Asking:
-            menu.Append(ID_FILE_SAVE, t->kept > 0 ? "&Save (carry on from the part kept)" : "&Save");
-            menu.Append(ID_FILE_SAVE_AS, "Save &as...");
-            menu.Append(ID_FILE_DECLINE, "&Decline");
+            menu.Append(ID_FILE_SAVE, t->kept > 0 ? _("&Save (carry on from the part kept)") : _("&Save"));
+            menu.Append(ID_FILE_SAVE_AS, _("Save &as..."));
+            menu.Append(ID_FILE_DECLINE, _("&Decline"));
             menu.Bind(wxEVT_MENU, act("save"), ID_FILE_SAVE);
             menu.Bind(wxEVT_MENU, act("saveas"), ID_FILE_SAVE_AS);
             menu.Bind(wxEVT_MENU, act("decline"), ID_FILE_DECLINE);
             break;
         case files::FileTransfer::State::Waiting:
-            menu.Append(ID_FILE_UP, "Move &up the queue");
-            menu.Append(ID_FILE_DOWN, "Move &down the queue");
+            menu.Append(ID_FILE_UP, _("Move &up the queue"));
+            menu.Append(ID_FILE_DOWN, _("Move &down the queue"));
             menu.AppendSeparator();
-            menu.Append(ID_FILE_CANCEL, "&Remove from the queue");
+            menu.Append(ID_FILE_CANCEL, _("&Remove from the queue"));
             menu.Bind(wxEVT_MENU, act("up"), ID_FILE_UP);
             menu.Bind(wxEVT_MENU, act("down"), ID_FILE_DOWN);
             menu.Bind(wxEVT_MENU, act("cancel"), ID_FILE_CANCEL);
             break;
         default:
-            menu.Append(ID_FILE_CANCEL, "&Cancel");
+            menu.Append(ID_FILE_CANCEL, _("&Cancel"));
             menu.Bind(wxEVT_MENU, act("cancel"), ID_FILE_CANCEL);
             break;
     }
@@ -2790,7 +2792,7 @@ void MainFrame::finishedFileMenu(const files::FinishedFile& file, wxMenu& menu)
         std::string path = file.path;
         wxString title = file.outgoing ? "Your picture: " + utf8(file.name)
                                        : "Picture from " + utf8(file.peer) + ": " + utf8(file.name);
-        menu.Append(ID_FILE_VIEW_PICTURE, "&View the picture");
+        menu.Append(ID_FILE_VIEW_PICTURE, _("&View the picture"));
         menu.Bind(wxEVT_MENU, [=](wxCommandEvent&) { CallAfter([=]() { viewPictureFile(path, title); }); },
                   ID_FILE_VIEW_PICTURE);
     }
@@ -2798,7 +2800,7 @@ void MainFrame::finishedFileMenu(const files::FinishedFile& file, wxMenu& menu)
     if (file.voice && !file.path.empty() && wxFileName::FileExists(utf8(file.path)))
     {
         std::string key = "p" + file.path;
-        menu.Append(ID_FILE_SAVE_WAV, "Save as &WAV...");
+        menu.Append(ID_FILE_SAVE_WAV, _("Save as &WAV..."));
         menu.Bind(wxEVT_MENU, [=](wxCommandEvent&) { CallAfter([=]() { saveVoiceAsWav(key); }); },
                   ID_FILE_SAVE_WAV);
     }
@@ -2812,7 +2814,7 @@ void MainFrame::finishedFileMenu(const files::FinishedFile& file, wxMenu& menu)
         if (id == 0 || !fileCard(id, card))
         {
             std::string path = file.path;
-            menu.Append(ID_FILE_SEND_AGAIN, "&Broadcast it again...");
+            menu.Append(ID_FILE_SEND_AGAIN, _("&Broadcast it again..."));
             menu.Enable(ID_FILE_SEND_AGAIN, wxFileName::FileExists(utf8(path)));
             bool picture = file.picture, voice = file.voice;
             menu.Bind(wxEVT_MENU,
@@ -2915,18 +2917,18 @@ bool MainFrame::sendTyped(const std::string& typed)
 
 std::string MainFrame::whyNoPing(const std::string& call) const
 {
-    if (prefs_.callsign.empty() || !link_.groupOpen()) return "not on D2G";
-    if (held_) return "receive only";
+    if (prefs_.callsign.empty() || !link_.groupOpen()) return tr("not on D2G");
+    if (held_) return tr("receive only");
     // A session holds the group, ours or theirs.
-    if (session_.active()) return "our session holds D2G";
+    if (session_.active()) return tr("our session holds D2G");
     if (const broadcast::Station* s = stations_.find(call))
     {
-        if (busyWord(stations_.status(*s, HostConnection::nowMs()).word)) return "in a session";
+        if (busyWord(stations_.status(*s, HostConnection::nowMs()).word)) return tr("in a session");
         if (s->helloHeard && (s->takes & protocol::TAKES_PINGS) == 0) return "its Ragtime doesn't answer pings";
     }
     // Only one still going out: one waiting for its Pong may be pinged
     // again at once (Jeff, 2026-11-03).
-    if (chat_.pingGoingOut(call)) return "a ping to it is still going out";
+    if (chat_.pingGoingOut(call)) return tr("a ping to it is still going out");
     return std::string();
 }
 
@@ -2969,9 +2971,9 @@ void MainFrame::applySending()
     // The pages say why: Pause sending's own line, or receive only's.
     wxString why;
     if (held_ && !paused_)
-        why = rig_->swrTripped() ? "Receive only until the SWR trip is cleared: messages wait as Queued."
-                                 : "Receive only until the dial is inside a US data segment or on a 60 m channel: messages "
-                                   "wait as Queued.";
+        why = rig_->swrTripped() ? _("Receive only until the SWR trip is cleared: messages wait as Queued.")
+                                 : _("Receive only until the dial is inside a US data segment or on a 60 m channel: messages "
+                                   "wait as Queued.");
     sessionPage_->setPaused(hold, why);
     broadcast_->setPaused(hold, why);
     if (host_) host_->flush();
@@ -2990,7 +2992,7 @@ void MainFrame::broadcastFile(wxString path, bool picture, bool voice)
     }
     if (path.empty())
     {
-        wxFileDialog pick(this, "Broadcast a file to D2G", "", "", "All files|*",
+        wxFileDialog pick(this, _("Broadcast a file to D2G"), "", "", _("All files|*"),
                           wxFD_OPEN | wxFD_FILE_MUST_EXIST);
         if (pick.ShowModal() != wxID_OK) return;
         path = pick.GetPath();
@@ -2999,14 +3001,14 @@ void MainFrame::broadcastFile(wxString path, bool picture, bool voice)
     wxULongLong size = wxFileName::GetSize(path);
     if (size == wxInvalidSize || size == 0)
     {
-        wxMessageBox(name + " is empty or can't be read.", "Broadcast a file", wxOK | wxICON_INFORMATION, this);
+        wxMessageBox(name + " is empty or can't be read.", _("Broadcast a file"), wxOK | wxICON_INFORMATION, this);
         return;
     }
     if (size.GetValue() > broadcast::BroadcastFiles::MAX_FILE_BYTES)
     {
         wxMessageBox(wxString::Format("%s is %s bytes. A file over HF can be 300 KB at most.", name,
                                       utf8(files::groupedNumber(size.GetValue()))),
-                     "Broadcast a file", wxOK | wxICON_INFORMATION, this);
+                     _("Broadcast a file"), wxOK | wxICON_INFORMATION, this);
         return;
     }
 
@@ -3033,29 +3035,29 @@ void MainFrame::broadcastFile(wxString path, bool picture, bool voice)
 
     if (estimate.airSeconds > broadcast::BroadcastFiles::REFUSE_AIR_SECONDS)
     {
-        wxString text = wxString::Format("In %s, %s would take about %s on the air. A broadcast file may take "
-                                         "two hours at most.",
+        wxString text = wxString::Format(_("In %s, %s would take about %s on the air. A broadcast file may take "
+                                         "two hours at most."),
                                          where, name, utf8(durationText(estimate.airSeconds)));
         if (!faster.empty()) text += "\n\nFaster: " + faster + ".";
-        wxMessageBox(text, "Broadcast a file", wxOK | wxICON_INFORMATION, this);
+        wxMessageBox(text, _("Broadcast a file"), wxOK | wxICON_INFORMATION, this);
         return;
     }
     std::string air = durationText(estimate.airSeconds), wall = durationText(estimate.wallSeconds);
     wxString text = wxString::Format(
-        "%s, %s bytes, %d pieces in %s: about %s on the air%s, then repairs until %s at the latest. Stations "
-        "will not confirm receipt.",
+        _("%s, %s bytes, %d pieces in %s: about %s on the air%s, then repairs until %s at the latest. Stations "
+        "will not confirm receipt."),
         name, utf8(files::groupedNumber(size.GetValue())), estimate.pieces, where, utf8(air),
         wall == air ? wxString() : " (" + utf8(wall) + " with the gaps between bursts)",
         clockIn(estimate.wallSeconds + (double)estimate.repairsMs / 1000.0));
     bool long_ = estimate.airSeconds > broadcast::BroadcastFiles::WARN_AIR_SECONDS;
     if (long_)
     {
-        text += "\n\nThat holds the D2G group for a long time.";
+        text += _("\n\nThat holds the D2G group for a long time.");
         if (!faster.empty()) text += " Faster: " + faster + ".";
     }
-    wxMessageDialog confirm(this, text + "\n\nBroadcast it to D2G?", "Broadcast a file",
+    wxMessageDialog confirm(this, text + "\n\nBroadcast it to D2G?", _("Broadcast a file"),
                             wxYES_NO | (long_ ? wxNO_DEFAULT | wxICON_WARNING : wxICON_QUESTION));
-    confirm.SetYesNoLabels("Broadcast", "Cancel");
+    confirm.SetYesNoLabels(_("Broadcast"), _("Cancel"));
     if (confirm.ShowModal() != wxID_YES) return;
 
     std::string error;
@@ -3063,7 +3065,7 @@ void MainFrame::broadcastFile(wxString path, bool picture, bool voice)
                                        voice);
     if (id == 0)
     {
-        wxMessageBox(utf8(error) + ".", "Broadcast a file", wxOK | wxICON_INFORMATION, this);
+        wxMessageBox(utf8(error) + ".", _("Broadcast a file"), wxOK | wxICON_INFORMATION, this);
         return;
     }
     saveNewestItem(chat_.settings().callsign, chat_.newestItem());
@@ -3096,14 +3098,14 @@ bool MainFrame::fileCard(uint64_t id, FileCard& card)
     {
         case State::Sending:
             card.state = "Sending, " + pieces;
-            card.actions = {{"stop", "Stop"}};
-            card.menu = {{"stop", "Stop sending (repairs stay open)"}};
+            card.actions = {{"stop", tr("Stop")}};
+            card.menu = {{"stop", tr("Stop sending (repairs stay open)")}};
             break;
         case State::Repairing:
             // A round as it goes, and who asked (Jeff, 2026-10-26: one went
             // out after a re-open with nothing here saying so).
             if (!f.sealed)
-                card.state = "Sealing";
+                card.state = tr("Sealing");
             else if (f.roundPieces > 0)
                 card.state = capital(broadcast::repairText(f)) + ". Repairs open until "
                              + repairsUntilText(f.repairsUntilMs, now, localOffsetSeconds());
@@ -3117,13 +3119,13 @@ bool MainFrame::fileCard(uint64_t id, FileCard& card)
             if (f.stopped) card.state = "Stopped at " + pieces + ". " + card.state;
             if (f.sealed)
             {
-                card.actions = {{"keep", "Keep open 30 min longer"}, {"close", "Close repairs now"}};
+                card.actions = {{"keep", tr("Keep open 30 min longer")}, {"close", tr("Close repairs now")}};
                 card.title = "Repairs open until " + repairsUntilText(f.repairsUntilMs, now, localOffsetSeconds());
                 if (f.repairSeconds > 0.0) card.title += ", " + durationText(f.repairSeconds) + " of repairs sent";
-                card.menu = {{"keep", "Keep open 30 min longer"},
-                             {"keep2h", "Keep open 2 hours longer"},
-                             {"keepuntil", "Keep open until..."},
-                             {"close", "Close repairs now"}};
+                card.menu = {{"keep", tr("Keep open 30 min longer")},
+                             {"keep2h", tr("Keep open 2 hours longer")},
+                             {"keepuntil", tr("Keep open until...")},
+                             {"close", tr("Close repairs now")}};
                 repairGearMenu(f, card);
             }
             break;
@@ -3138,36 +3140,36 @@ bool MainFrame::fileCard(uint64_t id, FileCard& card)
             // Repairs again (Jeff, 2026-10-25), while its seal is held.
             if (f.reopenable)
             {
-                card.menu = {{"reopen", "Re-open repairs for 30 min"},
-                             {"reopen2h", "Re-open repairs for 2 hours"},
-                             {"reopenuntil", "Re-open repairs until..."}};
+                card.menu = {{"reopen", tr("Re-open repairs for 30 min")},
+                             {"reopen2h", tr("Re-open repairs for 2 hours")},
+                             {"reopenuntil", tr("Re-open repairs until...")}};
             }
             else if (!f.path.empty())
             {
-                card.menu = {{"", "Can't re-open repairs: its seal is over 2 hours old"},
-                             {"again", "Broadcast it again..."}};
+                card.menu = {{"", tr("Can't re-open repairs: its seal is over 2 hours old")},
+                             {"again", tr("Broadcast it again...")}};
             }
             break;
         // Theirs. Rejecting throws away what came, so it is only on the
         // right-click menu, and asks first.
         case State::Heard:
             card.state = f.held == f.pieces ? std::string("All here") : "Heard, " + pieces;
-            card.actions = {{"receive", "Receive..."}};
-            card.menu = {{"receive", "Receive..."}, {"reject", "Reject file..."}};
+            card.actions = {{"receive", tr("Receive...")}};
+            card.menu = {{"receive", tr("Receive...")}, {"reject", tr("Reject file...")}};
             break;
         case State::Receiving:
             card.state = f.asking ? "Asking for " + std::to_string(f.pieces - have) + " more pieces, " + pieces
                                   : (f.repairHeld > 0 ? "Repairing, " : "Receiving, ") + pieces;
-            card.actions = {{"stopasking", "Stop"}};
-            card.menu = {{"stopasking", "Stop (keep what came)"}, {"reject", "Reject file..."}};
+            card.actions = {{"stopasking", tr("Stop")}};
+            card.menu = {{"stopasking", tr("Stop (keep what came)")}, {"reject", tr("Reject file...")}};
             // Under its seal, the rest can be asked for now, rather than
             // at the next seal.
             if (f.sealed && !f.asking && have < f.pieces)
-                card.menu.insert(card.menu.begin(), {"askagain", "Ask again for the rest"});
+                card.menu.insert(card.menu.begin(), {"askagain", tr("Ask again for the rest")});
             break;
         case State::Incomplete:
             card.state = std::string(f.stopped ? "Stopped, " : "Incomplete, ") + pieces + " kept";
-            card.menu = {{"askagain", "Ask again for the rest"}, {"reject", "Reject file..."}};
+            card.menu = {{"askagain", tr("Ask again for the rest")}, {"reject", tr("Reject file...")}};
             if (f.refusal)
             {
                 // The sender said no: asking again would only hear no again.
@@ -3178,7 +3180,7 @@ bool MainFrame::fileCard(uint64_t id, FileCard& card)
             }
             else if (f.sealed)
             {
-                card.actions = {{"askagain", "Ask again"}};
+                card.actions = {{"askagain", tr("Ask again")}};
             }
             else
             {
@@ -3191,19 +3193,19 @@ bool MainFrame::fileCard(uint64_t id, FileCard& card)
             }
             break;
         case State::Saved:
-            card.state = f.autoReceived ? "Saved without asking" : "Saved";
+            card.state = f.autoReceived ? tr("Saved without asking") : tr("Saved");
             card.good = true;
-            card.actions = {{"open", "Open"}, {"folder", "Open folder"}};
+            card.actions = {{"open", tr("Open")}, {"folder", tr("Open folder")}};
             break;
         case State::Ignored:
-            card.state = "Rejected";
+            card.state = tr("Rejected");
             break;
         case State::Failed:
             card.state = "Failed" + (f.error.empty() ? std::string() : ": " + f.error);
             card.bad = true;
             break;
         case State::Expired:
-            card.state = "Not received";
+            card.state = tr("Not received");
             break;
     }
     // A voice message plays from its card's menu too, once any of it has
@@ -3216,7 +3218,7 @@ bool MainFrame::fileCard(uint64_t id, FileCard& card)
         if (s != nullptr && s->playable())
         {
             bool playing = voiceQueue_.playing() == key;
-            card.menu.insert(card.menu.begin(), {playing ? "voice:stop:0" : "voice:play:0", playing ? "Stop" : "Play"});
+            card.menu.insert(card.menu.begin(), {playing ? "voice:stop:0" : "voice:play:0", playing ? tr("Stop") : tr("Play")});
         }
     }
     return true;
@@ -3229,7 +3231,7 @@ void MainFrame::receiveFile(uint64_t id)
     wxString folder = utf8(receivedFolder());
     wxFileName::Mkdir(folder, wxS_DIR_DEFAULT, wxPATH_MKDIR_FULL);
     wxFileDialog save(this, "Receive " + utf8(f.name) + " from " + utf8(f.from), folder, utf8(f.name),
-                      "All files|*", wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
+                      _("All files|*"), wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
     if (save.ShowModal() != wxID_OK) return;
     std::string error;
     if (!broadcastFiles_.receive(id, std::string(save.GetPath().utf8_str()), HostConnection::nowMs(), error))
@@ -3303,8 +3305,8 @@ void MainFrame::rejectFile(uint64_t id)
                                                    (int)f.pieces);
     wxMessageDialog ask(this, "Reject " + what + "?" + kept + " Ragtime stops asking for it, and it can't be "
                               "received again unless " + utf8(f.from) + " broadcasts it again.",
-                        "Reject file", wxYES_NO | wxNO_DEFAULT | wxICON_QUESTION);
-    ask.SetYesNoLabels("Reject", "Keep it");
+                        _("Reject file"), wxYES_NO | wxNO_DEFAULT | wxICON_QUESTION);
+    ask.SetYesNoLabels(_("Reject"), _("Keep it"));
     if (ask.ShowModal() != wxID_YES) return;
     broadcastFiles_.ignore(id);
 }
@@ -3323,9 +3325,9 @@ void MainFrame::askAgainOnBroadcast(uint64_t id)
 void MainFrame::keepRepairsUntil(uint64_t id, uint64_t untilMs, bool reopen)
 {
     // A local time today, or tomorrow if that has gone by: "18:30".
-    wxString title = reopen ? "Re-open repairs" : "Keep repairs open";
+    wxString title = reopen ? _("Re-open repairs") : _("Keep repairs open");
     wxDateTime shown = untilMs != 0 ? wxDateTime((wxLongLong)(long long)untilMs) : wxDateTime::Now();
-    wxTextEntryDialog ask(this, (reopen ? "Re-open repairs until" : "Keep repairs open until")
+    wxTextEntryDialog ask(this, (reopen ? _("Re-open repairs until") : _("Keep repairs open until"))
                                     + wxString(" (your local time, such as 18:30):"),
                           title, shown.Format("%H:%M"));
     if (ask.ShowModal() != wxID_OK) return;
@@ -3349,7 +3351,7 @@ void MainFrame::reopenRepairs(uint64_t id, uint64_t untilMs)
 {
     std::string error;
     if (!broadcastFiles_.reopen(id, untilMs, HostConnection::nowMs(), error))
-        wxMessageBox(utf8(error) + ".", "Re-open repairs", wxOK | wxICON_INFORMATION, this);
+        wxMessageBox(utf8(error) + ".", _("Re-open repairs"), wxOK | wxICON_INFORMATION, this);
 }
 
 void MainFrame::repairGearMenu(const broadcast::BroadcastFile& f, FileCard& card)
@@ -3386,8 +3388,8 @@ void MainFrame::repairGearMenu(const broadcast::BroadcastFile& f, FileCard& card
     // Andrew's override (2026-10-25): this file's repairs in one gear,
     // whatever the askers say; Auto goes by their S/N.
     FileCard::Submenu file;
-    file.label = "Repair gear";
-    file.items.push_back({"gear:", "Auto, as the stations that ask hear you"});
+    file.label = tr("Repair gear");
+    file.items.push_back({"gear:", tr("Auto, as the stations that ask hear you")});
     gearItems(file, "gear:", f.repairGear);
     card.subs.push_back(std::move(file));
 
@@ -3410,7 +3412,7 @@ void MainFrame::repairGearMenu(const broadcast::BroadcastFile& f, FileCard& card
     }
     else if (!f.askedBy.empty() || !f.stationGears.empty())
     {
-        card.menu.push_back({"", "Pick a station in the list to give it a repair gear of its own"});
+        card.menu.push_back({"", tr("Pick a station in the list to give it a repair gear of its own")});
     }
     // Stations with gears of their own, on the menu's first line.
     for (const auto& theirs : f.stationGears)
@@ -3455,7 +3457,7 @@ void MainFrame::onBroadcastFiles()
                 break;
             case Type::Saved:
                 note_ = "Saved " + f.name + " from " + f.from;
-                chat_.fileEnded(f.id, "Saved", f.path, f.picture, f.voice);
+                chat_.fileEnded(f.id, tr("Saved"), f.path, f.picture, f.voice);
                 break;
             case Type::Ended:
                 if (f.outgoing) note_ = f.name + ": " + broadcast::stateLabel(f.state);
@@ -3522,7 +3524,7 @@ void MainFrame::sendPicture(bool broadcast)
         showSettings();
         return;
     }
-    const wxString title = broadcast ? "Broadcast a picture" : "Send a picture";
+    const wxString title = broadcast ? _("Broadcast a picture") : _("Send a picture");
     // One picture at a time: the one being made comes forward.
     if (pictureDialog_)
     {
@@ -3532,13 +3534,13 @@ void MainFrame::sendPicture(bool broadcast)
     }
     if (!ragtime::image::available())
     {
-        wxMessageBox("This Ragtime was built without pictures.", title, wxOK | wxICON_INFORMATION, this);
+        wxMessageBox(_("This Ragtime was built without pictures."), title, wxOK | wxICON_INFORMATION, this);
         return;
     }
     using Phase = session::SessionChat::Phase;
     if (!broadcast && session_.phase() != Phase::Connected)
     {
-        wxMessageBox("Pictures to one station go in a session: call it first.", title, wxOK | wxICON_INFORMATION,
+        wxMessageBox(_("Pictures to one station go in a session: call it first."), title, wxOK | wxICON_INFORMATION,
                      this);
         return;
     }
@@ -3549,7 +3551,7 @@ void MainFrame::sendPicture(bool broadcast)
     if (!broadcast) target.peer = session_.peer();
     target.gears = pictureGears(broadcast, target.peer, HostConnection::nowMs());
 
-    wxFileDialog pick(this, broadcast ? wxString("Broadcast a picture to D2G") : "Send a picture to " + utf8(target.peer),
+    wxFileDialog pick(this, broadcast ? wxString(_("Broadcast a picture to D2G")) : "Send a picture to " + utf8(target.peer),
                       utf8(loadString(keys::PICTURE_FOLDER, "")), "", pictureWildcard(),
                       wxFD_OPEN | wxFD_FILE_MUST_EXIST);
     PicturePreview preview(pick);
@@ -3567,7 +3569,7 @@ void MainFrame::sendPicture(bool broadcast)
 void MainFrame::sendCodedPicture(const PictureTarget& target, const PictureDialog& dialog)
 {
     const bool broadcast = target.broadcast;
-    const wxString title = broadcast ? "Broadcast a picture" : "Send a picture";
+    const wxString title = broadcast ? _("Broadcast a picture") : _("Send a picture");
     if (dialog.coded().empty()) return;
     // The window stayed open while it was made: the session may have
     // ended, or another begun.
@@ -3658,10 +3660,10 @@ std::vector<PictureGear> MainFrame::pictureGears(bool broadcast, const std::stri
         link::ModeInfo info = broadcast::findMode(offered, mode, link_.groupMode());
         if (info.valid())
         {
-            std::string how = mode.empty() ? ", the group's mode"
+            std::string how = mode.empty() ? tr(", the group's mode")
                               : gearshift_.isAuto() && gearshift_.suggestion() && !gearshift_.snrFrom().empty()
                                   ? ", Auto's for the weakest path (" + gearshift_.snrFrom() + ")"
-                                  : ", the gear in effect";
+                                  : tr(", the gear in effect");
             gears.push_back(gearFor(info, shortName(info.name) + how, mode));
         }
     }
@@ -3708,11 +3710,14 @@ std::vector<PictureGear> MainFrame::pictureGears(bool broadcast, const std::stri
         }
         if (slowest.valid())
         {
-            PictureGear g = gearFor(slowest, shortName(slowest.name) + ", the slowest: "
-                                                 + (broadcast ? "the host picks" : "the path isn't known yet"),
+            PictureGear g = gearFor(slowest,
+                                    subst(broadcast ? tr("{0}, the slowest: the host picks")
+                                                    : tr("{0}, the slowest: the path isn't known yet"),
+                                          {shortName(slowest.name)}),
                                     std::string());
-            g.words = (broadcast ? "the host's gear" : "a gear not known yet") + std::string(" (planned for the slowest, ")
-                      + shortName(slowest.name) + ")";
+            g.words = subst(broadcast ? tr("the host's gear (planned for the slowest, {0})")
+                                      : tr("a gear not known yet (planned for the slowest, {0})"),
+                            {shortName(slowest.name)});
             gears.push_back(g);
         }
     }
@@ -3963,7 +3968,7 @@ bool MainFrame::sendVoice(const std::string& path, bool broadcast, std::string& 
     uint64_t now = HostConnection::nowMs();
     if (prefs_.callsign.empty())
     {
-        why = "Set your callsign first (Settings).";
+        why = tr("Set your callsign first (Settings).");
         return false;
     }
     if (broadcast)
@@ -3977,7 +3982,7 @@ bool MainFrame::sendVoice(const std::string& path, bool broadcast, std::string& 
     }
     if (session_.phase() != session::SessionChat::Phase::Connected)
     {
-        why = "Voice to one station goes in a session: call it first.";
+        why = tr("Voice to one station goes in a session: call it first.");
         return false;
     }
     if (sessionFiles_.offer(session_.peer(), path, now, why, false, true) == 0) return false;
@@ -4133,7 +4138,7 @@ void MainFrame::voiceAction(const std::string& key, const std::string& href)
         return;
     }
     if (action != "play" && action != "seek") return;
-    if (!voiceCodecReady("Play the voice message")) return;
+    if (!voiceCodecReady(_("Play the voice message"))) return;
     if (key[0] == 'p') voices_.shelveFile(key.substr(1));
     startVoice(voiceQueue_.play(key, (uint32_t)frame));
     redrawVoices();
@@ -4167,7 +4172,7 @@ void MainFrame::startVoice(const std::optional<voice::PlayQueue::Start>& start)
             voiceTimer_.Start(VOICE_TICK_MS);
             return;
         }
-        if (why.empty()) why = "Nothing of it to play yet.";
+        if (why.empty()) why = tr("Nothing of it to play yet.");
         note_ = "Voice message: " + why;
         showStatus();
         next = voiceQueue_.finished(next->key);
@@ -4187,21 +4192,21 @@ bool MainFrame::voiceCodecReady(const wxString& title)
 
 void MainFrame::saveVoiceAsWav(const std::string& key)
 {
-    if (!voiceCodecReady("Save as WAV")) return;
+    if (!voiceCodecReady(_("Save as WAV"))) return;
     // The clip as it stands: whole, or what came of it, lost frames
     // covered as sotto covers them.
     if (key.size() > 1 && key[0] == 'p') voices_.shelveFile(key.substr(1));
     const VoiceShelf::Shelved* s = voices_.find(key);
     if (s == nullptr || !s->playable())
     {
-        note_ = "Save as WAV: nothing of that voice message can play yet.";
+        note_ = tr("Save as WAV: nothing of that voice message can play yet.");
         showStatus();
         return;
     }
     std::unique_ptr<voice::SottoDecoder> decoder = voice::Sotto::library().decoder(s->clip.codec);
     if (!decoder)
     {
-        note_ = "Save as WAV: libsotto couldn't make a decoder.";
+        note_ = tr("Save as WAV: libsotto couldn't make a decoder.");
         showStatus();
         return;
     }
@@ -4231,7 +4236,7 @@ void MainFrame::saveVoiceAsWav(const std::string& key)
                 if (f.id == id) name = wxFileName(utf8(f.name)).GetName();
         }
     }
-    wxFileDialog dialog(this, "Save the voice message as WAV", wxString(), name + ".wav", "WAV files (*.wav)|*.wav",
+    wxFileDialog dialog(this, _("Save the voice message as WAV"), wxString(), name + ".wav", _("WAV files (*.wav)|*.wav"),
                         wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
     if (dialog.ShowModal() != wxID_OK) return;
     std::vector<voice::SottoFrame> frames(s->clip.frames.begin(), s->clip.frames.end());
@@ -4423,8 +4428,8 @@ void MainFrame::showGear()
 {
     if (link_.plainKiss())
     {
-        broadcast_->setGearLabel("modem", "This modem isn't data2g-host: it sends in its own mode, set on the "
-                                          "modem itself. Ragtime has no gears for it.");
+        broadcast_->setGearLabel("modem", _("This modem isn't data2g-host: it sends in its own mode, set on the "
+                                          "modem itself. Ragtime has no gears for it."));
         if (gearDialog_) gearDialog_->follow();
         return;
     }
@@ -4775,12 +4780,12 @@ void MainFrame::onMeters()
             line += "; Auto ALC is at its most, " + std::to_string((int)radio::AutoAlc::CLIMB_DB)
                     + " dB over the TX level set";
         else if (burst.alcReadings > 0 && burst.alcCounted == 0)
-            line += "; no ALC reading with the audio on, so no step";
+            line += tr("; no ALC reading with the audio on, so no step");
         else if (burst.tooShortToRaise)
             line += "; too short to raise the TX level (" + std::to_string(burst.alcCounted) + " ALC reading"
                     + (burst.alcCounted == 1 ? "" : "s") + " with the audio on)";
         host_->recorder().note(line, HostConnection::nowMs());
-        if (next) sendTxLevel(*next, "Auto ALC");
+        if (next) sendTxLevel(*next, tr("Auto ALC"));
     }
     showMeters();
 }
@@ -4789,7 +4794,7 @@ void MainFrame::setAutoAlc(bool on)
 {
     saveBool(keys::AUTO_ALC, on);
     // Off: what it took off goes back.
-    if (std::optional<double> back = autoAlc_.setEnabled(on)) sendTxLevel(*back, "Auto ALC off");
+    if (std::optional<double> back = autoAlc_.setEnabled(on)) sendTxLevel(*back, tr("Auto ALC off"));
     showMeters();
 }
 
@@ -4818,10 +4823,10 @@ void MainFrame::showAutoAlc()
                       + " dB under it, and it puts that level back when you untick it or close Ragtime "
                         "(data2g-host keeps a level after Ragtime goes).";
     if (!host)
-        tip += "\n\nIt needs data2g-host connected, and one that takes TXPOWER (Data2G PR #122).";
+        tip += tr("\n\nIt needs data2g-host connected, and one that takes TXPOWER (Data2G PR #122).");
     else if (!alc)
-        tip += "\n\nIt needs the rig's ALC: read the rig through rigctld or Hamlib (Settings > Rig), with a rig "
-               "that reports it.";
+        tip += tr("\n\nIt needs the rig's ALC: read the rig through rigctld or Hamlib (Settings > Rig), with a rig "
+               "that reports it.");
     else
     {
         tip += "\n\nTX level now " + wxString::Format("%.1f", *link_.txPower()).ToStdString() + " dB";
@@ -4849,8 +4854,8 @@ void MainFrame::showMeters()
                                   ? "Auto ALC moves data2g-host's TX level to keep the ALC near " +
                                         std::to_string((int)std::lround(radio::TxMeters::ALC_TARGET * 100)) +
                                         "%: see its own tooltip."
-                                  : "Auto ALC needs a data2g-host that takes TXPOWER (Data2G PR #122), since "
-                                    "data2g-host alone sets the transmit audio.";
+                                  : tr("Auto ALC needs a data2g-host that takes TXPOWER (Data2G PR #122), since "
+                                    "data2g-host alone sets the transmit audio.");
     if (!rig_->readsMeters() && !rig_->swrTripped())
     {
         std::string when = prefs_.rig.source == radio::RigSource::Hamlib
@@ -4904,8 +4909,8 @@ void MainFrame::showMeters()
                    + (autoAlc_.enabled() && link_.txPower()
                           ? "Auto ALC turns data2g-host's TX level " + way
                                 + (last->alcStepDb > 0 && autoAlc_.atTop()
-                                       ? ", but it is at its most over the level set in Settings."
-                                       : ".")
+                                       ? tr(", but it is at its most over the level set in Settings.")
+                                       : std::string("."))
                           : "Auto ALC would turn the TX level " + way + " "
                                 + wxString::Format("%.1f", std::fabs(last->alcStepDb)).ToStdString()
                                 + " dB; tick it, or set the level in Settings.");
@@ -4954,13 +4959,13 @@ void MainFrame::showMeters()
     }
     else if (prefs_.rig.swrTrip && prefs_.rig.source == radio::RigSource::Rigctld)
     {
-        swrTip += "\n\nThe SWR trip is on (Settings > Rig): two readings in a row over 3:1, and Ragtime tells "
-                  "data2g-host to stop. Through rigctld it never unkeys the rig or turns its power down.";
+        swrTip += tr("\n\nThe SWR trip is on (Settings > Rig): two readings in a row over 3:1, and Ragtime tells "
+                  "data2g-host to stop. Through rigctld it never unkeys the rig or turns its power down.");
     }
     else if (prefs_.rig.swrTrip)
     {
-        swrTip += "\n\nThe SWR trip is on (Settings > Rig): two readings in a row over 3:1, and Ragtime unkeys "
-                  "the rig, turns its power to 0 and tells data2g-host to stop.";
+        swrTip += tr("\n\nThe SWR trip is on (Settings > Rig): two readings in a row over 3:1, and Ragtime unkeys "
+                  "the rig, turns its power to 0 and tells data2g-host to stop.");
     }
     bar_->setSwr(rig_->readsSwr() || tripped, swr, swrText, utf8(swrTip), swrWarn, tripped);
 }
@@ -4989,13 +4994,13 @@ void MainFrame::clearSwrTrip()
                              + (prefs_.rig.source == radio::RigSource::Hamlib
                                     ? " The rig's power stays where the trip put it: turn it back up on the rig."
                                     : "")),
-                        "SWR trip", wxYES_NO | wxNO_DEFAULT | wxICON_WARNING);
-    ask.SetYesNoLabels("Clear the trip", "Keep it");
+                        _("SWR trip"), wxYES_NO | wxNO_DEFAULT | wxICON_WARNING);
+    ask.SetYesNoLabels(_("Clear the trip"), _("Keep it"));
     if (ask.ShowModal() != wxID_YES) return;
     rig_->clearSwrTrip();
     host_->recorder().note("rig SWR trip cleared", HostConnection::nowMs());
     applySendGuard();
-    note_ = "SWR trip cleared: sending allowed again";
+    note_ = tr("SWR trip cleared: sending allowed again");
     showStatus();
     showMeters();
 }
@@ -5015,11 +5020,11 @@ void MainFrame::showDial()
     if (shown)
     {
         std::string band = radio::bandOf(*shown);
-        text = radio::formatMHz(*shown) + DOT + (band.empty() ? std::string("outside the bands") : band);
+        text = radio::formatMHz(*shown) + DOT + (band.empty() ? std::string(tr("outside the bands")) : band);
     }
     else
     {
-        text = "Dial not read";
+        text = tr("Dial not read");
     }
     if (held_) text = "Receive only" + std::string(DOT) + text;
     std::string tip = rig_->describe();
@@ -5068,7 +5073,7 @@ void MainFrame::applySendGuard()
         std::string place;
         if (prefs_.readsDial() && prefs_.usSegmentsOnly && rig_)
             place = radio::usDataPlace(rig_->dialHz().value_or(0));
-        note_ = held_ ? "Receive only: " + heldWhy_ : !place.empty() ? place : std::string("Sending allowed again");
+        note_ = held_ ? "Receive only: " + heldWhy_ : !place.empty() ? place : std::string(tr("Sending allowed again"));
         applySending();
         showStatus();
     }
@@ -5255,8 +5260,8 @@ void MainFrame::ringBells()
             std::string call = ring.call;
             CallAfter([this, call]() {
                 wxMessageDialog ask(this, utf8(call) + " just sent QRV: it's free for a session. Call it now?",
-                                    "Tell me when free", wxYES_NO | wxYES_DEFAULT | wxICON_INFORMATION);
-                ask.SetYesNoLabels("Call " + utf8(call), "Not now");
+                                    _("Tell me when free"), wxYES_NO | wxYES_DEFAULT | wxICON_INFORMATION);
+                ask.SetYesNoLabels("Call " + utf8(call), _("Not now"));
                 if (ask.ShowModal() == wxID_YES) callStation(call);
             });
         }
@@ -5454,7 +5459,7 @@ void MainFrame::setupPlugins()
         std::string own = globus::tidyLocator(prefs_.locator);
         std::string text = !locator.empty()
                                ? "PSKReporter reports now go from " + locator + ", until it stops or Ragtime closes"
-                               : "PSKReporter reports go from " + (own.empty() ? std::string("your locator") : own)
+                               : "PSKReporter reports go from " + (own.empty() ? std::string(tr("your locator")) : own)
                                      + " again";
         chat_.addNote("", "", text, by, false, HostConnection::nowMs());
         refreshMessages();

@@ -1,3 +1,4 @@
+#include "Language.h"
 #include "Spelling.h"
 
 #include <algorithm>
@@ -189,8 +190,8 @@ std::string Spelling::wordsFile()
         wxFileName::Mkdir(file.GetPath(), wxS_DIR_DEFAULT, wxPATH_MKDIR_FULL);
         wxFFile out;
         if (out.Open(file.GetFullPath(), "wb"))
-            out.Write(wxString("# Words Ragtime's spell checker takes as they are, one a line, whatever the case.\n"
-                               "# Right-click a word in an entry line and pick Add to my words, or edit this file.\n"),
+            out.Write(wxString(_("# Words Ragtime's spell checker takes as they are, one a line, whatever the case.\n"
+                               "# Right-click a word in an entry line and pick Add to my words, or edit this file.\n")),
                       wxConvUTF8);
     }
     return toUtf8(file.GetFullPath());
@@ -239,17 +240,17 @@ void Spelling::addMenu(wxFrame* frame, wxMenu* settings)
     start();
     auto* menu = new wxMenu;
 #if defined(__WXOSX__)
-    menu->AppendCheckItem(ID_SPELL_CHECK, "&Check spelling as I type",
-                          "The Mac's own spell checking in the entry lines");
+    menu->AppendCheckItem(ID_SPELL_CHECK, _("&Check spelling as I type"),
+                          _("The Mac's own spell checking in the entry lines"));
 #else
     const auto& langs = languages();
     if (available())
-        menu->AppendCheckItem(ID_SPELL_CHECK, "&Check spelling as I type",
-                              "Underlines misspelled words in the entry lines; right-click one for the "
+        menu->AppendCheckItem(ID_SPELL_CHECK, _("&Check spelling as I type"),
+                              _("Underlines misspelled words in the entry lines; right-click one for the "
                               "dictionary's guesses. Callsigns, squares, numbers, Q-codes and ham words are "
-                              "left alone.");
+                              "left alone."));
     else
-        menu->AppendCheckItem(ID_SPELL_CHECK, "&Check spelling (no dictionary found)",
+        menu->AppendCheckItem(ID_SPELL_CHECK, _("&Check spelling (no dictionary found)"),
 #if defined(__WXMSW__)
                               "Windows 8 or later checks spelling; add a language's spelling in Windows Settings, "
                               "Time & language"
@@ -261,15 +262,15 @@ void Spelling::addMenu(wxFrame* frame, wxMenu* settings)
     if (!langs.empty())
     {
         menu->AppendSeparator();
-        menu->AppendRadioItem(ID_SPELL_AUTO, "The system's &language", "The dictionary for your desktop's language");
+        menu->AppendRadioItem(ID_SPELL_AUTO, _("The system's &language"), _("The dictionary for your desktop's language"));
         for (size_t i = 0; i < langs.size(); ++i)
             menu->AppendRadioItem(ID_SPELL_LANGUAGE + (int)i, utf8(langs[i]));
     }
     menu->AppendSeparator();
-    menu->Append(ID_SPELL_WORDS, "Edit &my words...",
-                 "Opens the list of words taken as they are (Add to my words), one a line, in your text editor");
+    menu->Append(ID_SPELL_WORDS, _("Edit &my words..."),
+                 _("Opens the list of words taken as they are (Add to my words), one a line, in your text editor"));
 #endif
-    settings->AppendSubMenu(menu, "Spe&lling");
+    settings->AppendSubMenu(menu, _("Spe&lling"));
 
     frame->Bind(wxEVT_MENU, [this](wxCommandEvent& e) { setEnabled(e.IsChecked()); }, ID_SPELL_CHECK);
     frame->Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent& e) {
@@ -288,7 +289,7 @@ void Spelling::addMenu(wxFrame* frame, wxMenu* settings)
         if (e.GetId() == ID_SPELL_AUTO)
         {
             e.Check(!picked);
-            e.SetText(picked || languageInUse().empty() ? wxString("The system's &language")
+            e.SetText(picked || languageInUse().empty() ? wxString(_("The system's &language"))
                                                         : "The system's &language (" + utf8(languageInUse()) + ")");
             return;
         }
@@ -348,7 +349,7 @@ bool Spelling::showWordMenu(wxTextCtrl* entry, wxPoint where)
 
     wxMenu menu;
     for (size_t i = 0; i < guesses.size(); ++i) menu.Append(ID_WORD_GUESS + (int)i, utf8(guesses[i]));
-    if (guesses.empty()) menu.Append(ID_WORD_NONE, "(no guesses)")->Enable(false);
+    if (guesses.empty()) menu.Append(ID_WORD_NONE, _("(no guesses)"))->Enable(false);
     menu.AppendSeparator();
     const wxString quoted = wxString(L"\u201c") + utf8(word) + wxString(L"\u201d");
     menu.Append(ID_WORD_ADD, "&Add " + quoted + " to my words");

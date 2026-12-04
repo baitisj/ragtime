@@ -1,3 +1,4 @@
+#include "Language.h"
 #include "PluginHost.h"
 
 #include <algorithm>
@@ -121,21 +122,21 @@ const char* PluginHost::stateName(State state)
     switch (state)
     {
         case State::Off:
-            return "Off";
+            return RT_N_("Off");
         case State::Waiting:
-            return "Starts when needed";
+            return RT_N_("Starts when needed");
         case State::Starting:
-            return "Starting";
+            return RT_N_("Starting");
         case State::Running:
-            return "Running";
+            return RT_N_("Running");
         case State::NotAnswering:
-            return "Not answering";
+            return RT_N_("Not answering");
         case State::Stopping:
-            return "Stopping";
+            return RT_N_("Stopping");
         case State::Stopped:
-            return "Stopped";
+            return RT_N_("Stopped");
         case State::Broken:
-            return "Can't start";
+            return RT_N_("Can't start");
     }
     return "";
 }
@@ -179,7 +180,7 @@ void PluginHost::scan()
         wxFileName json(wxString::FromUTF8(folder), "plugin.json");
         if (!readFile(json.GetFullPath(), text))
         {
-            p->manifestError = "no plugin.json there";
+            p->manifestError = tr("no plugin.json there");
         }
         else if (!plugin::parseManifest(text, p->manifest, p->manifestError))
         {
@@ -223,7 +224,7 @@ void PluginHost::scan()
         plugins_.push_back(std::move(p));
         Plugin& added = *plugins_.back();
         if (added.state == State::Waiting && added.manifest.start == plugin::Manifest::Start::WithRagtime)
-            start(added, "with Ragtime");
+            start(added, tr("with Ragtime"));
     }
     if (hooks_.changed) hooks_.changed();
 }
@@ -504,14 +505,14 @@ std::string PluginHost::install(const std::string& source, std::string& installe
 {
     installed.clear();
     std::string folder = plugin::findPluginFolder(source);
-    if (folder.empty()) return "there is no plugin.json there, or more than one";
+    if (folder.empty()) return tr("there is no plugin.json there, or more than one");
     // Which plugin it is, so the one running is stopped before its files go.
     std::string text;
     plugin::Manifest m;
     std::string why;
     wxFileName json(wxString::FromUTF8(folder), "plugin.json");
     if (!readFile(json.GetFullPath(), text) || !plugin::parseManifest(text, m, why))
-        return why.empty() ? "its plugin.json can't be read" : why;
+        return why.empty() ? tr("its plugin.json can't be read") : why;
     Plugin* there = find(m.id);
     if (there != nullptr && there->dev) return "it is running from its own folder with --plugin";
     wxFileName::Mkdir(wxString::FromUTF8(pluginsDir()), wxS_DIR_DEFAULT, wxPATH_MKDIR_FULL);
@@ -529,7 +530,7 @@ std::string PluginHost::uninstall(const std::string& id, bool alsoData)
 {
     Plugin* p = find(id);
     if (p == nullptr) return "no such plugin";
-    if (p->dev) return "it is running from its own folder with --plugin";
+    if (p->dev) return tr("it is running from its own folder with --plugin");
     forget(id);
     std::string error;
     bool ok = plugin::uninstallFolder(pluginsDir(), id, error);
@@ -629,10 +630,10 @@ void PluginHost::ended(Plugin& p, int status)
     if (p.crashes == 1 && p.on)
     {
         setState(p, State::Waiting);
-        start(p, "after it ended by itself");
+        start(p, tr("after it ended by itself"));
         return;
     }
-    p.problem += "; Restart starts it again";
+    p.problem += tr("; Restart starts it again");
     setState(p, State::Stopped);
 }
 
@@ -679,7 +680,7 @@ void PluginHost::openNotice(const plugin::Notice& n)
                 p.crashes = 0;
                 p.problem.clear();
             }
-            start(p, "for its notice");
+            start(p, tr("for its notice"));
         }
         return;
     }
@@ -691,7 +692,7 @@ bool PluginHost::startWanted(uint16_t app)
     {
         if (p->manifest.app != app || !p->on || p->process != nullptr) continue;
         if (p->state != State::Waiting) continue;
-        start(*p, "for a message that asked for it");
+        start(*p, tr("for a message that asked for it"));
         return p->process != nullptr;
     }
     return false;
@@ -738,7 +739,7 @@ void PluginHost::tick()
         }
         if (link.misbehaving())
         {
-            p.problem = link.problem().empty() ? "it wrote too many lines that weren't JSON-RPC" : link.problem();
+            p.problem = link.problem().empty() ? tr("it wrote too many lines that weren't JSON-RPC") : link.problem();
             logLine(p, "-- stopped: " + p.problem);
             stop(p, false);
             continue;
@@ -846,7 +847,7 @@ void PluginHost::invoke(const std::string& id, const std::string& item, const st
             p->crashes = 0;
             p->problem.clear();
         }
-        start(*p, "from its menu");
+        start(*p, tr("from its menu"));
         return;
     }
     p->link->menuInvoked(item, call, from, HostConnection::nowMs());

@@ -11,6 +11,7 @@
 
 #include "ragtime/ear/Passbands.h"
 #include "ragtime/ear/Spectrum.h"
+#include "Language.h"
 
 using ragtime::ear::Spectrum;
 
@@ -483,8 +484,8 @@ void EarScope::paint()
         }
     }
     {
-        wxString label = narrow_ ? wxString::FromUTF8("Data2G 500 Hz \xc2\xb7 1250\xe2\x80\x93" "1750")
-                                 : wxString::FromUTF8("Data2G 2300 Hz \xc2\xb7 350\xe2\x80\x93" "2650");
+        wxString label = narrow_ ? wxString::FromUTF8(tr("Data2G 500 Hz \xc2\xb7 1250\xe2\x80\x93" "1750"))
+                                 : wxString::FromUTF8(tr("Data2G 2300 Hz \xc2\xb7 350\xe2\x80\x93" "2650"));
         gc->SetFont(small, green.ChangeLightness(dark ? 130 : 70));
         gc->DrawText(label, xOf(narrow_ ? narrow.lowHz : wide.lowHz) + FromDIP(4), plot_.y + FromDIP(2));
         gc->SetFont(small, text);

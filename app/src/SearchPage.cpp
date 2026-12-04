@@ -1,3 +1,4 @@
+#include "Language.h"
 #include "SearchPage.h"
 
 #include <algorithm>
@@ -212,22 +213,22 @@ SearchPage::SearchPage(wxWindow* parent) : wxPanel(parent, wxID_ANY), typing_(th
 {
     box_ = new wxSearchCtrl(this, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxTE_PROCESS_ENTER);
     box_->ShowCancelButton(true);
-    box_->SetDescriptiveText("Words to find in Broadcast and the ragchews");
-    inBroadcast_ = new wxCheckBox(this, wxID_ANY, "Broadcast");
+    box_->SetDescriptiveText(_("Words to find in Broadcast and the ragchews"));
+    inBroadcast_ = new wxCheckBox(this, wxID_ANY, _("Broadcast"));
     inBroadcast_->SetValue(true);
-    inRagchews_ = new wxCheckBox(this, wxID_ANY, "Ragchews");
+    inRagchews_ = new wxCheckBox(this, wxID_ANY, _("Ragchews"));
     inRagchews_->SetValue(true);
     from_ = new wxComboBox(this, wxID_ANY, wxEmptyString, wxDefaultPosition, FromDIP(wxSize(160, -1)));
-    from_->SetHint("From anyone");
-    from_->SetToolTip("Only lines from this station");
+    from_->SetHint(_("From anyone"));
+    from_->SetToolTip(_("Only lines from this station"));
     when_ = new wxChoice(this, wxID_ANY);
-    when_->Append("Any time");
-    when_->Append("Today");
+    when_->Append(_("Any time"));
+    when_->Append(_("Today"));
     when_->Append("Past 7 days");
     when_->Append("Past 30 days");
     when_->SetSelection(0);
-    close_ = new wxButton(this, wxID_ANY, "Close", wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
-    close_->SetToolTip("Close the Search tab (Esc)");
+    close_ = new wxButton(this, wxID_ANY, _("Close"), wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
+    close_->SetToolTip(_("Close the Search tab (Esc)"));
 
     auto* top = new wxBoxSizer(wxHORIZONTAL);
     top->Add(box_, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(10));
@@ -250,7 +251,7 @@ SearchPage::SearchPage(wxWindow* parent) : wxPanel(parent, wxID_ANY), typing_(th
     auto* below = new wxPanel(split);
     where_ = new wxStaticText(below, wxID_ANY, wxEmptyString);
     where_->SetFont(where_->GetFont().Bold());
-    jump_ = new wxButton(below, wxID_ANY, "Show in Broadcast");
+    jump_ = new wxButton(below, wxID_ANY, _("Show in Broadcast"));
     nearby_ = new SearchNearby(below, this);
     auto* head = new wxBoxSizer(wxHORIZONTAL);
     head->Add(where_, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(8));
@@ -575,12 +576,12 @@ void SearchPage::showStatus()
 {
     wxString line;
     if (query_.terms.empty())
-        line = "Type words to find them in every Broadcast line and every ragchew kept on disk.";
+        line = _("Type words to find them in every Broadcast line and every ragchew kept on disk.");
     else if (!finished_ || worker_.joinable())
-        line = wxString::Format("Searching... %s of %s logs read", count(filesDone_), count(filesTotal_));
+        line = wxString::Format(_("Searching... %s of %s logs read"), count(filesDone_), count(filesTotal_));
     else if (hits_.empty())
         line = filesTotal_ == 0 ? wxString("Nothing kept to search yet.")
-                                : wxString("No line has all of those words. Try fewer words, or widen From and When.");
+                                : wxString(_("No line has all of those words. Try fewer words, or widen From and When."));
     else
     {
         size_t onBroadcast = 0;
@@ -607,7 +608,7 @@ void SearchPage::showNearby()
 {
     if (picked_ >= hits_.size())
     {
-        where_->SetLabel(query_.terms.empty() ? wxString() : wxString("Pick a line to see it in place."));
+        where_->SetLabel(query_.terms.empty() ? wxString() : wxString(_("Pick a line to see it in place.")));
         jump_->Hide();
         nearby_->SetItemCount(0);
         nearby_->RefreshAll();
@@ -617,13 +618,13 @@ void SearchPage::showNearby()
     const Hit& h = hits_[picked_];
     if (h.place == Place::Broadcast)
     {
-        where_->SetLabel("Broadcast");
-        jump_->SetLabel("Show in Broadcast");
+        where_->SetLabel(_("Broadcast"));
+        jump_->SetLabel(_("Show in Broadcast"));
     }
     else
     {
         where_->SetLabel(ragchewTitle(h) + wxString::FromUTF8(" \xc2\xb7 read only"));
-        jump_->SetLabel("Open in the Session tab");
+        jump_->SetLabel(_("Open in the Session tab"));
     }
     jump_->Show();
     nearby_->SetItemCount(h.nearby.size());

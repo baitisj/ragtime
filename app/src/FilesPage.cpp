@@ -14,6 +14,7 @@
 #include <wx/utils.h>
 
 #include "Html.h"
+#include "Language.h"
 
 using namespace ragtime::files;
 
@@ -159,36 +160,36 @@ private:
 
 FilesPage::FilesPage(wxWindow* parent, FileHistory& history) : wxPanel(parent), history_(history)
 {
-    goingTitle_ = new wxStaticText(this, wxID_ANY, "In progress and parts");
+    goingTitle_ = new wxStaticText(this, wxID_ANY, _("In progress and parts"));
     goingTitle_->SetFont(goingTitle_->GetFont().Bold());
     going_ = new wxDataViewListCtrl(this, wxID_ANY, wxDefaultPosition, wxDefaultSize,
                                     wxDV_SINGLE | wxDV_ROW_LINES | wxDV_HORIZ_RULES);
-    going_->AppendTextColumn("Date", wxDATAVIEW_CELL_INERT, FromDIP(84), wxALIGN_LEFT, wxDATAVIEW_COL_RESIZABLE);
-    going_->AppendTextColumn("File", wxDATAVIEW_CELL_INERT, FromDIP(140), wxALIGN_LEFT,
+    going_->AppendTextColumn(_("Date"), wxDATAVIEW_CELL_INERT, FromDIP(84), wxALIGN_LEFT, wxDATAVIEW_COL_RESIZABLE);
+    going_->AppendTextColumn(_("File"), wxDATAVIEW_CELL_INERT, FromDIP(140), wxALIGN_LEFT,
                              wxDATAVIEW_COL_RESIZABLE);
-    going_->AppendTextColumn("Size", wxDATAVIEW_CELL_INERT, FromDIP(84), wxALIGN_RIGHT, wxDATAVIEW_COL_RESIZABLE);
-    auto* progress = new wxDataViewColumn("Progress", new ProgressRenderer(this), G_PROGRESS, FromDIP(170),
+    going_->AppendTextColumn(_("Size"), wxDATAVIEW_CELL_INERT, FromDIP(84), wxALIGN_RIGHT, wxDATAVIEW_COL_RESIZABLE);
+    auto* progress = new wxDataViewColumn(_("Progress"), new ProgressRenderer(this), G_PROGRESS, FromDIP(170),
                                           wxALIGN_LEFT, wxDATAVIEW_COL_RESIZABLE);
     going_->AppendColumn(progress, "long");
     going_->AppendTextColumn("de", wxDATAVIEW_CELL_INERT, FromDIP(120), wxALIGN_LEFT, wxDATAVIEW_COL_RESIZABLE);
-    going_->AppendTextColumn("State", wxDATAVIEW_CELL_INERT, FromDIP(200), wxALIGN_LEFT,
+    going_->AppendTextColumn(_("State"), wxDATAVIEW_CELL_INERT, FromDIP(200), wxALIGN_LEFT,
                              wxDATAVIEW_COL_RESIZABLE);
-    going_->AppendTextColumn("Expiry", wxDATAVIEW_CELL_INERT, FromDIP(120), wxALIGN_LEFT, wxDATAVIEW_COL_RESIZABLE);
+    going_->AppendTextColumn(_("Expiry"), wxDATAVIEW_CELL_INERT, FromDIP(120), wxALIGN_LEFT, wxDATAVIEW_COL_RESIZABLE);
 
-    doneTitle_ = new wxStaticText(this, wxID_ANY, "Completed");
+    doneTitle_ = new wxStaticText(this, wxID_ANY, _("Completed"));
     doneTitle_->SetFont(doneTitle_->GetFont().Bold());
-    auto* openFolder = new wxButton(this, wxID_ANY, "Open received folder");
-    openFolder->SetToolTip("Where files you save from a session go (Settings > Station)");
+    auto* openFolder = new wxButton(this, wxID_ANY, _("Open received folder"));
+    openFolder->SetToolTip(_("Where files you save from a session go (Settings > Station)"));
     done_ = new wxDataViewListCtrl(this, wxID_ANY, wxDefaultPosition, wxDefaultSize,
                                    wxDV_SINGLE | wxDV_ROW_LINES | wxDV_HORIZ_RULES);
-    done_->AppendTextColumn("Date", wxDATAVIEW_CELL_INERT, FromDIP(84), wxALIGN_LEFT, wxDATAVIEW_COL_RESIZABLE);
-    done_->AppendTextColumn("File", wxDATAVIEW_CELL_INERT, FromDIP(140), wxALIGN_LEFT, wxDATAVIEW_COL_RESIZABLE);
-    done_->AppendTextColumn("Size", wxDATAVIEW_CELL_INERT, FromDIP(84), wxALIGN_RIGHT, wxDATAVIEW_COL_RESIZABLE);
+    done_->AppendTextColumn(_("Date"), wxDATAVIEW_CELL_INERT, FromDIP(84), wxALIGN_LEFT, wxDATAVIEW_COL_RESIZABLE);
+    done_->AppendTextColumn(_("File"), wxDATAVIEW_CELL_INERT, FromDIP(140), wxALIGN_LEFT, wxDATAVIEW_COL_RESIZABLE);
+    done_->AppendTextColumn(_("Size"), wxDATAVIEW_CELL_INERT, FromDIP(84), wxALIGN_RIGHT, wxDATAVIEW_COL_RESIZABLE);
     // Bits a second over the whole transfer, to set beside the gear's speed.
     done_->AppendTextColumn("bps", wxDATAVIEW_CELL_INERT, FromDIP(64), wxALIGN_RIGHT, wxDATAVIEW_COL_RESIZABLE);
     done_->AppendTextColumn("de", wxDATAVIEW_CELL_INERT, FromDIP(120), wxALIGN_LEFT, wxDATAVIEW_COL_RESIZABLE);
-    done_->AppendTextColumn("Result", wxDATAVIEW_CELL_INERT, FromDIP(220), wxALIGN_LEFT, wxDATAVIEW_COL_RESIZABLE);
-    done_->AppendTextColumn("Saved in", wxDATAVIEW_CELL_INERT, FromDIP(240), wxALIGN_LEFT,
+    done_->AppendTextColumn(_("Result"), wxDATAVIEW_CELL_INERT, FromDIP(220), wxALIGN_LEFT, wxDATAVIEW_COL_RESIZABLE);
+    done_->AppendTextColumn(_("Saved in"), wxDATAVIEW_CELL_INERT, FromDIP(240), wxALIGN_LEFT,
                             wxDATAVIEW_COL_RESIZABLE);
 
     auto* doneHead = new wxBoxSizer(wxHORIZONTAL);
@@ -266,8 +267,8 @@ void FilesPage::setRows(std::vector<FileRow> rows, uint64_t nowMs, long utcOffse
             if (key(rows_[i]) == pickedKey) going_->SelectRow((unsigned)i);
         }
     }
-    goingTitle_->SetLabel(rows_.empty() ? wxString("In progress and parts: nothing moving")
-                                        : wxString::Format("In progress and parts (%zu)", rows_.size()));
+    goingTitle_->SetLabel(rows_.empty() ? wxString(_("In progress and parts: nothing moving"))
+                                        : wxString::Format(_("In progress and parts (%zu)"), rows_.size()));
     refreshHistory(nowMs, utcOffsetS);
 }
 
@@ -301,8 +302,8 @@ void FilesPage::refreshHistory(uint64_t nowMs, long utcOffsetS)
         finishedIds_.push_back(f.id);
         if (f.id == pickedId) done_->SelectRow((unsigned)(finishedIds_.size() - 1));
     }
-    doneTitle_->SetLabel(entries.empty() ? wxString("Completed: none yet")
-                                         : wxString::Format("Completed (%zu)", entries.size()));
+    doneTitle_->SetLabel(entries.empty() ? wxString(_("Completed: none yet"))
+                                         : wxString::Format(_("Completed (%zu)"), entries.size()));
     Layout();
 }
 
@@ -357,19 +358,19 @@ void FilesPage::showFinishedMenu(wxDataViewEvent& e)
     if (f.voice && onPlayVoice_ && there)
     {
         const bool playing = isPlaying_ && isPlaying_(f.path);
-        menu.Append(ID_PLAY_VOICE, playing ? "&Stop" : "&Play");
+        menu.Append(ID_PLAY_VOICE, playing ? _("&Stop") : _("&Play"));
         menu.Bind(wxEVT_MENU, [this, f](wxCommandEvent&) { onPlayVoice_(f); }, ID_PLAY_VOICE);
         menu.AppendSeparator();
     }
     if (onFinishedMenu_) onFinishedMenu_(f, menu);
     if (menu.GetMenuItemCount() > 0 && !menu.FindItemByPosition(menu.GetMenuItemCount() - 1)->IsSeparator())
         menu.AppendSeparator();
-    menu.Append(ID_OPEN, "&Open");
+    menu.Append(ID_OPEN, _("&Open"));
     menu.Enable(ID_OPEN, there);
     menu.Append(ID_OPEN_FOLDER, "Open &folder");
     menu.Enable(ID_OPEN_FOLDER, there);
     menu.AppendSeparator();
-    menu.Append(ID_REMOVE, "&Remove from list");
+    menu.Append(ID_REMOVE, _("&Remove from list"));
     menu.Bind(wxEVT_MENU, [this, f](wxCommandEvent&) { openFinished(f, false); }, ID_OPEN);
     menu.Bind(wxEVT_MENU, [this, f](wxCommandEvent&) { openFinished(f, true); }, ID_OPEN_FOLDER);
     menu.Bind(wxEVT_MENU, [this, f](wxCommandEvent&) {

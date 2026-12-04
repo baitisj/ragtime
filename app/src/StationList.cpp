@@ -1,3 +1,4 @@
+#include "Language.h"
 #include "StationList.h"
 
 #include <algorithm>
@@ -180,7 +181,7 @@ StationList::StationList(wxWindow* parent, const Stations& stations)
     auto* empty = new wxPanel(book_);
     followThemeBackground(empty, wxSYS_COLOUR_LISTBOX);
     auto* hint = new wxStaticText(empty, wxID_ANY,
-                                  "No stations heard yet. They appear here as their broadcasts are heard.",
+                                  _("No stations heard yet. They appear here as their broadcasts are heard."),
                                   wxDefaultPosition, wxDefaultSize, wxALIGN_CENTRE_HORIZONTAL);
     followThemeText(hint, secondaryText);
     hint->Wrap(FromDIP(180));

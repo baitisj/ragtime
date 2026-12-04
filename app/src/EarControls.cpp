@@ -1,4 +1,5 @@
 #include "EarControls.h"
+#include "Language.h"
 
 #include <algorithm>
 #include <cmath>
@@ -210,7 +211,7 @@ void PresetButton::paint()
         gc->StrokeLine(FromDIP(4), 2.5, s.x - FromDIP(4), 2.5);
     }
 
-    const wxString detail = storedMs_ >= 0 ? wxString("Stored") : detail_;
+    const wxString detail = storedMs_ >= 0 ? wxString(_("Stored")) : detail_;
     double w, h, w2, h2;
     gc->SetFont(GetFont(), text);
     gc->GetTextExtent(name_, &w, &h);

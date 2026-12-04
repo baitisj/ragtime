@@ -1,3 +1,4 @@
+#include "Language.h"
 #include "RigControl.h"
 
 #include <cstdio>
@@ -298,8 +299,8 @@ std::string RigControl::describe() const
         text = where + "reading the dial every " + std::to_string(settings_.pollSeconds) + " s";
     if (settings_.keyRig)
     {
-        text += follower_.keyed() ? "\nRagtime is keying the rig: data2g-host said PTT ON."
-                                  : "\nRagtime keys the rig when data2g-host says PTT ON.";
+        text += follower_.keyed() ? tr("\nRagtime is keying the rig: data2g-host said PTT ON.")
+                                  : tr("\nRagtime keys the rig when data2g-host says PTT ON.");
         if (!follower_.why().empty()) text += "\nUnkeyed by Ragtime: " + follower_.why() + ".";
     }
     if (tripped_) text += "\nSWR trip: " + tripText_ + ".";
@@ -359,7 +360,7 @@ void RigControl::sync()
         {
             tripped_ = true;
             tripText_ = s.tripText;
-            follower_.lockOut("the SWR went over 3:1");
+            follower_.lockOut(tr("the SWR went over 3:1"));
             trippedNow = true;
         }
     }

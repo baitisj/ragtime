@@ -1,4 +1,5 @@
 #include "GlobusToggle.h"
+#include "../Language.h"
 
 #include <algorithm>
 #include <memory>
@@ -27,9 +28,9 @@ constexpr int GAP = 5;
 GlobusToggle::GlobusToggle(wxWindow* parent, wxWindowID id)
     : wxControl(parent, id, wxDefaultPosition, wxDefaultSize, wxBORDER_NONE | wxWANTS_CHARS)
 {
-    SetLabel("Globus");
+    SetLabel(_("Globus"));
     SetBackgroundStyle(wxBG_STYLE_PAINT);
-    SetToolTip("Show or hide the globe");
+    SetToolTip(_("Show or hide the globe"));
     SetCursor(wxCursor(wxCURSOR_HAND));
     Bind(wxEVT_PAINT, &GlobusToggle::OnPaint, this);
     Bind(wxEVT_LEFT_DOWN, &GlobusToggle::OnLeftDown, this);

@@ -1,3 +1,4 @@
+#include "Language.h"
 #include "PicturePreview.h"
 
 #include <wx/filedlg.h>
@@ -80,7 +81,7 @@ void read(const std::string& path, Shown& out)
     struct stat st;
     if (stat(path.c_str(), &st) != 0 || !S_ISREG(st.st_mode))
     {
-        out.caption = "It can't be read.";
+        out.caption = tr("It can't be read.");
         return;
     }
     if ((long long)st.st_size > PREVIEW_MAX_FILE)

@@ -1,3 +1,4 @@
+#include "Language.h"
 #include "ReactionChips.h"
 
 #include <cstddef>
@@ -69,7 +70,7 @@ wxMenu* reactionMenu(int firstId, uint8_t current, bool canTakeBack, std::functi
     if (canTakeBack)
     {
         menu->AppendSeparator();
-        menu->Append(takeBack, "Take back mine (not sent yet)");
+        menu->Append(takeBack, _("Take back mine (not sent yet)"));
     }
     menu->Bind(
         wxEVT_MENU,

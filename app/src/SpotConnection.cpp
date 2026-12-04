@@ -1,3 +1,4 @@
+#include "Language.h"
 #include "SpotConnection.h"
 
 #include "HostConnection.h"
@@ -189,7 +190,7 @@ void SpotConnection::send(const std::vector<std::vector<uint8_t>>& datagrams, ui
         {
             udp_->Destroy();
             udp_ = nullptr;
-            reportProblem_ = "can't open a UDP socket";
+            reportProblem_ = tr("can't open a UDP socket");
             note_("PSKReporter: " + reportProblem_);
             return;
         }
@@ -203,7 +204,7 @@ void SpotConnection::send(const std::vector<std::vector<uint8_t>>& datagrams, ui
         udp_->SendTo(to, d.data(), static_cast<wxUint32>(d.size()));
         if (udp_->Error())
         {
-            reportProblem_ = "sending failed";
+            reportProblem_ = tr("sending failed");
             note_("PSKReporter: sending to " + reportIp_ + " failed");
             return;
         }
@@ -401,7 +402,7 @@ std::string SpotConnection::status(uint64_t nowMs) const
     std::string out;
     if (blocked())
     {
-        out = "The host is the bench's, so nothing is reported.";
+        out = tr("The host is the bench's, so nothing is reported.");
     }
     else if (spotter_)
     {
@@ -409,7 +410,7 @@ std::string SpotConnection::status(uint64_t nowMs) const
             out = "Sent " + counted(spotter_->reportsSent(), "station") + ", the last batch at "
                   + hhmm(spotter_->lastSentMs()) + ".";
         else
-            out = "Nothing sent yet.";
+            out = tr("Nothing sent yet.");
         if (spotter_->queued() > 0)
         {
             uint64_t next = spotter_->nextSendMs();

@@ -7,6 +7,8 @@ configure_file(Version.h.in ${CMAKE_CURRENT_BINARY_DIR}/include/ragtime/Version.
 
 add_library(ragtime_core STATIC
     src/Version.cpp
+    # Words for the operator in their language (the app hands in gettext).
+    src/Translate.cpp
     # Package B: protocol v0, the Data2G link, session files, HamText, SHA-256.
     src/files/SessionFiles.cpp
     # Package G: the Files tab's rows and log, session files in a session.

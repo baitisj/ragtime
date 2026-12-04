@@ -13,6 +13,7 @@
 
 #include "EarControls.h"
 #include "EarScope.h"
+#include "Language.h"
 #include "Prefs.h"
 #include "ragtime/ear/AutoSpan.h"
 #include "ragtime/ear/Passbands.h"
@@ -99,29 +100,29 @@ EarFilterBar::EarFilterBar(wxWindow* parent, EarScope* scope, FilterEdit& edit, 
     // Disable, left of the presets (Jeff, 2026-10-26): the PBT centred and
     // the notch off. It shows pushed in while no filter is on, a preset
     // while the rig has what it holds.
-    disable_ = new PresetButton(this, "Disable");
+    disable_ = new PresetButton(this, _("Disable"));
     disable_->setDetail("PBT " + wxString::FromUTF8("\xc2\xb7") + " NF");
-    disable_->SetToolTip("Centres the PBT (or IF SHIFT) and turns the notch off, keeping the rig's width");
+    disable_->SetToolTip(_("Centres the PBT (or IF SHIFT) and turns the notch off, keeping the rig's width"));
     disable_->onTap([this] { disableFilters(); });
     top->Add(disable_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(12));
     for (int i = 0; i < (int)presets_.size(); i++)
     {
         auto* p = new PresetButton(this, wxString::Format("Preset %d", i + 1));
-        p->SetToolTip("A tap sets the rig's filter to this preset; press and hold to store the filter the rig has "
-                      "now (kept for this rig and mode)");
+        p->SetToolTip(_("A tap sets the rig's filter to this preset; press and hold to store the filter the rig has "
+                      "now (kept for this rig and mode)"));
         p->onTap([this, i] { recall(i + 1); });
         p->onStore([this, i] { store(i + 1); });
         presets_[(std::size_t)i] = p;
         top->Add(p, 0, wxALIGN_CENTER_VERTICAL | (i > 0 ? wxLEFT : 0), FromDIP(6));
     }
     top->AddStretchSpacer();
-    calibrate_ = new wxButton(this, wxID_ANY, "Calibrate");
-    calibrate_->SetToolTip("Turns PBT_IN and PBT_OUT (or IF SHIFT) a little in turn and measures how far the edges "
+    calibrate_ = new wxButton(this, wxID_ANY, _("Calibrate"));
+    calibrate_->SetToolTip(_("Turns PBT_IN and PBT_OUT (or IF SHIFT) a little in turn and measures how far the edges "
                            "move in the band's noise, so the edges can be dragged one at a time. Takes about half a "
-                           "minute of quiet band, then puts the knobs back.");
-    putBack_ = new wxButton(this, wxID_ANY, "Revert");
-    putBack_->SetToolTip("Sets the rig's filter back to what it was when the Ear first read it (quitting Ragtime "
-                         "does too)");
+                           "minute of quiet band, then puts the knobs back."));
+    putBack_ = new wxButton(this, wxID_ANY, _("Revert"));
+    putBack_->SetToolTip(_("Sets the rig's filter back to what it was when the Ear first read it (quitting Ragtime "
+                         "does too)"));
     top->Add(calibrate_, 0, wxALIGN_CENTER_VERTICAL);
     top->Add(putBack_, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, FromDIP(6));
 
@@ -131,12 +132,12 @@ EarFilterBar::EarFilterBar(wxWindow* parent, EarScope* scope, FilterEdit& edit, 
     // Shortened to fit, the whole of it in the tooltip.
     line_->SetMinSize(FromDIP(wxSize(120, -1)));
     clock_ = new ClockDial(this, 22);
-    clock_->SetToolTip("The change goes back when the clock runs out, unless you press Keep. The clock stands "
-                       "still while the pointer is on Undo or Keep.");
-    undo_ = new wxButton(this, wxID_ANY, "Undo");
-    keep_ = new wxButton(this, wxID_ANY, "Keep anyway");
+    clock_->SetToolTip(_("The change goes back when the clock runs out, unless you press Keep. The clock stands "
+                       "still while the pointer is on Undo or Keep."));
+    undo_ = new wxButton(this, wxID_ANY, _("Undo"));
+    keep_ = new wxButton(this, wxID_ANY, _("Keep anyway"));
     keep_->SetMinSize(keep_->GetBestSize());
-    keep_->SetLabel("Keep");
+    keep_->SetLabel(_("Keep"));
     bottom->Add(line_, 1, wxALIGN_CENTER_VERTICAL);
     bottom->Add(clock_, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, FromDIP(8));
     bottom->Add(undo_, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, FromDIP(6));
@@ -280,7 +281,7 @@ void EarFilterBar::tick(uint64_t nowMs, bool quiet, ear::EdgeFinder& edges, cons
         }
         else if (quiet)
         {
-            write(*restore_, "put back after Calibrate", edges);
+            write(*restore_, tr("put back after Calibrate"), edges);
             restore_.reset();
         }
     }
@@ -302,7 +303,7 @@ void EarFilterBar::tick(uint64_t nowMs, bool quiet, ear::EdgeFinder& edges, cons
     {
         // The rig closed or the box was unticked: an unkept change goes
         // back (a Hamlib rig not open gets it once it is).
-        if (auto f = edit_.close()) write(*f, "put back: the rig can't be set now", edges);
+        if (auto f = edit_.close()) write(*f, tr("put back: the rig can't be set now"), edges);
         wanted_.reset();
     }
 
@@ -354,14 +355,14 @@ void EarFilterBar::closing()
     if (calibration_.running())
     {
         calibration_.cancel();
-        if (calibrationFrom_) write_(*calibrationFrom_, "put back: the Ear closed during Calibrate");
+        if (calibrationFrom_) write_(*calibrationFrom_, tr("put back: the Ear closed during Calibrate"));
     }
     else if (restore_)
     {
-        write_(*restore_, "put back after Calibrate");
+        write_(*restore_, tr("put back after Calibrate"));
     }
     restore_.reset();
-    if (auto f = edit_.close()) write_(*f, "put back: the Ear closed");
+    if (auto f = edit_.close()) write_(*f, tr("put back: the Ear closed"));
     wanted_.reset();
 }
 
@@ -513,7 +514,7 @@ void EarFilterBar::change(const RigFilter& to, const std::optional<Span>& wanted
     {
         if (edit_.current() && *edit_.current() == to)
         {
-            line_->SetLabel("No change: the rig has that already");
+            line_->SetLabel(_("No change: the rig has that already"));
             return;
         }
         from_ = spanNow();
@@ -533,7 +534,7 @@ void EarFilterBar::recall(int n)
     if (!p)
     {
         line_->SetForegroundColour(GetForegroundColour());
-        line_->SetLabel(wxString::Format("Preset %d is empty: press and hold it to store the filter the rig has now",
+        line_->SetLabel(wxString::Format(_("Preset %d is empty: press and hold it to store the filter the rig has now"),
                                          n));
         return;
     }
@@ -572,7 +573,7 @@ void EarFilterBar::calibrate()
     {
         calibration_.cancel();
         restore_ = calibrationFrom_;
-        calibrationNews_ = "Calibrate stopped";
+        calibrationNews_ = tr("Calibrate stopped");
     }
     else if (settable() && rig_.filter && edit_.state() == FilterEdit::State::Idle &&
              calibration_.start(*rig_.filter))
@@ -594,16 +595,16 @@ void EarFilterBar::runCalibration(uint64_t nowMs, bool quiet, ear::EdgeFinder& e
     {
         // The operator turned the mode knob: writing on would turn it back.
         calibration_.cancel();
-        calibrationNews_ = "Calibrate stopped: the rig's mode changed";
+        calibrationNews_ = tr("Calibrate stopped: the rig's mode changed");
         return;
     }
     if (!rig_.canSet || nowMs >= calibrationStepMs_ + STEP_GIVE_UP_MS)
     {
         calibration_.cancel();
         restore_ = calibrationFrom_;
-        calibrationNews_ = rig_.canSet ? "Calibrate gave up: no clear edges in the noise for 45 s (a busy or very "
-                                         "quiet band?)"
-                                       : "Calibrate stopped: the rig can't be set now";
+        calibrationNews_ = rig_.canSet ? tr("Calibrate gave up: no clear edges in the noise for 45 s (a busy or very "
+                                         "quiet band?)")
+                                       : tr("Calibrate stopped: the rig can't be set now");
         return;
     }
     if (!calibrationWritten_)
@@ -640,7 +641,7 @@ void EarFilterBar::finishCalibration()
         // was cut off); the tooltip has it too.
         const std::string moves =
             ear::ifShifts(*calibrationFrom_)
-                ? std::string(m.hzPerKnob > 0 ? "IF SHIFT as set" : "IF SHIFT the other way") + ", "
+                ? std::string(m.hzPerKnob > 0 ? tr("IF SHIFT as set") : tr("IF SHIFT the other way")) + ", "
                 : std::to_string(std::abs(tens(m.hzPerKnob))) + " Hz a turn, ";
         std::string news = "Calibrated: " + moves + std::to_string(tens(m.widthHz)) + " Hz wide about " +
                            std::to_string(tens(m.centreHz)) + " Hz";
@@ -704,7 +705,7 @@ void EarFilterBar::show(uint64_t nowMs, const ear::EdgeFinder&)
     const std::optional<RigFilter> f = setting();
     const bool calibrating = calibration_.running();
 
-    calibrate_->SetLabel(calibrating ? "Stop" : "Calibrate");
+    calibrate_->SetLabel(calibrating ? _("Stop") : _("Calibrate"));
     calibrate_->Enable(calibrating ||
                        (adjustable() && f && ear::shifts(*f) && idle && !restore_ && !edit_.reverting()));
     putBack_->Enable(adjustable() && idle && !calibrating && !restore_ && edit_.found() && edit_.current() &&
@@ -739,7 +740,7 @@ void EarFilterBar::show(uint64_t nowMs, const ear::EdgeFinder&)
         else if (!edges.empty())
             text = utf8(edges);
         else
-            text = "Changing the filter";
+            text = _("Changing the filter");
         if (edit_.keptAhead())
             text += DOT + "kept: written when the burst ends";
         else if (state == FilterEdit::State::Waiting)
@@ -753,7 +754,7 @@ void EarFilterBar::show(uint64_t nowMs, const ear::EdgeFinder&)
             warn = true;
             const wxString cut = "Cuts into Data2G's " + spanText(Span{d.lowHz, d.highHz});
             text = edit_.keptAhead() ? cut + DOT + text
-                                     : cut + (keepArmed_ ? ": press Keep again" : ": press Keep twice") + DOT + text;
+                                     : cut + (keepArmed_ ? _(": press Keep again") : _(": press Keep twice")) + DOT + text;
         }
     }
     else if (!rig_.problem.empty())
@@ -767,39 +768,39 @@ void EarFilterBar::show(uint64_t nowMs, const ear::EdgeFinder&)
     }
     else if (rig_.via.empty())
     {
-        text = "No rig in Settings > Rig: the Ear only shows the filter";
+        text = _("No rig in Settings > Rig: the Ear only shows the filter");
     }
     else if (onFm())
     {
-        text = "On FM the rig's filter is the IF's, and PBT does nothing: the Ear only shows the audio";
+        text = _("On FM the rig's filter is the IF's, and PBT does nothing: the Ear only shows the audio");
     }
     else if (!rig_.allowed)
     {
-        text = "To drag the edges, tick \"Let the Ear change the rig's filters\" in Settings > Rig";
+        text = _("To drag the edges, tick \"Let the Ear change the rig's filters\" in Settings > Rig");
     }
     else if (!rig_.canSet)
     {
         text = rig_.via == "rigctld" ? "rigctld isn't answering, so the filter can't be set"
-                                     : "The rig isn't open, so its filter can't be set";
+                                     : _("The rig isn't open, so its filter can't be set");
     }
     else if (!f)
     {
-        text = "Waiting for the rig to say its filter";
+        text = _("Waiting for the rig to say its filter");
     }
     else if (!quiet_)
     {
-        text = "Transmitting: the filter holds still until our burst ends";
+        text = _("Transmitting: the filter holds still until our burst ends");
     }
     else if (!calibrated())
     {
-        text = ear::shifts(*f) ? "Drag the middle to shift, or an edge for the width. Calibrate frees each "
-                                 "edge"
-                               : "Drag an edge to change the width: both edges move about the centre";
+        text = ear::shifts(*f) ? _("Drag the middle to shift, or an edge for the width. Calibrate frees each "
+                                 "edge")
+                               : _("Drag an edge to change the width: both edges move about the centre");
     }
     else
     {
-        text = f->notchOn ? "Drag an edge, the middle, or NF from its bay. A change goes back in 15 s unless kept"
-                          : "Drag an edge or the middle. A change goes back in 15 s unless kept";
+        text = f->notchOn ? _("Drag an edge, the middle, or NF from its bay. A change goes back in 15 s unless kept")
+                          : _("Drag an edge or the middle. A change goes back in 15 s unless kept");
     }
 
     const wxColour colour = warn ? warningColour() : GetForegroundColour();
@@ -827,10 +828,10 @@ void EarFilterBar::show(uint64_t nowMs, const ear::EdgeFinder&)
         clock_->setColour(warn ? warningColour() : wxSystemSettings::GetColour(wxSYS_COLOUR_HIGHLIGHT));
         // While waiting too: kept as it is written (Jeff, 2026-10-26).
         keep_->Enable(trial || (state == FilterEdit::State::Waiting && !edit_.keptAhead()));
-        keep_->SetLabel(keepArmed_ ? "Keep anyway" : "Keep");
+        keep_->SetLabel(keepArmed_ ? _("Keep anyway") : _("Keep"));
         // Going back writes: not while on the air. Keep writes nothing.
         undo_->Enable(quiet_);
-        undo_->SetToolTip(trial ? "Put the filter back as it was before the change"
-                                : "Forget the change before it is written");
+        undo_->SetToolTip(trial ? _("Put the filter back as it was before the change")
+                                : _("Forget the change before it is written"));
     }
 }

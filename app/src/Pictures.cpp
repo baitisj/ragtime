@@ -1,3 +1,4 @@
+#include "Language.h"
 #include "Pictures.h"
 
 #include <algorithm>
@@ -78,7 +79,7 @@ bool loadPicture(const std::string& path, Image& out, std::string& error)
     std::vector<uint8_t> bytes;
     if (!readAll(path, bytes) || bytes.empty())
     {
-        error = "It can't be read.";
+        error = tr("It can't be read.");
         return false;
     }
     ragtime::image::Load loaded = ragtime::image::load(bytes.data(), bytes.size(), out, error);
@@ -92,7 +93,7 @@ bool loadPicture(const std::string& path, Image& out, std::string& error)
         wxLogNull quiet; // wx's own complaint would pop up a box
         if (!image.LoadFile(stream, wxBITMAP_TYPE_ANY) || !image.IsOk())
         {
-            error = "Ragtime doesn't know this kind of picture.";
+            error = tr("Ragtime doesn't know this kind of picture.");
             return false;
         }
     }
@@ -304,7 +305,7 @@ wxString PictureShelf::thumbHtml(const std::string& key, const wxWindow* window,
         e.thumbH = h;
         e.thumbStop = stop;
     }
-    wxString img = wxString::Format("<img src=\"memory:%s\" width=\"%d\" height=\"%d\"", wxString(e.memoryName), w, h);
+    wxString img = wxString::Format(_("<img src=\"memory:%s\" width=\"%d\" height=\"%d\""), wxString(e.memoryName), w, h);
     if (stop && !e.stopRect.IsEmpty())
     {
         // An image map: the button's corner sends the stop sign, the rest
@@ -312,11 +313,11 @@ wxString PictureShelf::thumbHtml(const std::string& key, const wxWindow* window,
         wxString map = wxString::Format("ragtime-stop-map-%d", nextName_++);
         wxString html = img + " usemap=\"#" + map + "\">";
         html << "<map name=\"" << map << "\">"
-             << wxString::Format("<area shape=\"rect\" coords=\"%d,%d,%d,%d\" href=\"", e.stopRect.GetLeft(),
+             << wxString::Format(_("<area shape=\"rect\" coords=\"%d,%d,%d,%d\" href=\""), e.stopRect.GetLeft(),
                                  e.stopRect.GetTop(), e.stopRect.GetRight(), e.stopRect.GetBottom())
              << stopHref << "\">";
         if (!href.empty())
-            html << wxString::Format("<area shape=\"rect\" coords=\"0,0,%d,%d\" href=\"", w - 1, h - 1) << href
+            html << wxString::Format(_("<area shape=\"rect\" coords=\"0,0,%d,%d\" href=\""), w - 1, h - 1) << href
                  << "\">";
         html << "</map>";
         return html;

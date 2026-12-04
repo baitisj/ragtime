@@ -54,6 +54,10 @@ mkdir "$WORK/$NAME"
 cp "$BUILD_DIR/app/ragtime.exe" "$WORK/$NAME/"
 # Unstripped, the exe is half again as big.
 x86_64-w64-mingw32-strip "$WORK/$NAME/ragtime.exe"
+# The translations (po/), in locale/ beside the exe, where Ragtime looks.
+if [ -d "$BUILD_DIR/app/locale" ]; then
+    cp -r "$BUILD_DIR/app/locale" "$WORK/$NAME/"
+fi
 # Notepad copes with Unix line ends these days, but older ones don't.
 sed 's/$/\r/' packaging/windows/README.txt > "$WORK/$NAME/README.txt"
 sed 's/$/\r/' LICENSE > "$WORK/$NAME/LICENSE.txt"

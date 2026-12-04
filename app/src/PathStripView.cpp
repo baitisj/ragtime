@@ -1,3 +1,4 @@
+#include "Language.h"
 #include "PathStripView.h"
 
 #include <algorithm>
@@ -125,7 +126,7 @@ void PathStripView::onPaint()
 
     if (strip_.bands.empty())
     {
-        dc.DrawText(wxString::Format("Not in the path log for the last %u days", (unsigned)strip_.days), 0, 0);
+        dc.DrawText(wxString::Format(_("Not in the path log for the last %u days"), (unsigned)strip_.days), 0, 0);
         return;
     }
 
@@ -200,7 +201,7 @@ void PathStripView::onMotion(const wxPoint& at)
         {
             const BandRow& b = strip_.bands[band];
             const HourCell& c = b.hours[hour];
-            std::string text = (b.band.empty() ? std::string("Band not known") : b.band) + ", " + hourText(hour)
+            std::string text = (b.band.empty() ? std::string(tr("Band not known")) : b.band) + ", " + hourText(hour)
                                + "\xE2\x80\x93" + hourText(hour + 1) + "Z";
             if (showsLocal())
                 text += " (" + localText(hour, true) + "\xE2\x80\x93" + localText(hour + 1, true) + " " + localZone_
@@ -208,7 +209,7 @@ void PathStripView::onMotion(const wxPoint& at)
             text += ": ";
             if (c.bursts == 0)
             {
-                text += "not heard";
+                text += tr("not heard");
             }
             else
             {

@@ -1,4 +1,5 @@
 #include "HostConnection.h"
+#include "Language.h"
 
 #include <algorithm>
 #include <utility>
@@ -61,11 +62,11 @@ std::string HostConnection::describe() const
     switch (state_)
     {
         case State::Off:
-            return "Not connected";
+            return tr("Not connected");
         case State::Connecting:
-            return "Connecting";
+            return tr("Connecting");
         case State::Connected:
-            return "Connected";
+            return tr("Connected");
         case State::Waiting:
             return "Reconnecting in " + std::to_string(std::max(1, reconnect_.secondsLeft(nowMs()))) + " s";
     }
@@ -159,7 +160,7 @@ void HostConnection::closeBoth(const std::string& why)
     closeData();
     if (wasUp)
     {
-        recorder_.down(why.empty() ? "closed by Ragtime" : why, nowMs());
+        recorder_.down(why.empty() ? tr("closed by Ragtime") : why, nowMs());
         link_.commandDown(nowMs());
     }
     if (!why.empty())
@@ -212,7 +213,7 @@ void HostConnection::onSocket(wxSocketEvent& event)
     Port& port = event.GetId() == ID_KISS ? kiss_ : command_;
     bool isCommand = &port == &command_;
     if (port.socket == nullptr || event.GetSocket() != port.socket) return;
-    const char* name = isCommand ? "command port" : "KISS port";
+    const std::string name = isCommand ? tr("command port") : tr("KISS port");
 
     switch (event.GetSocketEvent())
     {

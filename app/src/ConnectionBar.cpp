@@ -13,6 +13,7 @@
 
 #include "DrawnIcon.h"
 #include "Html.h"
+#include "Language.h"
 #include "SwrBar.h"
 #include "ToggleSwitch.h"
 #include "TxLamp.h"
@@ -30,34 +31,34 @@ wxStaticLine* divider(wxWindow* parent)
 ConnectionBar::ConnectionBar(wxWindow* parent)
     : wxPanel(parent)
 {
-    callsign_ = new wxStaticText(this, wxID_ANY, "No callsign");
+    callsign_ = new wxStaticText(this, wxID_ANY, _("No callsign"));
     callsign_->SetFont(callsign_->GetFont().Bold());
-    callsign_->SetToolTip("Your callsign: Settings > Station");
-    auto* group = group_ = new wxStaticText(this, wxID_ANY, "Group D2G");
-    group->SetToolTip("The broadcast group Ragtime opens on data2g-host");
+    callsign_->SetToolTip(_("Your callsign: Settings > Station"));
+    auto* group = group_ = new wxStaticText(this, wxID_ANY, _("Group D2G"));
+    group->SetToolTip(_("The broadcast group Ragtime opens on data2g-host"));
     dial = new wxButton(this, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
     dial->Hide();
     ear = new wxBitmapToggleButton(this, wxID_ANY, earIcon(wxSystemSettings::GetColour(wxSYS_COLOUR_BTNTEXT)),
                                    wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
-    ear->SetToolTip("The Ear: a waterfall of what the radio hears, from the sound card data2g-host records from "
-                    "(View > Ear)");
+    ear->SetToolTip(_("The Ear: a waterfall of what the radio hears, from the sound card data2g-host records from "
+                    "(View > Ear)"));
     Bind(wxEVT_SYS_COLOUR_CHANGED, [this](wxSysColourChangedEvent& e) {
         ear->SetBitmap(earIcon(wxSystemSettings::GetColour(wxSYS_COLOUR_BTNTEXT)));
         e.Skip();
     });
 
     narrow = new ToggleSwitch(this, wxID_ANY, "500 Hz");
-    narrow->SetToolTip("On: data2g-host uses only 500 Hz modes (BW500). Off: any width (BW2300)");
-    acceptSessions = new wxCheckBox(this, wxID_ANY, "Accept sessions");
-    acceptSessions->SetToolTip("Whether other stations can call you (LISTEN ON or OFF)");
-    pause = new wxToggleButton(this, wxID_ANY, "Pause sending", wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
-    pause->SetToolTip("Hold new broadcasts as Queued; a burst data2g-host already has still goes");
+    narrow->SetToolTip(_("On: data2g-host uses only 500 Hz modes (BW500). Off: any width (BW2300)"));
+    acceptSessions = new wxCheckBox(this, wxID_ANY, _("Accept sessions"));
+    acceptSessions->SetToolTip(_("Whether other stations can call you (LISTEN ON or OFF)"));
+    pause = new wxToggleButton(this, wxID_ANY, _("Pause sending"), wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
+    pause->SetToolTip(_("Hold new broadcasts as Queued; a burst data2g-host already has still goes"));
 
     // Auto ALC moves data2g-host's TX level (TXPOWER) to keep the rig's
     // ALC near 55%; the window enables it, and words its
     // tooltip, once the host takes TXPOWER and the rig reports its ALC. The
     // meter beside it shows the rig's ALC (setAlc).
-    autoAlc = new wxCheckBox(this, wxID_ANY, "Auto ALC");
+    autoAlc = new wxCheckBox(this, wxID_ANY, _("Auto ALC"));
     alcMeter = new wxGauge(this, wxID_ANY, 100, wxDefaultPosition, wxSize(FromDIP(60), FromDIP(10)),
                            wxGA_HORIZONTAL | wxGA_SMOOTH);
     swrBar = new SwrBar(this);
@@ -73,9 +74,9 @@ ConnectionBar::ConnectionBar(wxWindow* parent)
     }
     autoAlc->Disable();
     setAlc(false, 0, wxString::FromUTF8("\xe2\x80\x94"),
-           "The rig's ALC while transmitting, when Ragtime opens the rig with Hamlib (Settings > Rig).", false);
+           _("The rig's ALC while transmitting, when Ragtime opens the rig with Hamlib (Settings > Rig)."), false);
     setSwr(false, std::nullopt, wxString::FromUTF8("\xe2\x80\x94"),
-           "The rig's SWR while transmitting, when Ragtime opens the rig with Hamlib (Settings > Rig).", false, false);
+           _("The rig's SWR while transmitting, when Ragtime opens the rig with Hamlib (Settings > Rig)."), false, false);
     tx = new TxLamp(this);
 
     left_ = new wxBoxSizer(wxHORIZONTAL);
@@ -154,18 +155,18 @@ void ConnectionBar::arrange(int width)
 
 void ConnectionBar::setCallsign(const wxString& callsign)
 {
-    callsign_->SetLabel(callsign.empty() ? wxString("No callsign") : callsign);
+    callsign_->SetLabel(callsign.empty() ? wxString(_("No callsign")) : callsign);
     Layout();
 }
 
 void ConnectionBar::setPlainKiss(bool plain)
 {
-    wxString label = plain ? "KISS without extensions" : "Group D2G";
+    wxString label = plain ? _("KISS without extensions") : _("Group D2G");
     if (group_->GetLabel() == label) return;
     group_->SetLabel(label);
-    group_->SetToolTip(plain ? "This modem has no Data2G groups: Ragtime broadcasts KISS without extensions on its port 0, "
-                               "heard only by Ragtimes on the same kind of modem"
-                             : "The broadcast group Ragtime opens on data2g-host");
+    group_->SetToolTip(plain ? _("This modem has no Data2G groups: Ragtime broadcasts KISS without extensions on its port 0, "
+                               "heard only by Ragtimes on the same kind of modem")
+                             : _("The broadcast group Ragtime opens on data2g-host"));
     Layout();
 }
 

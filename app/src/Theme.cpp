@@ -1,3 +1,4 @@
+#include "Language.h"
 #include "Theme.h"
 
 #include <string>

@@ -1,3 +1,4 @@
+#include "Language.h"
 #include "SessionPage.h"
 
 #include <algorithm>
@@ -43,7 +44,7 @@ using FState = FileTransfer::State;
 namespace
 {
 
-const char* const PAUSED_LINE = "Sending is paused: messages wait as Queued until you press Pause sending again.";
+const char* const PAUSED_LINE = RT_N_("Sending is paused: messages wait as Queued until you press Pause sending again.");
 
 
 // Room for a badge (SEAL_BADGE_PX) in every row, as in the Broadcast tab.
@@ -110,17 +111,17 @@ private:
 // What a badge of ours means, for its tooltip.
 wxString stateLine(const Message& m, const std::string& peer)
 {
-    std::string far = peer.empty() ? std::string("the far end") : peer;
+    std::string far = peer.empty() ? std::string(tr("the far end")) : peer;
     switch (m.state)
     {
         case State::Queued:
-            return "Queued: not yet written into the session";
+            return _("Queued: not yet written into the session");
         case State::Sent:
             return wxString::FromUTF8("Sent: written into the session; " + far + "'s modem hasn't acknowledged it yet");
         case State::Delivered:
             return wxString::FromUTF8("Delivered: " + far + "'s modem acknowledged it");
         case State::NotDelivered:
-            return "Not delivered: the session ended first";
+            return _("Not delivered: the session ended first");
         case State::Heard:
             break;
     }
@@ -140,7 +141,7 @@ wxString checkedBadge(bool ours, const wxWindow* window)
 
 wxString checkedLine(bool ours, const std::string& peer)
 {
-    std::string far = peer.empty() ? std::string("the far end") : peer;
+    std::string far = peer.empty() ? std::string(tr("the far end")) : peer;
     if (ours) return wxString::FromUTF8("Delivered: " + far + " saved all of it, and it matched its digest");
     return wxString::FromUTF8("Sealed: all of it came, and it matched the digest " + far + " sent with the offer");
 }
@@ -367,16 +368,16 @@ SessionPage::SessionPage(wxWindow* parent, const SessionChat& session, const rag
     strip_ = new wxPanel(this);
     stripText_ = new wxStaticText(strip_, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxST_ELLIPSIZE_END);
     stripText_->SetFont(stripText_->GetFont().Bold());
-    cancel_ = new wxButton(strip_, wxID_ANY, "Cancel");
-    cancel_->SetToolTip("Stops the call (ABORT)");
-    leave_ = new wxButton(strip_, wxID_ANY, "Leave");
-    leave_->SetToolTip("Leaves the session once what you sent is acknowledged (DISCONNECT)");
-    leaveNow_ = new wxButton(strip_, wxID_ANY, "Leave now");
-    leaveNow_->SetToolTip("Leaves at once, without waiting for acknowledgements (ABORT)");
-    callAgain_ = new wxButton(strip_, wxID_ANY, "Call again");
+    cancel_ = new wxButton(strip_, wxID_ANY, _("Cancel"));
+    cancel_->SetToolTip(_("Stops the call (ABORT)"));
+    leave_ = new wxButton(strip_, wxID_ANY, _("Leave"));
+    leave_->SetToolTip(_("Leaves the session once what you sent is acknowledged (DISCONNECT)"));
+    leaveNow_ = new wxButton(strip_, wxID_ANY, _("Leave now"));
+    leaveNow_->SetToolTip(_("Leaves at once, without waiting for acknowledgements (ABORT)"));
+    callAgain_ = new wxButton(strip_, wxID_ANY, _("Call again"));
     // The plugins' menu for the station, just left of Call or Leave.
     plugins_ = new wxBitmapButton(strip_, wxID_ANY, plugIcon(wxSystemSettings::GetColour(wxSYS_COLOUR_BTNTEXT)));
-    plugins_->SetToolTip("Plugins: what they offer for this station, as on its callsign's right-click menu");
+    plugins_->SetToolTip(_("Plugins: what they offer for this station, as on its callsign's right-click menu"));
     plugins_->SetMinSize(wxSize(-1, std::max(plugins_->GetBestSize().y, leave_->GetBestSize().y)));
     plugins_->Hide();
     auto* stripSizer = new wxBoxSizer(wxHORIZONTAL);
@@ -408,28 +409,28 @@ SessionPage::SessionPage(wxWindow* parent, const SessionChat& session, const rag
     followThemeBackground(list_, wxSYS_COLOUR_LISTBOX);
     scrollbarBeside(list_);
     paused_ = new wxStaticText(this, wxID_ANY,
-                               PAUSED_LINE);
+                               wxGetTranslation(PAUSED_LINE));
     followThemeText(paused_, secondaryText);
     paused_->Hide();
     compose_ = new wxTextCtrl(this, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxTE_PROCESS_ENTER | PHRASE_ENTRY_STYLE);
     followThemeEntry(compose_);
     compose_->SetMaxLength((unsigned long)SessionChat::MAX_TYPED);
     composeFont_ = compose_->GetFont();
-    send_ = new wxButton(this, wxID_ANY, "Send");
+    send_ = new wxButton(this, wxID_ANY, _("Send"));
     // A floppy disk rather than "Send file...", as on the Broadcast tab.
     sendFile_ = new wxBitmapButton(this, wxID_ANY, floppyIcon(wxSystemSettings::GetColour(wxSYS_COLOUR_BTNTEXT)));
-    sendFile_->SetToolTip("Send a file: offers files to the station you're in a session with; you can also drop "
-                          "files on this tab. They go one at a time, in the order queued.");
+    sendFile_->SetToolTip(_("Send a file: offers files to the station you're in a session with; you can also drop "
+                          "files on this tab. They go one at a time, in the order queued."));
     sendFile_->SetMinSize(wxSize(-1, std::max(sendFile_->GetBestSize().y, send_->GetBestSize().y)));
     // The picture button, just left of the floppy (Jeff, 2026-10-27).
     sendPicture_ = new wxBitmapButton(this, wxID_ANY, pictureIcon(wxSystemSettings::GetColour(wxSYS_COLOUR_BTNTEXT)));
-    sendPicture_->SetToolTip("Send a picture: shrunk and coded as JPEG 2000 or Cool-chic to fit the time you allow; the far end "
-                             "sees it as it comes, and can stop it once they have enough");
+    sendPicture_->SetToolTip(_("Send a picture: shrunk and coded as JPEG 2000 or Cool-chic to fit the time you allow; the far end "
+                             "sees it as it comes, and can stop it once they have enough"));
     sendPicture_->SetMinSize(wxSize(-1, std::max(sendPicture_->GetBestSize().y, send_->GetBestSize().y)));
     // The microphone deck's button, left of the picture's.
     mic_ = new wxBitmapToggleButton(this, wxID_ANY, microphoneIcon(wxSystemSettings::GetColour(wxSYS_COLOUR_BTNTEXT)));
-    mic_->SetToolTip("The microphone deck: hold Push to talk to record a voice message for the station you're in a "
-                     "session with");
+    mic_->SetToolTip(_("The microphone deck: hold Push to talk to record a voice message for the station you're in a "
+                     "session with"));
     mic_->SetMinSize(wxSize(-1, std::max(mic_->GetBestSize().y, send_->GetBestSize().y)));
     Bind(wxEVT_SYS_COLOUR_CHANGED, [this](wxSysColourChangedEvent& e) {
         mic_->SetBitmap(microphoneIcon(wxSystemSettings::GetColour(wxSYS_COLOUR_BTNTEXT)));
@@ -448,12 +449,12 @@ SessionPage::SessionPage(wxWindow* parent, const SessionChat& session, const rag
 
     // The send queue: files waiting their turn, to reorder or remove.
     queue_ = new wxPanel(this);
-    queueTitle_ = new wxStaticText(queue_, wxID_ANY, "Waiting their turn");
+    queueTitle_ = new wxStaticText(queue_, wxID_ANY, _("Waiting their turn"));
     followThemeText(queueTitle_, secondaryText);
     queueList_ = new wxListBox(queue_, wxID_ANY, wxDefaultPosition, wxSize(-1, FromDIP(64)));
-    auto* up = new wxButton(queue_, wxID_UP, "Up", wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
-    auto* down = new wxButton(queue_, wxID_DOWN, "Down", wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
-    auto* remove = new wxButton(queue_, wxID_REMOVE, "Remove", wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
+    auto* up = new wxButton(queue_, wxID_UP, _("Up"), wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
+    auto* down = new wxButton(queue_, wxID_DOWN, _("Down"), wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
+    auto* remove = new wxButton(queue_, wxID_REMOVE, _("Remove"), wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
     auto* queueButtons = new wxBoxSizer(wxVERTICAL);
     for (wxButton* b : {up, down, remove}) queueButtons->Add(b, 0, wxEXPAND | wxBOTTOM, 2);
     auto* queueRow = new wxBoxSizer(wxHORIZONTAL);
@@ -651,7 +652,7 @@ void SessionPage::refresh(uint64_t nowMs, long utcOffsetS)
         // 2026-11-15), the grey hint points the same two ways.
         compose_->SetHint(connected       ? "Message to " + wxString::FromUTF8(session_.peer()) + " in the session"
                           : p == Phase::Ended ? wxString("No session; try Broadcast, or Call the remote station again.")
-                                              : wxString("No session: nothing to type into"));
+                                              : wxString(_("No session: nothing to type into")));
         // Only in a window already in front (FrontWindow.h).
         if (phase != shownPhase_ && connected && IsShownOnScreen())
             CallAfter([this]() {
@@ -856,8 +857,8 @@ void SessionPage::refreshQueue()
             if (queued_[i] == picked) queueList_->SetSelection((int)i);
         }
         queueTitle_->SetLabel(session_.phase() == Phase::Connected
-                                  ? wxString::Format("Waiting their turn for %s (%zu)", utf8(peer), queued_.size())
-                                  : wxString::Format("Queued for the next session with %s (%zu)", utf8(peer),
+                                  ? wxString::Format(_("Waiting their turn for %s (%zu)"), utf8(peer), queued_.size())
+                                  : wxString::Format(_("Queued for the next session with %s (%zu)"), utf8(peer),
                                                      queued_.size()));
     }
     if (queue_->IsShown() != show)
@@ -906,8 +907,8 @@ wxString SessionPage::cardHtml(const FileTransfer& t, bool picked, const wxWindo
                     body << "<br>" << htmlEscape(ragtime::files::progressText(t.kept, t.size))
                          << " kept from before: Save carries on from there.";
                 if (!t.error.empty()) body << "<br>" << grey(htmlEscape(t.error));
-                body << "<br>" << link(picked, "save", t.id, "Save") << "&nbsp;&nbsp; " << link(picked, "saveas", t.id, "Save as...")
-                     << "&nbsp;&nbsp; " << link(picked, "decline", t.id, "Decline");
+                body << "<br>" << link(picked, "save", t.id, _("Save")) << "&nbsp;&nbsp; " << link(picked, "saveas", t.id, _("Save as..."))
+                     << "&nbsp;&nbsp; " << link(picked, "decline", t.id, _("Decline"));
                 break;
             case FState::Receiving:
                 body << "Receiving " << name << " from " << who << grey(utf8(DOT + progress + DOT + moving));
@@ -915,15 +916,15 @@ wxString SessionPage::cardHtml(const FileTransfer& t, bool picked, const wxWindo
                 if (t.resumedFrom > 0)
                     body << "<br>" << grey("Carrying on from " + htmlEscape(ragtime::files::groupedNumber(t.resumedFrom))
                                            + " bytes kept from before");
-                body << "&nbsp;&nbsp; " << link(picked, "cancel", t.id, "Cancel");
+                body << "&nbsp;&nbsp; " << link(picked, "cancel", t.id, _("Cancel"));
                 break;
             case FState::Saved:
                 body << Name << " from " << who << ": "
                      << tinted(t.enough ? utf8("saved, stopped at " + percentOf(t.done, t.size)) : wxString("saved"),
                                goodText())
                      << " as "
-                     << htmlEscape(t.path) << "&nbsp;&nbsp; " << link(picked, "open", t.id, "Open") << "&nbsp;&nbsp; "
-                     << link(picked, "folder", t.id, "Open folder");
+                     << htmlEscape(t.path) << "&nbsp;&nbsp; " << link(picked, "open", t.id, _("Open")) << "&nbsp;&nbsp; "
+                     << link(picked, "folder", t.id, _("Open folder"));
                 break;
             default:
             {
@@ -949,16 +950,16 @@ wxString SessionPage::cardHtml(const FileTransfer& t, bool picked, const wxWindo
         switch (t.state)
         {
             case FState::Offered:
-                body << "You offered " << name << ", " << htmlEscape(size) << grey(utf8(DOT + std::string("waiting for an answer")));
+                body << "You offered " << name << ", " << htmlEscape(size) << grey(utf8(DOT + std::string(tr("waiting for an answer"))));
                 if (t.expiresInMs != 0) body << grey(utf8(DOT + ragtime::session::clockLength(t.expiresInMs)));
-                body << "&nbsp;&nbsp; " << link(picked, "cancel", t.id, "Cancel");
+                body << "&nbsp;&nbsp; " << link(picked, "cancel", t.id, _("Cancel"));
                 break;
             case FState::Sending:
                 body << "Sending " << name << grey(utf8(DOT + progress + DOT + moving));
                 if (t.resumedFrom > 0)
                     body << "<br>" << grey(who + " had " + htmlEscape(ragtime::files::groupedNumber(t.resumedFrom))
                                            + " bytes from before; the rest is going");
-                body << "&nbsp;&nbsp; " << link(picked, "cancel", t.id, "Cancel");
+                body << "&nbsp;&nbsp; " << link(picked, "cancel", t.id, _("Cancel"));
                 break;
             case FState::Delivered:
                 body << Name << ": "
@@ -1020,7 +1021,7 @@ void SessionPage::refreshVoices()
 
 void SessionPage::setPaused(bool paused, const wxString& why)
 {
-    wxString line = why.empty() ? wxString(PAUSED_LINE) : why;
+    wxString line = why.empty() ? wxGetTranslation(PAUSED_LINE) : why;
     if (paused_->IsShown() == paused && paused_->GetLabel() == line) return;
     paused_->SetLabel(line);
     paused_->Show(paused);
@@ -1063,9 +1064,9 @@ void SessionPage::showMenu(int row)
     wxMenu menu;
     if (!voiceKey.empty() && onVoice_)
     {
-        menu.Append(ID_PLAY_VOICE, "&Play");
+        menu.Append(ID_PLAY_VOICE, _("&Play"));
         // Its sound as a WAV file, for keeping or playing anywhere.
-        menu.Append(ID_SAVE_WAV, "Save as &WAV...");
+        menu.Append(ID_SAVE_WAV, _("Save as &WAV..."));
         menu.Bind(wxEVT_MENU, [this, voiceKey](wxCommandEvent&) {
             std::string key = voiceKey;
             CallAfter([this, key]() { onVoice_(key, "voice:wav:0"); });
@@ -1091,7 +1092,7 @@ void SessionPage::showMenu(int row)
                                         [this, id](uint8_t code) {
                                             if (onReact_ && code != 0) onReact_(id, code);
                                         }),
-                           "React");
+                           _("React"));
         menu.AppendSeparator();
     }
     else if (!reviewing && !m->ours && !m->past && m->kind == Message::Kind::Text
@@ -1107,10 +1108,10 @@ void SessionPage::showMenu(int row)
         // Into the session that is up; greyed, saying why, when none is.
         bool connected = session_.phase() == SessionChat::Phase::Connected;
         menu.Append(ID_RESEND, connected ? wxString("Re-send")
-                                         : wxString("Re-send (no session up)"))->Enable(connected);
+                                         : wxString(_("Re-send (no session up)")))->Enable(connected);
         menu.AppendSeparator();
     }
-    menu.Append(ID_COPY, "Copy text");
+    menu.Append(ID_COPY, _("Copy text"));
     menu.Bind(wxEVT_MENU, [=](wxCommandEvent& e) {
         if (e.GetId() == ID_PLAY_VOICE)
         {

@@ -13,6 +13,7 @@
 #include <wx/tglbtn.h>
 #include <wx/sizer.h>
 
+#include "Language.h"
 #include "Theme.h"
 
 using namespace ragtime;
@@ -1015,7 +1016,7 @@ wxSize TalkButton::textNeeds() const
     const wxFont caption = deckart::captionFont(this, 9.5);
     const int th = deckart::lineHeight(this, caption);
     const int clock = deckart::textSize(this, deckart::readoutFont(this, 12.0), "00:00").x;
-    const int words = std::max(deckart::captionTextWidth(this, caption, "TO TALK", dip(1.4)), clock);
+    const int words = std::max(deckart::captionTextWidth(this, caption, _("TO TALK"), dip(1.4)), clock);
     const double r = std::max(words / 1.6, 3.6 * th / 2.0);
     const int side = (int)std::ceil(2 * (r + FromDIP(8)));
     return wxSize(side, side);
@@ -1045,7 +1046,7 @@ void TalkButton::paint(wxGraphicsContext& gc, const wxSize& size)
     gc.GetTextExtent("PUSH", &tw, &th);
     double y = cy - th * (clock_.empty() ? 1.0 : 1.55);
     deckart::drawCaption(gc, "PUSH", cx, y, dip(1.4));
-    deckart::drawCaption(gc, "TO TALK", cx, y + th, dip(1.4));
+    deckart::drawCaption(gc, _("TO TALK"), cx, y + th, dip(1.4));
     if (!clock_.empty())
     {
         gc.SetFont(deckart::readoutFont(this, 12.0), ink);
