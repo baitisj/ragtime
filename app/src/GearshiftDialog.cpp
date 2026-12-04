@@ -85,8 +85,8 @@ const GearColumn GEAR_COLUMNS[] = {
     {RT_N_("Gear"), wxLIST_FORMAT_LEFT, 56, "Z8k"},
     {RT_N_("Data2G mode"), wxLIST_FORMAT_LEFT, 132, "w48-16qam-r1/2"},
     {RT_N_("Speed"), wxLIST_FORMAT_RIGHT, 84, "8222 bit/s"},
-    {"S/N", wxLIST_FORMAT_RIGHT, 76, "\xE2\x88\x92" "12.3 dB"},
-    {"1 KB", wxLIST_FORMAT_RIGHT, 80, "4 min 19 s"},
+    {RT_N_("S/N"), wxLIST_FORMAT_RIGHT, 76, "\xE2\x88\x92" "12.3 dB"},
+    {RT_N_("1 KB"), wxLIST_FORMAT_RIGHT, 80, "4 min 19 s"},
 };
 
 // A list column wide enough for its text, with the cell's padding.

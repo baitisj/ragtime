@@ -757,7 +757,11 @@ void ReductionBar::setReduction(double db)
 namespace
 {
 const char* const REDUCTION_TOP = "20 dB";
-const char* const REDUCTION_MID = "target 3\xE2\x80\x93" "6";
+// "target 3-6", with an en dash.
+wxString reductionMid()
+{
+    return wxString::Format(_("target %s"), wxString::FromUTF8("3\xE2\x80\x93" "6"));
+}
 } // namespace
 
 wxSize ReductionBar::textNeeds() const
@@ -766,7 +770,7 @@ wxSize ReductionBar::textNeeds() const
     // between them; under the bar and the bracket.
     const wxFont font = deckart::readoutFont(this, 6.8);
     const int ends = std::max(deckart::textSize(this, font, "0").x, deckart::textSize(this, font, REDUCTION_TOP).x);
-    const int mid = deckart::textSize(this, font, wxString::FromUTF8(REDUCTION_MID)).x;
+    const int mid = deckart::textSize(this, font, reductionMid()).x;
     return wxSize(mid + 2 * (ends + FromDIP(10)), FromDIP(18) + FromDIP(7) + deckart::lineHeight(this, font));
 }
 
@@ -801,7 +805,7 @@ void ReductionBar::paint(wxGraphicsContext& gc, const wxSize& size)
     gc.GetTextExtent(top, &tw, &th);
     gc.DrawText(top, size.x - tw, ty);
     gc.SetFont(deckart::readoutFont(this, 6.8), c.green);
-    wxString mid = wxString::FromUTF8(REDUCTION_MID);
+    wxString mid = reductionMid();
     gc.GetTextExtent(mid, &tw, &th);
     gc.DrawText(mid, (size.x - tw) / 2, ty);
 }
@@ -851,10 +855,11 @@ void PitchScope::paint(wxGraphicsContext& gc, const wxSize& size)
         gc.StrokeLine(l + w * i / 4.0, t, l + w * i / 4.0, t + h);
     }
     gc.SetFont(deckart::readoutFont(this, 6.5), label);
-    gc.DrawText("pitch", l + 2, t);
+    gc.DrawText(_("pitch"), l + 2, t);
     double tw = 0, th = 0;
-    gc.GetTextExtent("now", &tw, &th);
-    gc.DrawText("now", l + w - tw - 2, t + h - th);
+    const wxString now = _("now");
+    gc.GetTextExtent(now, &tw, &th);
+    gc.DrawText(now, l + w - tw - 2, t + h - th);
 
     // The trace: one segment a frame, joined while voiced.
     const double lo = std::log(SCOPE_LOW_HZ), hi = std::log(SCOPE_HIGH_HZ);

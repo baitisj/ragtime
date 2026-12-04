@@ -1,5 +1,6 @@
 // EarAudio on PipeWire, with libpipewire loaded at run time (EarAudio.h).
 #include "ragtime/audio/EarAudio.h"
+#include "ragtime/Translate.h"
 
 #include "PipeWireApi.h"
 
@@ -47,7 +48,7 @@ public:
             loop_ = pw.threadLoopNew("ragtime-ear", nullptr);
             if (loop_) context_ = pw.contextNew(pw.threadLoopGetLoop(loop_), nullptr, 0);
             if (context_) core_ = pw.contextConnect(context_, nullptr, 0);
-            if (!core_) problem = "PipeWire isn't running";
+            if (!core_) problem = tr("PipeWire isn't running");
         }
         if (!problem.empty())
         {
@@ -61,7 +62,7 @@ public:
         coreEvents_.error = [](void* self, uint32_t id, int, int res, const char* message) {
             // The core itself failing means the daemon went away.
             if (id == PW_ID_CORE && res == -EPIPE)
-                static_cast<PipeWireEar*>(self)->setProblem(std::string("PipeWire stopped: ") + (message ? message : ""));
+                static_cast<PipeWireEar*>(self)->setProblem(subst(tr("PipeWire stopped: {0}"), {message ? message : ""}));
         };
         std::memset(&registryEvents_, 0, sizeof registryEvents_);
         registryEvents_.version = PW_VERSION_REGISTRY_EVENTS;
@@ -392,7 +393,7 @@ private:
         if (state != PW_STREAM_STATE_ERROR) return;
         {
             std::lock_guard<std::mutex> lock(statusMutex_);
-            status_.problem = "PipeWire refused the Ear's recording";
+            status_.problem = tr("PipeWire refused the Ear's recording");
         }
         notify();
     }

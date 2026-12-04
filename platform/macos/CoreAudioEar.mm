@@ -1,4 +1,5 @@
 #include "ragtime/audio/EarAudio.h"
+#include "ragtime/Translate.h"
 #include "CoreAudioCapture.h"
 #include "CoreAudioQueue.h"
 #include "MicrophonePermission.h"
@@ -104,7 +105,7 @@ private:
         const auto access = macos::microphonePermission();
         if (access == macos::MicrophonePermission::Authorized) return true;
         if (access == macos::MicrophonePermission::Denied)
-            state.problem = "Audio input access is denied; enable Ragtime in System Settings > Privacy & Security > Microphone";
+            state.problem = tr("Audio input access is denied; enable Ragtime in System Settings > Privacy & Security > Microphone");
         else
         {
             auto permission = permission_;
@@ -112,9 +113,9 @@ private:
                 !macos::requestMicrophonePermission([permission] { permission->completed = true; }))
             {
                 permission->pending = false;
-                state.problem = "Audio input permission must be requested from the Ragtime app bundle";
+                state.problem = tr("Audio input permission must be requested from the Ragtime app bundle");
             }
-            else state.problem = "Waiting for microphone permission to listen to the audio input";
+            else state.problem = tr("Waiting for microphone permission to listen to the audio input");
         }
         return false;
     }
@@ -142,7 +143,7 @@ private:
             if (captures > 1)
             {
                 state.host.found.reset();
-                state.host.why = "data2g-host has several audio inputs; pick a source in Listen to";
+                state.host.why = tr("data2g-host has several audio inputs; pick a source in Listen to");
             }
         }
         if (state.host.found && state.host.found->source)
@@ -157,12 +158,12 @@ private:
         if (!state.available) return;
         if (ambiguous && chosen.empty())
         {
-            state.problem = "Several local host captures are possible; select the radio input in Listen to";
+            state.problem = tr("Several local host captures are possible; select the radio input in Listen to");
             return;
         }
         if (!device)
         {
-            state.problem = chosen.empty() ? "No audio input is available" : "The selected audio input is not connected";
+            state.problem = chosen.empty() ? tr("No audio input is available") : tr("The selected audio input is not connected");
             return;
         }
         state.pick = pick.why;
@@ -236,7 +237,7 @@ private:
                     const auto problem = capture_->problem();
                     if (!problem.empty() || macos::microphonePermission() != macos::MicrophonePermission::Authorized)
                     {
-                        state.problem = problem.empty() ? "Audio input permission was revoked" : problem;
+                        state.problem = problem.empty() ? tr("Audio input permission was revoked") : problem;
                         capture_.reset();
                         state.listening = 0;
                         state.rate = 0;

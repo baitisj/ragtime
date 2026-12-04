@@ -13,6 +13,7 @@
 // the Ear does. The speaker plays the clip as it is, mono at its own
 // rate, with the audio engine converting (AUTOCONVERTPCM).
 #include "ragtime/audio/VoiceAudio.h"
+#include "ragtime/Translate.h"
 
 #include "WasapiCommon.h"
 
@@ -249,7 +250,7 @@ private:
             {
                 std::lock_guard<std::mutex> lock(statusMutex_);
                 status_.available = false;
-                status_.problem = "Windows' audio service isn't answering";
+                status_.problem = tr("Windows' audio service isn't answering");
             }
             notify();
             std::unique_lock<std::mutex> lock(mutex_);
@@ -458,7 +459,7 @@ private:
         {
             // Gone, or the radio's now: never another sound on it.
             ended = closePlayback();
-            speakerProblem = speaker.usable() ? "The speaker changed" : voice::describe(speaker, false);
+            speakerProblem = speaker.usable() ? tr("The speaker changed") : voice::describe(speaker, false);
         }
         speakerProblem_ = speakerProblem;
         if (ended) ended(false);
@@ -486,22 +487,22 @@ private:
     std::string openCapture(IMMDeviceEnumerator* devices, const std::string& name)
     {
         Com<IMMDevice> device;
-        if (FAILED(devices->GetDevice(wide(name).c_str(), device.put()))) return "That microphone isn't there";
+        if (FAILED(devices->GetDevice(wide(name).c_str(), device.put()))) return tr("That microphone isn't there");
         Com<IAudioClient> client;
         if (FAILED(device->Activate(I_AUDIO_CLIENT, CLSCTX_ALL, nullptr, client.putVoid())))
-            return "Windows wouldn't open the microphone";
+            return tr("Windows wouldn't open the microphone");
         WAVEFORMATEX* mix = nullptr;
-        if (FAILED(client->GetMixFormat(&mix)) || !mix) return "The microphone didn't say its format";
+        if (FAILED(client->GetMixFormat(&mix)) || !mix) return tr("The microphone didn't say its format");
         const Layout layout = layoutOf(mix);
         HRESULT hr = E_FAIL;
         if (layout.ok) hr = client->Initialize(AUDCLNT_SHAREMODE_SHARED, 0, BUFFER, 0, mix, nullptr);
         CoTaskMemFree(mix);
-        if (!layout.ok) return "The microphone's format isn't one Ragtime reads";
-        if (hr == AUDCLNT_E_DEVICE_IN_USE) return "Another program has the microphone to itself (exclusive mode)";
-        if (FAILED(hr)) return "Windows wouldn't record from the microphone";
+        if (!layout.ok) return tr("The microphone's format isn't one Ragtime reads");
+        if (hr == AUDCLNT_E_DEVICE_IN_USE) return tr("Another program has the microphone to itself (exclusive mode)");
+        if (FAILED(hr)) return tr("Windows wouldn't record from the microphone");
         Com<IAudioCaptureClient> capture;
         if (FAILED(client->GetService(I_AUDIO_CAPTURE_CLIENT, capture.putVoid())) || FAILED(client->Start()))
-            return "Windows wouldn't record from the microphone";
+            return tr("Windows wouldn't record from the microphone");
         captureClient_ = client.release();
         capture_ = capture.release();
         captureLayout_ = layout;
@@ -560,7 +561,7 @@ private:
         if (FAILED(hr))
         {
             closeCapture();
-            captureProblem_ = hr == AUDCLNT_E_DEVICE_INVALIDATED ? "The microphone went away" : "Recording stopped";
+            captureProblem_ = hr == AUDCLNT_E_DEVICE_INVALIDATED ? tr("The microphone went away") : tr("Recording stopped");
             std::lock_guard<std::mutex> lock(mutex_);
             poked_ = true;
         }
@@ -574,15 +575,15 @@ private:
     // called.
     std::string openPlayback(IMMDeviceEnumerator* devices, const std::string& name, Clip clip)
     {
-        auto fail = [&](const char* why) {
+        auto fail = [&](const std::string& why) {
             if (clip.finished) clip.finished(false);
-            return std::string(why);
+            return why;
         };
         Com<IMMDevice> device;
-        if (FAILED(devices->GetDevice(wide(name).c_str(), device.put()))) return fail("That speaker isn't there");
+        if (FAILED(devices->GetDevice(wide(name).c_str(), device.put()))) return fail(tr("That speaker isn't there"));
         Com<IAudioClient> client;
         if (FAILED(device->Activate(I_AUDIO_CLIENT, CLSCTX_ALL, nullptr, client.putVoid())))
-            return fail("Windows wouldn't open the speaker");
+            return fail(tr("Windows wouldn't open the speaker"));
         // The clip as it is, mono floats at its rate; the engine converts.
         WAVEFORMATEX format;
         std::memset(&format, 0, sizeof format);
@@ -594,13 +595,13 @@ private:
         format.nAvgBytesPerSec = format.nSamplesPerSec * format.nBlockAlign;
         const DWORD flags = AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY;
         const HRESULT hr = client->Initialize(AUDCLNT_SHAREMODE_SHARED, flags, BUFFER, 0, &format, nullptr);
-        if (hr == AUDCLNT_E_DEVICE_IN_USE) return fail("Another program has the speaker to itself (exclusive mode)");
-        if (FAILED(hr)) return fail("Windows wouldn't play to the speaker");
+        if (hr == AUDCLNT_E_DEVICE_IN_USE) return fail(tr("Another program has the speaker to itself (exclusive mode)"));
+        if (FAILED(hr)) return fail(tr("Windows wouldn't play to the speaker"));
         UINT32 frames = 0;
         Com<IAudioRenderClient> render;
         if (FAILED(client->GetBufferSize(&frames)) || frames == 0 ||
             FAILED(client->GetService(I_AUDIO_RENDER_CLIENT, render.putVoid())))
-            return fail("Windows wouldn't play to the speaker");
+            return fail(tr("Windows wouldn't play to the speaker"));
         renderClient_ = client.release();
         render_ = render.release();
         renderFrames_ = frames;
@@ -616,7 +617,7 @@ private:
         {
             Finished finished = closePlayback();
             if (finished) finished(false);
-            return "Windows wouldn't play to the speaker";
+            return tr("Windows wouldn't play to the speaker");
         }
         started_ = render_ != nullptr;
         return "";
@@ -695,7 +696,7 @@ private:
         {
             Finished finished = closePlayback();
             speakerProblem_ =
-                hr == AUDCLNT_E_DEVICE_INVALIDATED ? "The speaker went away" : "Windows stopped playing";
+                hr == AUDCLNT_E_DEVICE_INVALIDATED ? tr("The speaker went away") : tr("Windows stopped playing");
             {
                 std::lock_guard<std::mutex> lock(statusMutex_);
                 status_.playing = false;

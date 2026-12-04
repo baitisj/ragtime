@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Ragtime 0.5.0\n"
 "Report-Msgid-Bugs-To: https://github.com/baitisj/ragtime/issues\n"
-"POT-Creation-Date: 2026-12-04 08:41+0000\n"
+"POT-Creation-Date: 2026-12-04 08:58+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -430,39 +430,52 @@ msgid ""
 "to 6 dB."
 msgstr ""
 
-#: app/src/DeckParts.cpp:823
+#: app/src/DeckParts.cpp:763
+#, c-format
+msgid "target %s"
+msgstr ""
+
+#: app/src/DeckParts.cpp:827
 msgid ""
 "The pitch of the last few seconds, read from sotto's frames as they are "
 "coded: height is pitch, thickness loudness, a gap silence or hiss."
 msgstr ""
 
-#: app/src/DeckParts.cpp:890
+#: app/src/DeckParts.cpp:858
+msgid "pitch"
+msgstr ""
+
+#: app/src/DeckParts.cpp:860 app/src/EarScope.cpp:657
+msgid "now"
+msgstr ""
+
+#: app/src/DeckParts.cpp:895
 msgid ""
 "Seconds on the air for the clip so far, at the gear it will go in. The red "
 "mark is the Max airtime setting; past it the bar turns red."
 msgstr ""
 
-#: app/src/DeckParts.cpp:926
+#: app/src/DeckParts.cpp:931
 #, c-format
 msgid "%s max"
 msgstr ""
 
-#: app/src/DeckParts.cpp:927
+#: app/src/DeckParts.cpp:932
 #, c-format
 msgid "%g s max"
 msgstr ""
 
-#: app/src/DeckParts.cpp:957
+#: app/src/DeckParts.cpp:962
 msgid ""
 "Hold to record, let go to send (or hold the space bar while the deck has "
 "focus). Esc while holding throws the clip away."
 msgstr ""
 
-#: app/src/DeckParts.cpp:1019 app/src/DeckParts.cpp:1050
+#: app/src/DeckParts.cpp:1024 app/src/DeckParts.cpp:1055
 msgid "TO TALK"
 msgstr ""
 
-#: app/src/DeckParts.cpp:1046
+#: app/src/DeckParts.cpp:1051
 msgid "PUSH"
 msgstr ""
 
@@ -794,7 +807,7 @@ msgstr ""
 msgid "Slow"
 msgstr ""
 
-#: app/src/EarFrame.cpp:27 app/src/EarFrame.cpp:386
+#: app/src/EarFrame.cpp:27 app/src/EarFrame.cpp:388
 msgid "Auto"
 msgstr ""
 
@@ -1069,6 +1082,14 @@ msgstr ""
 
 #: app/src/GearshiftDialog.cpp:86
 msgid "Data2G mode"
+msgstr ""
+
+#: app/src/GearshiftDialog.cpp:88
+msgid "S/N"
+msgstr ""
+
+#: app/src/GearshiftDialog.cpp:89
+msgid "1 KB"
 msgstr ""
 
 #: app/src/GearshiftDialog.cpp:108
@@ -5790,6 +5811,193 @@ msgid ""
 "corner."
 msgstr ""
 
+#: audio/src/NoEar.cpp:27
+msgid ""
+"The Ear listens through PipeWire on Linux and WASAPI on Windows; this build "
+"has neither"
+msgstr ""
+
+#: audio/src/NoVoice.cpp:14
+msgid ""
+"Voice records and plays through PipeWire on Linux and WASAPI on Windows; "
+"this build has neither"
+msgstr ""
+
+#: audio/src/PipeWireEar.cpp:51 audio/src/PipeWireVoice.cpp:77
+msgid "PipeWire isn't running"
+msgstr ""
+
+#: audio/src/PipeWireEar.cpp:65 audio/src/PipeWireVoice.cpp:90
+msgid "PipeWire stopped: {0}"
+msgstr ""
+
+#: audio/src/PipeWireEar.cpp:396
+msgid "PipeWire refused the Ear's recording"
+msgstr ""
+
+#: audio/src/PipeWireVoice.cpp:223
+msgid "No sound: PipeWire isn't connected"
+msgstr ""
+
+#: audio/src/PipeWireVoice.cpp:223
+msgid "Nothing to play"
+msgstr ""
+
+#: audio/src/PipeWireVoice.cpp:506 audio/src/WasapiVoice.cpp:462
+msgid "The speaker changed"
+msgstr ""
+
+#: audio/src/PipeWireVoice.cpp:577
+msgid "PipeWire wouldn't open the microphone"
+msgstr ""
+
+#: audio/src/PipeWireVoice.cpp:611
+msgid "PipeWire refused the microphone"
+msgstr ""
+
+#: audio/src/PipeWireVoice.cpp:650
+msgid "PipeWire wouldn't open the speaker"
+msgstr ""
+
+#: audio/src/PipeWireVoice.cpp:673
+msgid "PipeWire wouldn't play to the speaker"
+msgstr ""
+
+#: audio/src/PipeWireVoice.cpp:774
+msgid "PipeWire couldn't play to the speaker"
+msgstr ""
+
+#: audio/src/Sotto.cpp:271
+msgid "libsotto isn't at {0}"
+msgstr ""
+
+#: audio/src/Sotto.cpp:274
+msgid ""
+"sotto.dll isn't installed: put it beside ragtime.exe, or set RAGTIME_SOTTO "
+"to its path"
+msgstr ""
+
+#: audio/src/Sotto.cpp:276
+msgid ""
+"libsotto isn't installed: put libsotto.0.dylib in Ragtime.app/Contents/"
+"Frameworks, or set RAGTIME_SOTTO to its path"
+msgstr ""
+
+#: audio/src/Sotto.cpp:279
+msgid ""
+"libsotto isn't installed: build it with packaging/build-sotto.sh in "
+"Ragtime's checkout, or set RAGTIME_SOTTO to libsotto.so.0's path"
+msgstr ""
+
+#: audio/src/Sotto.cpp:295
+msgid "libsotto couldn't be loaded ({0})"
+msgstr ""
+
+#: audio/src/Sotto.cpp:312
+msgid ""
+"{0} isn't a libsotto Ragtime can use (a function is missing: Ragtime needs "
+"sotto v3.8, which packaging/build-sotto.sh builds)"
+msgstr ""
+
+#: audio/src/Sotto.cpp:355
+msgid ""
+"{0} speaks {1}, not sotto v3.8 (codec 2): packaging/build-sotto.sh builds "
+"the one Ragtime needs"
+msgstr ""
+
+#: audio/src/Sotto.cpp:356
+msgid "an unnamed format"
+msgstr ""
+
+#: audio/src/WasapiEar.cpp:126 audio/src/WasapiVoice.cpp:253
+msgid "Windows' audio service isn't answering"
+msgstr ""
+
+#: audio/src/WasapiEar.cpp:288
+msgid "That input isn't there"
+msgstr ""
+
+#: audio/src/WasapiEar.cpp:291
+msgid "Windows wouldn't open that input"
+msgstr ""
+
+#: audio/src/WasapiEar.cpp:293
+msgid "That input didn't say its format"
+msgstr ""
+
+#: audio/src/WasapiEar.cpp:298
+msgid "That input's format isn't one the Ear reads"
+msgstr ""
+
+#: audio/src/WasapiEar.cpp:300
+msgid "Another program has that input to itself (exclusive mode)"
+msgstr ""
+
+#: audio/src/WasapiEar.cpp:301 audio/src/WasapiEar.cpp:304
+msgid "Windows wouldn't record from that input"
+msgstr ""
+
+#: audio/src/WasapiEar.cpp:358 audio/src/WasapiVoice.cpp:564
+msgid "Recording stopped"
+msgstr ""
+
+#: audio/src/WasapiEar.cpp:358
+msgid "The input went away"
+msgstr ""
+
+#: audio/src/WasapiVoice.cpp:490
+msgid "That microphone isn't there"
+msgstr ""
+
+#: audio/src/WasapiVoice.cpp:493
+msgid "Windows wouldn't open the microphone"
+msgstr ""
+
+#: audio/src/WasapiVoice.cpp:495
+msgid "The microphone didn't say its format"
+msgstr ""
+
+#: audio/src/WasapiVoice.cpp:500
+msgid "The microphone's format isn't one Ragtime reads"
+msgstr ""
+
+#: audio/src/WasapiVoice.cpp:501
+msgid "Another program has the microphone to itself (exclusive mode)"
+msgstr ""
+
+#: audio/src/WasapiVoice.cpp:502 audio/src/WasapiVoice.cpp:505
+msgid "Windows wouldn't record from the microphone"
+msgstr ""
+
+#: audio/src/WasapiVoice.cpp:564
+msgid "The microphone went away"
+msgstr ""
+
+#: audio/src/WasapiVoice.cpp:583
+msgid "That speaker isn't there"
+msgstr ""
+
+#: audio/src/WasapiVoice.cpp:586
+msgid "Windows wouldn't open the speaker"
+msgstr ""
+
+#: audio/src/WasapiVoice.cpp:598
+msgid "Another program has the speaker to itself (exclusive mode)"
+msgstr ""
+
+#: audio/src/WasapiVoice.cpp:599 audio/src/WasapiVoice.cpp:604
+#: audio/src/WasapiVoice.cpp:620
+msgid "Windows wouldn't play to the speaker"
+msgstr ""
+
+#: audio/src/WasapiVoice.cpp:699
+msgid "The speaker went away"
+msgstr ""
+
+#: audio/src/WasapiVoice.cpp:699
+msgid "Windows stopped playing"
+msgstr ""
+
 #: core/include/ragtime/session/SessionChat.h:498
 msgid "Session lost; try Broadcast"
 msgstr ""
@@ -6730,6 +6938,60 @@ msgstr ""
 msgid "Other"
 msgstr ""
 
+#: core/src/link/HostLink.cpp:1319
+msgid "a burst"
+msgstr ""
+
+#: core/src/link/HostLink.cpp:1323
+msgid "Sending: {0}"
+msgstr ""
+
+#: core/src/link/HostLink.cpp:1324
+msgid "Busy, next: {0}"
+msgstr ""
+
+#: core/src/link/HostLink.cpp:1324
+msgid "Waiting for a clear channel: {0}"
+msgstr ""
+
+#: core/src/link/HostLink.cpp:1326
+msgid "Held while the session is busy: {0}"
+msgstr ""
+
+#: core/src/link/HostLink.cpp:1326
+msgid "Held: {0}"
+msgstr ""
+
+#: core/src/link/HostLink.cpp:1328
+msgid "Paused: {0}"
+msgstr ""
+
+#: core/src/link/HostLink.cpp:1328
+msgid "Queued: {0}"
+msgstr ""
+
+#: core/src/link/HostLink.cpp:1337
+msgid "Channel busy"
+msgstr ""
+
+#: core/src/link/HostLink.cpp:1337 core/src/link/HostLink.cpp:1345
+msgid "Channel clear"
+msgstr ""
+
+#: core/src/link/HostLink.cpp:1345
+msgid "Channel busy: data2g-host hears a signal"
+msgstr ""
+
+#: core/src/link/HostLink.cpp:1347
+msgid "Nothing of ours waits to go on D2G"
+msgstr ""
+
+#: core/src/link/HostLink.cpp:1350
+msgid "Session: {0} byte not yet acknowledged by {1}"
+msgid_plural "Session: {0} bytes not yet acknowledged by {1}"
+msgstr[0] ""
+msgstr[1] ""
+
 #: core/src/protocol/Reactions.cpp:15
 msgid "thumbs up"
 msgstr ""
@@ -7287,16 +7549,146 @@ msgstr ""
 msgid ", and the room is noisy"
 msgstr ""
 
+#: image/src/Codec.cpp:219 rig/src/HamlibRig.cpp:61
+msgid "out of memory"
+msgstr ""
+
+#: image/src/Codec.cpp:247 image/src/Codec.cpp:623
+msgid "OpenJPEG couldn't code it"
+msgstr ""
+
+#: image/src/Codec.cpp:334 image/src/Codec.cpp:355 image/src/Codec.cpp:367
+#: image/src/Codec.cpp:671 image/src/Codec.cpp:685
+msgid "no picture in it yet"
+msgstr ""
+
+#: image/src/Codec.cpp:341
+msgid "not a picture Ragtime shows"
+msgstr ""
+
+#: image/src/Codec.cpp:346
+msgid "{0} by {1} pixels is bigger than Ragtime shows"
+msgstr ""
+
+#: image/src/Codec.cpp:436
+msgid "it isn't a WebP picture libwebp can read (an animated one, perhaps)"
+msgstr ""
+
+#: image/src/Codec.cpp:441 image/src/Codec.cpp:501 image/src/Codec.cpp:572
+msgid "it is too big a picture"
+msgstr ""
+
+#: image/src/Codec.cpp:447
+msgid "libwebp couldn't read it (an animated WebP, perhaps)"
+msgstr ""
+
+#: image/src/Codec.cpp:488 image/src/Codec.cpp:495
+msgid "libheif couldn't read it: {0}"
+msgstr ""
+
+#: image/src/Codec.cpp:509
+msgid "libheif couldn't decode it: {0}"
+msgstr ""
+
+#: image/src/Codec.cpp:519
+msgid "libheif gave no pixels"
+msgstr ""
+
+#: image/src/Codec.cpp:567
+msgid "OpenJPEG couldn't read it"
+msgstr ""
+
+#: image/src/Codec.cpp:582
+msgid "this Ragtime was built without WebP"
+msgstr ""
+
+#: image/src/Codec.cpp:591
+msgid "this Ragtime was built without HEIF"
+msgstr ""
+
+#: image/src/Codec.cpp:602
+msgid "there is no picture to code"
+msgstr ""
+
+#: image/src/Codec.cpp:607
+msgid "a picture needs {0} bytes at least"
+msgstr ""
+
+#: image/src/Codec.cpp:645
+msgid "it can't be made as small as {0} bytes"
+msgstr ""
+
+#: image/src/Codec.cpp:660
+msgid "it isn't a JPEG 2000 codestream"
+msgstr ""
+
+#: platform/macos/CoreAudioEar.mm:108
+msgid ""
+"Audio input access is denied; enable Ragtime in System Settings > Privacy & "
+"Security > Microphone"
+msgstr ""
+
+#: platform/macos/CoreAudioEar.mm:116
+msgid "Audio input permission must be requested from the Ragtime app bundle"
+msgstr ""
+
+#: platform/macos/CoreAudioEar.mm:118
+msgid "Waiting for microphone permission to listen to the audio input"
+msgstr ""
+
+#: platform/macos/CoreAudioEar.mm:146
+msgid "data2g-host has several audio inputs; pick a source in Listen to"
+msgstr ""
+
+#: platform/macos/CoreAudioEar.mm:161
+msgid ""
+"Several local host captures are possible; select the radio input in Listen to"
+msgstr ""
+
+#: platform/macos/CoreAudioEar.mm:166
+msgid "No audio input is available"
+msgstr ""
+
+#: platform/macos/CoreAudioEar.mm:166
+msgid "The selected audio input is not connected"
+msgstr ""
+
+#: platform/macos/CoreAudioEar.mm:240
+msgid "Audio input permission was revoked"
+msgstr ""
+
+#: platform/macos/CoreAudioVoice.mm:241
+msgid "No playable voice samples or invalid sample rate"
+msgstr ""
+
+#: platform/macos/CoreAudioVoice.mm:289
+msgid "Microphone permission must be requested from the Ragtime app bundle"
+msgstr ""
+
+#: platform/macos/CoreAudioVoice.mm:297
+msgid ""
+"Microphone access is denied; enable Ragtime in System Settings > Privacy & "
+"Security > Microphone"
+msgstr ""
+
+#: platform/macos/CoreAudioVoice.mm:330
+msgid "Could not start the speaker"
+msgstr ""
+
+#: platform/macos/CoreAudioVoice.mm:389
+msgid "Speaker playback stopped"
+msgstr ""
+
+#: platform/macos/CoreAudioVoice.mm:396
+msgid "The selected speaker stopped before playback completed"
+msgstr ""
+
 #: rig/src/HamlibRig.cpp:59
 msgid "a setting Hamlib won't take"
 msgstr ""
 
 #: rig/src/HamlibRig.cpp:60
 msgid "the port settings are wrong (Hamlib: invalid configuration)"
-msgstr ""
-
-#: rig/src/HamlibRig.cpp:61
-msgid "out of memory"
 msgstr ""
 
 #: rig/src/HamlibRig.cpp:62

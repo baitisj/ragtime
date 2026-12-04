@@ -65,7 +65,8 @@ if(RAGTIME_XGETTEXT)
         "${PROJECT_SOURCE_DIR}/app/src/*.cpp" "${PROJECT_SOURCE_DIR}/app/src/*.h"
         "${PROJECT_SOURCE_DIR}/core/src/*.cpp" "${PROJECT_SOURCE_DIR}/core/include/*.h"
         "${PROJECT_SOURCE_DIR}/rig/src/*.cpp" "${PROJECT_SOURCE_DIR}/audio/src/*.cpp"
-        "${PROJECT_SOURCE_DIR}/image/src/*.cpp")
+        "${PROJECT_SOURCE_DIR}/image/src/*.cpp" "${PROJECT_SOURCE_DIR}/platform/macos/*.mm"
+        "${PROJECT_SOURCE_DIR}/platform/macos/*.cpp")
     list(SORT RAGTIME_POT_SOURCES)
     add_custom_target(ragtime_pot
         COMMAND "${RAGTIME_XGETTEXT}" --from-code=UTF-8 --language=C++ --c++ --add-comments=TRANSLATORS:

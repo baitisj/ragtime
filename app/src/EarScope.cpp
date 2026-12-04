@@ -654,7 +654,7 @@ void EarScope::paint()
     for (int s = 0; s * 1.0 / secondsPerPixel < fall_.height; s += every)
     {
         const double y = fall_.y + s / secondsPerPixel;
-        wxString label = s == 0 ? wxString("now") : wxString::FromUTF8("\xe2\x88\x92") + wxString::Format("%d s", s);
+        wxString label = s == 0 ? _("now") : wxString::FromUTF8("\xe2\x88\x92") + wxString::Format("%d s", s);
         double w, h;
         gc->GetTextExtent(label, &w, &h);
         gc->DrawText(label, fall_.x - w - FromDIP(4), std::min(y, (double)fall_.GetBottom() - h));

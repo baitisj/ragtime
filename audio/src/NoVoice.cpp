@@ -1,6 +1,7 @@
 // VoiceAudio's stand-in where it has nothing to record or play through:
 // builds with -DRAGTIME_PIPEWIRE=OFF on platforms without a native backend.
 #include "ragtime/audio/VoiceAudio.h"
+#include "ragtime/Translate.h"
 
 namespace ragtime
 {
@@ -10,7 +11,7 @@ namespace audio
 namespace
 {
 
-const char* const WHY = "Voice records and plays through PipeWire on Linux and WASAPI on Windows; this build has neither";
+const char* const WHY = RT_N_("Voice records and plays through PipeWire on Linux and WASAPI on Windows; this build has neither");
 
 class NoVoice : public VoiceAudio
 {
@@ -41,7 +42,7 @@ public:
     VoiceStatus status() const override
     {
         VoiceStatus s;
-        s.problem = WHY;
+        s.problem = tr(WHY);
         return s;
     }
 };

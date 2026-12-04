@@ -1,4 +1,5 @@
 #include "ragtime/image/Codec.h"
+#include "ragtime/Translate.h"
 
 #include <algorithm>
 #include <cmath>
@@ -215,7 +216,7 @@ bool encodeOnce(const picture::Image& image, double target, int layers, int reso
     ImagePtr j2k(opj_image_create((OPJ_UINT32)c, parts, c == 3 ? OPJ_CLRSPC_SRGB : OPJ_CLRSPC_GRAY));
     if (!j2k)
     {
-        error = "out of memory";
+        error = tr("out of memory");
         return false;
     }
     j2k->x0 = j2k->y0 = 0;
@@ -243,7 +244,7 @@ bool encodeOnce(const picture::Image& image, double target, int layers, int reso
     if (!opj_start_compress(codec.get(), j2k.get(), stream.get()) || !opj_encode(codec.get(), stream.get())
         || !opj_end_compress(codec.get(), stream.get()))
     {
-        if (error.empty()) error = "OpenJPEG couldn't code it";
+        if (error.empty()) error = tr("OpenJPEG couldn't code it");
         return false;
     }
     dropComments(out);
@@ -330,19 +331,19 @@ bool decodeJ2k(const uint8_t* bytes, size_t length, bool jp2, picture::Image& ou
     if (!opj_read_header(stream.get(), codec.get(), &header))
     {
         if (header != nullptr) opj_image_destroy(header);
-        if (error.empty()) error = "no picture in it yet";
+        if (error.empty()) error = tr("no picture in it yet");
         return false;
     }
     ImagePtr j2k(header);
     int width = (int)(j2k->x1 - j2k->x0), height = (int)(j2k->y1 - j2k->y0);
     if (width <= 0 || height <= 0 || j2k->numcomps == 0 || j2k->numcomps > 4)
     {
-        error = "not a picture Ragtime shows";
+        error = tr("not a picture Ragtime shows");
         return false;
     }
     if (width > maxSide || height > maxSide)
     {
-        error = std::to_string(width) + " by " + std::to_string(height) + " pixels is bigger than Ragtime shows";
+        error = subst(tr("{0} by {1} pixels is bigger than Ragtime shows"), {std::to_string(width), std::to_string(height)});
         return false;
     }
     bool decoded = opj_decode(codec.get(), stream.get(), j2k.get()) != 0;
@@ -351,7 +352,7 @@ bool decodeJ2k(const uint8_t* bytes, size_t length, bool jp2, picture::Image& ou
     {
         if (j2k->comps[k].data == nullptr || j2k->comps[k].w == 0 || j2k->comps[k].h == 0)
         {
-            if (error.empty()) error = "no picture in it yet";
+            if (error.empty()) error = tr("no picture in it yet");
             return false;
         }
     }
@@ -363,7 +364,7 @@ bool decodeJ2k(const uint8_t* bytes, size_t length, bool jp2, picture::Image& ou
         const size_t samples = (size_t)first.w * first.h;
         if (std::all_of(data, data + samples, [data](OPJ_INT32 v) { return v == data[0]; }))
         {
-            error = "no picture in it yet";
+            error = tr("no picture in it yet");
             return false;
         }
     }
@@ -432,18 +433,18 @@ Load loadWebp(const uint8_t* bytes, size_t length, picture::Image& out, std::str
     int width = 0, height = 0;
     if (!WebPGetInfo(bytes, length, &width, &height))
     {
-        error = "it isn't a WebP picture libwebp can read (an animated one, perhaps)";
+        error = tr("it isn't a WebP picture libwebp can read (an animated one, perhaps)");
         return Load::Failed;
     }
     if ((uint64_t)width * (uint64_t)height > MAX_LOAD_PIXELS)
     {
-        error = "it is too big a picture";
+        error = tr("it is too big a picture");
         return Load::Failed;
     }
     uint8_t* rgba = WebPDecodeRGBA(bytes, length, &width, &height);
     if (rgba == nullptr)
     {
-        error = "libwebp couldn't read it (an animated WebP, perhaps)";
+        error = tr("libwebp couldn't read it (an animated WebP, perhaps)");
         return Load::Failed;
     }
     out = overWhite(rgba, width, height, (size_t)width * 4);
@@ -484,20 +485,20 @@ Load loadHeif(const uint8_t* bytes, size_t length, picture::Image& out, std::str
     heif_error e = heif_context_read_from_memory_without_copy(ctx.get(), bytes, length, nullptr);
     if (e.code != heif_error_Ok)
     {
-        error = std::string("libheif couldn't read it: ") + e.message;
+        error = subst(tr("libheif couldn't read it: {0}"), {e.message ? std::string(e.message) : std::string()});
         return Load::Failed;
     }
     heif_image_handle* h = nullptr;
     e = heif_context_get_primary_image_handle(ctx.get(), &h);
     if (e.code != heif_error_Ok)
     {
-        error = std::string("libheif couldn't read it: ") + e.message;
+        error = subst(tr("libheif couldn't read it: {0}"), {e.message ? std::string(e.message) : std::string()});
         return Load::Failed;
     }
     std::unique_ptr<heif_image_handle, void (*)(const heif_image_handle*)> handle(h, heif_image_handle_release);
     if ((uint64_t)heif_image_handle_get_width(h) * (uint64_t)heif_image_handle_get_height(h) > MAX_LOAD_PIXELS)
     {
-        error = "it is too big a picture";
+        error = tr("it is too big a picture");
         return Load::Failed;
     }
     // libheif turns and crops it as the file says while it decodes.
@@ -505,7 +506,7 @@ Load loadHeif(const uint8_t* bytes, size_t length, picture::Image& out, std::str
     e = heif_decode_image(h, &img, heif_colorspace_RGB, heif_chroma_interleaved_RGBA, nullptr);
     if (e.code != heif_error_Ok)
     {
-        error = std::string("libheif couldn't decode it: ") + e.message;
+        error = subst(tr("libheif couldn't decode it: {0}"), {e.message ? std::string(e.message) : std::string()});
         return Load::Failed;
     }
     std::unique_ptr<heif_image, void (*)(const heif_image*)> image(img, heif_image_release);
@@ -515,7 +516,7 @@ Load loadHeif(const uint8_t* bytes, size_t length, picture::Image& out, std::str
     int height = heif_image_get_height(img, heif_channel_interleaved);
     if (rgba == nullptr || width <= 0 || height <= 0 || stride < width * 4)
     {
-        error = "libheif gave no pixels";
+        error = tr("libheif gave no pixels");
         return Load::Failed;
     }
     out = overWhite(rgba, width, height, (size_t)stride);
@@ -563,12 +564,12 @@ Load load(const uint8_t* bytes, size_t length, picture::Image& out, std::string&
     {
         if (!decodeJ2k(bytes, length, picture::isJp2File(bytes, length), out, error, 1 << 15))
         {
-            if (error.empty()) error = "OpenJPEG couldn't read it";
+            if (error.empty()) error = tr("OpenJPEG couldn't read it");
             return Load::Failed;
         }
         if ((uint64_t)out.width * (uint64_t)out.height > MAX_LOAD_PIXELS)
         {
-            error = "it is too big a picture";
+            error = tr("it is too big a picture");
             return Load::Failed;
         }
         return Load::Done;
@@ -578,7 +579,7 @@ Load load(const uint8_t* bytes, size_t length, picture::Image& out, std::string&
 #if RAGTIME_WEBP
         return loadWebp(bytes, length, out, error);
 #else
-        error = "this Ragtime was built without WebP";
+        error = tr("this Ragtime was built without WebP");
         return Load::Failed;
 #endif
     }
@@ -587,7 +588,7 @@ Load load(const uint8_t* bytes, size_t length, picture::Image& out, std::string&
 #if RAGTIME_HEIF
         return loadHeif(bytes, length, out, error);
 #else
-        error = "this Ragtime was built without HEIF";
+        error = tr("this Ragtime was built without HEIF");
         return Load::Failed;
 #endif
     }
@@ -598,12 +599,12 @@ bool encode(const picture::Image& image, uint64_t maxBytes, Coded& out, std::str
 {
     if (image.empty() || (image.channels != 1 && image.channels != 3))
     {
-        error = "there is no picture to code";
+        error = tr("there is no picture to code");
         return false;
     }
     if (maxBytes < picture::MIN_PICTURE_BYTES)
     {
-        error = "a picture needs " + std::to_string(picture::MIN_PICTURE_BYTES) + " bytes at least";
+        error = subst(tr("a picture needs {0} bytes at least"), {std::to_string(picture::MIN_PICTURE_BYTES)});
         return false;
     }
     const int resolutions = resolutionsFor(image.width, image.height);
@@ -619,7 +620,7 @@ bool encode(const picture::Image& image, uint64_t maxBytes, Coded& out, std::str
         std::string why;
         if (!encodeOnce(image, target, layers, resolutions, bytes, why))
         {
-            error = why.empty() ? std::string("OpenJPEG couldn't code it") : why;
+            error = why.empty() ? tr("OpenJPEG couldn't code it") : why;
             return false;
         }
         double size = (double)bytes.size();
@@ -641,7 +642,7 @@ bool encode(const picture::Image& image, uint64_t maxBytes, Coded& out, std::str
     }
     if (best.empty())
     {
-        error = "it can't be made as small as " + std::to_string(maxBytes) + " bytes";
+        error = subst(tr("it can't be made as small as {0} bytes"), {std::to_string(maxBytes)});
         return false;
     }
     out.bytes = std::move(best);
@@ -656,7 +657,7 @@ bool decode(const uint8_t* bytes, size_t length, picture::Image& out, std::strin
     error.clear();
     if (!picture::isCodestream(bytes, length))
     {
-        error = "it isn't a JPEG 2000 codestream";
+        error = tr("it isn't a JPEG 2000 codestream");
         return false;
     }
     // What has come may end inside a code-block's segment: cut back to
@@ -667,7 +668,7 @@ bool decode(const uint8_t* bytes, size_t length, picture::Image& out, std::strin
     size_t packets = firstPacketAt(bytes, length);
     if (packets == 0 || length <= packets)
     {
-        error = "no picture in it yet";
+        error = tr("no picture in it yet");
         return false;
     }
     size_t at = length;
@@ -681,7 +682,7 @@ bool decode(const uint8_t* bytes, size_t length, picture::Image& out, std::strin
         if (back >= at) break;
         at -= back;
     }
-    error = "no picture in it yet";
+    error = tr("no picture in it yet");
     return false;
 }
 

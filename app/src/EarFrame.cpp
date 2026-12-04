@@ -375,6 +375,8 @@ void EarFrame::showFilter(const audio::EarStatus& s)
 
 void EarFrame::fitSpan(const audio::EarStatus& s)
 {
+    // A tick can come while the window closes, its lists already empty.
+    if (span_->GetCount() == 0) return;
     const std::optional<ear::Edges> edges = s.streaming ? edges_.edges() : std::nullopt;
     const bool reachesTop = s.streaming && edges_.reachesTop();
     const int pick = std::max(0, span_->GetSelection());

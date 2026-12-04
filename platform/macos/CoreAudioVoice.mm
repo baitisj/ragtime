@@ -1,6 +1,7 @@
 // Voice owns its queues independently of the Ear; its device policy
 // excludes the radio's inputs and outputs.
 #include "ragtime/audio/VoiceAudio.h"
+#include "ragtime/Translate.h"
 #include "CoreAudioDevices.h"
 #include "CoreAudioCapture.h"
 #include "CoreAudioQueue.h"
@@ -237,7 +238,7 @@ private:
                 state_.speakerProblem.clear();
                 if (rate < 1000 || rate > 192000 || (!stream && samples.empty()))
                 {
-                    state_.speakerProblem = "No playable voice samples or invalid sample rate";
+                    state_.speakerProblem = tr("No playable voice samples or invalid sample rate");
                     if (finished) finished(false);
                     return;
                 }
@@ -285,7 +286,7 @@ private:
                 !macos::requestMicrophonePermission([permission] { permission->completed = true; }))
             {
                 permission->pending = false;
-                state_.microphoneProblem = "Microphone permission must be requested from the Ragtime app bundle";
+                state_.microphoneProblem = tr("Microphone permission must be requested from the Ragtime app bundle");
             }
             else
             {
@@ -293,7 +294,7 @@ private:
                 state_.microphonePermissionPending = true;
             }
         }
-        else state_.microphoneProblem = "Microphone access is denied; enable Ragtime in System Settings > Privacy & Security > Microphone";
+        else state_.microphoneProblem = tr("Microphone access is denied; enable Ragtime in System Settings > Privacy & Security > Microphone");
         return false;
     }
 
@@ -326,7 +327,7 @@ private:
         if (result == noErr) result = AudioQueueStart(p.queue, nullptr);
         if (result != noErr)
         {
-            state_.speakerProblem = audioError("Could not start the speaker", result);
+            state_.speakerProblem = audioError(tr("Could not start the speaker").c_str(), result);
             finish(false);
         }
         else p.startTime = Clock::now();
@@ -385,14 +386,14 @@ private:
             }
             if (result != noErr)
             {
-                state_.speakerProblem = audioError("Speaker playback stopped", result);
+                state_.speakerProblem = audioError(tr("Speaker playback stopped").c_str(), result);
                 finish(false);
             }
             else if (p.draining && !running) finish(true);
             else if ((!p.started && Clock::now() - p.startTime > std::chrono::seconds(3)) ||
                      (p.started && !running && !p.draining))
             {
-                state_.speakerProblem = "The selected speaker stopped before playback completed";
+                state_.speakerProblem = tr("The selected speaker stopped before playback completed");
                 finish(false);
             }
         }

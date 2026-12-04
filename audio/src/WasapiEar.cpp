@@ -9,6 +9,7 @@
 // records in shared mode too (miniaudio's default), shares the card and
 // never notices.
 #include "ragtime/audio/EarAudio.h"
+#include "ragtime/Translate.h"
 
 #include "WasapiCommon.h"
 
@@ -122,7 +123,7 @@ private:
         if (FAILED(CoCreateInstance(MM_DEVICE_ENUMERATOR, nullptr, CLSCTX_ALL, I_MM_DEVICE_ENUMERATOR,
                                     devices.putVoid())))
         {
-            setProblem("Windows' audio service isn't answering");
+            setProblem(tr("Windows' audio service isn't answering"));
             std::unique_lock<std::mutex> lock(mutex_);
             wake_.wait(lock, [this] { return quit_; });
         }
@@ -284,23 +285,23 @@ private:
     std::string openCapture(IMMDeviceEnumerator* devices, const ear::GraphNode& source)
     {
         Com<IMMDevice> device;
-        if (FAILED(devices->GetDevice(wide(source.name).c_str(), device.put()))) return "That input isn't there";
+        if (FAILED(devices->GetDevice(wide(source.name).c_str(), device.put()))) return tr("That input isn't there");
         Com<IAudioClient> client;
         if (FAILED(device->Activate(I_AUDIO_CLIENT, CLSCTX_ALL, nullptr, client.putVoid())))
-            return "Windows wouldn't open that input";
+            return tr("Windows wouldn't open that input");
         WAVEFORMATEX* mix = nullptr;
-        if (FAILED(client->GetMixFormat(&mix)) || !mix) return "That input didn't say its format";
+        if (FAILED(client->GetMixFormat(&mix)) || !mix) return tr("That input didn't say its format");
         const Layout layout = layoutOf(mix);
         HRESULT hr = E_FAIL;
         if (layout.ok) hr = client->Initialize(AUDCLNT_SHAREMODE_SHARED, 0, BUFFER, 0, mix, nullptr);
         CoTaskMemFree(mix);
-        if (!layout.ok) return "That input's format isn't one the Ear reads";
+        if (!layout.ok) return tr("That input's format isn't one the Ear reads");
         // Opened elsewhere in exclusive mode, a shared stream can't join.
-        if (hr == AUDCLNT_E_DEVICE_IN_USE) return "Another program has that input to itself (exclusive mode)";
-        if (FAILED(hr)) return "Windows wouldn't record from that input";
+        if (hr == AUDCLNT_E_DEVICE_IN_USE) return tr("Another program has that input to itself (exclusive mode)");
+        if (FAILED(hr)) return tr("Windows wouldn't record from that input");
         Com<IAudioCaptureClient> capture;
         if (FAILED(client->GetService(I_AUDIO_CAPTURE_CLIENT, capture.putVoid())) || FAILED(client->Start()))
-            return "Windows wouldn't record from that input";
+            return tr("Windows wouldn't record from that input");
         client_ = client.release();
         capture_ = capture.release();
         layout_ = layout;
@@ -354,7 +355,7 @@ private:
         {
             // Unplugged, or the format changed under it: look again.
             closeCapture();
-            captureProblem_ = hr == AUDCLNT_E_DEVICE_INVALIDATED ? "The input went away" : "Recording stopped";
+            captureProblem_ = hr == AUDCLNT_E_DEVICE_INVALIDATED ? tr("The input went away") : tr("Recording stopped");
             std::lock_guard<std::mutex> lock(mutex_);
             poked_ = true;
         }

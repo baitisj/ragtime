@@ -15,6 +15,7 @@
 // start, stop, listen and stopListening still take the lock: they come
 // once each, when the microphone deck opens and closes.
 #include "ragtime/audio/VoiceAudio.h"
+#include "ragtime/Translate.h"
 
 #include "PipeWireApi.h"
 
@@ -73,7 +74,7 @@ public:
                     pwLoop_, [](void* self, uint64_t) { static_cast<PipeWireVoice*>(self)->runCommands(); }, this);
             if (loop_) context_ = pw.contextNew(pwLoop_, nullptr, 0);
             if (context_) core_ = pw.contextConnect(context_, nullptr, 0);
-            if (!core_) problem = "PipeWire isn't running";
+            if (!core_) problem = tr("PipeWire isn't running");
         }
         if (!problem.empty())
         {
@@ -86,8 +87,7 @@ public:
         coreEvents_.version = PW_VERSION_CORE_EVENTS;
         coreEvents_.error = [](void* self, uint32_t id, int, int res, const char* message) {
             if (id == PW_ID_CORE && res == -EPIPE)
-                static_cast<PipeWireVoice*>(self)->setProblem(std::string("PipeWire stopped: ") +
-                                                              (message ? message : ""));
+                static_cast<PipeWireVoice*>(self)->setProblem(subst(tr("PipeWire stopped: {0}"), {message ? message : ""}));
         };
         std::memset(&registryEvents_, 0, sizeof registryEvents_);
         registryEvents_.version = PW_VERSION_REGISTRY_EVENTS;
@@ -220,7 +220,7 @@ private:
             status_.speakerProblem.clear();
         }
         if (!core_ || rate <= 0 || (clip_.empty() && !open_))
-            failPlayback(core_ ? "Nothing to play" : "No sound: PipeWire isn't connected");
+            failPlayback(core_ ? tr("Nothing to play") : tr("No sound: PipeWire isn't connected"));
         else if (!speaker_.usable())
             failPlayback(voice::describe(speaker_, false));
         else
@@ -503,7 +503,7 @@ private:
         {
             finished = endPlayback();
             std::lock_guard<std::mutex> lock(statusMutex_);
-            status_.speakerProblem = speaker_.usable() ? "The speaker changed" : voice::describe(speaker_, false);
+            status_.speakerProblem = speaker_.usable() ? tr("The speaker changed") : voice::describe(speaker_, false);
         }
         publish();
         notify();
@@ -574,7 +574,7 @@ private:
         {
             destroyCapture();
             std::lock_guard<std::mutex> lock(statusMutex_);
-            status_.microphoneProblem = "PipeWire wouldn't open the microphone";
+            status_.microphoneProblem = tr("PipeWire wouldn't open the microphone");
             return;
         }
         captureTarget_ = source.id;
@@ -608,7 +608,7 @@ private:
     {
         {
             std::lock_guard<std::mutex> lock(statusMutex_);
-            status_.microphoneProblem = "PipeWire refused the microphone" + (error.empty() ? "" : ": " + error);
+            status_.microphoneProblem = tr("PipeWire refused the microphone") + (error.empty() ? "" : ": " + error);
         }
         notify();
     }
@@ -647,7 +647,7 @@ private:
         playback_ = pw.streamNew(core_, "Ragtime voice", props);
         if (!playback_)
         {
-            failPlayback("PipeWire wouldn't open the speaker");
+            failPlayback(tr("PipeWire wouldn't open the speaker"));
             return;
         }
         std::memset(&playbackEvents_, 0, sizeof playbackEvents_);
@@ -670,7 +670,7 @@ private:
         if (pw.streamConnect(playback_, PW_DIRECTION_OUTPUT, PW_ID_ANY, (pw_stream_flags)flags, params, 1) < 0)
         {
             destroyPlayback();
-            failPlayback("PipeWire wouldn't play to the speaker");
+            failPlayback(tr("PipeWire wouldn't play to the speaker"));
             return;
         }
         playbackTarget_ = sink.id;
@@ -771,7 +771,7 @@ private:
 
     void playbackFailed(const std::string& error)
     {
-        failPlayback("PipeWire couldn't play to the speaker" + (error.empty() ? "" : ": " + error));
+        failPlayback(tr("PipeWire couldn't play to the speaker") + (error.empty() ? "" : ": " + error));
         // The stream goes on the next play or stop, never inside its own
         // callback.
         drained_ = true;
