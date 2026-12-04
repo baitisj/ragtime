@@ -627,7 +627,7 @@ void SessionPage::refresh(uint64_t nowMs, long utcOffsetS)
         // line's text, read-only, since a hint can't be coloured and a
         // disabled line greys its text; anything typed and not sent stays.
         // A review says so the same way, in grey (Jeff, 2026-11-25).
-        if (!words.empty() && (showingWords_ ? words != shownWords_ : compose_->IsEmpty()))
+        if (!words.empty() && (showingWords_ ? words != shownWords_ : typedText(compose_).empty()))
         {
             compose_->ChangeValue(wxString::FromUTF8(words));
             highlightPhrases(compose_, std::string(), {});
@@ -1053,7 +1053,7 @@ void SessionPage::focusCompose()
 void SessionPage::showPhrases()
 {
     if (showingWords_) return;
-    std::string typed(compose_->GetValue().utf8_str());
+    std::string typed(typedText(compose_).utf8_str());
     highlightPhrases(compose_, typed, ragtime::text::HamText::phraseSpans(typed),
                      Spelling::get().misspelled(typed, typingAtEnd(compose_)));
 }
@@ -1061,7 +1061,7 @@ void SessionPage::showPhrases()
 void SessionPage::send()
 {
     if (showingWords_) return;
-    std::string typed(compose_->GetValue().utf8_str());
+    std::string typed(typedText(compose_).utf8_str());
     if (onSend_ && onSend_(typed)) compose_->Clear();
     compose_->SetFocus();
 }

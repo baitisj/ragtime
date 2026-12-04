@@ -30,6 +30,14 @@ void highlightPhrases(wxTextCtrl* entry, const std::string& utf8,
 // Call once, after making the line.
 void followThemeEntry(wxTextCtrl* entry);
 
+// What the operator has typed in an entry line, never its hint. On Windows
+// the line is a rich edit (PHRASE_ENTRY_STYLE), which has no native hint, so
+// wxWidgets shows the hint by writing its words into the line while it is
+// empty and without the focus, and a rich edit's GetValue() reads them back:
+// Send clicked on an empty line sent the hint (issue #253). Read the entry
+// lines through this, never GetValue().
+wxString typedText(const wxTextCtrl* entry);
+
 // The style an entry line needs for highlightPhrases(), beside its own.
 #ifdef __WXMSW__
 constexpr long PHRASE_ENTRY_STYLE = wxTE_RICH2;
