@@ -22,7 +22,9 @@ class wxMouseEvent;
 // rig to the one picked; a right-click offers Edit... (the list's file, in
 // $EDITOR in a terminal) and Custom... (a frequency typed); Ctrl with the
 // mouse wheel steps the rig 1 kHz, Shift 10 kHz. Tuning needs the rig
-// through rigctld or Hamlib, which is when the dial shows at all.
+// through rigctld or Hamlib, which is when the dial shows at all. A hot
+// frequency with a bandwidth in the file (issue #252) sets the 500 Hz
+// switch when picked.
 //
 // The list is a text file (hotFrequenciesPath(), radio::parseHotFrequencies),
 // written with Jeff's seed list the first time it is edited and read again
@@ -37,6 +39,9 @@ public:
         // Tune to hz; how is for the flight recorder: "list", "custom",
         // "wheel".
         std::function<void(uint64_t hz, const std::string& how)> tune;
+        // The 500 Hz switch, for a hot frequency picked that names a
+        // bandwidth.
+        std::function<void(bool narrow)> setNarrow;
     };
 
     DialMenu(wxButton* button, std::string path, Rig rig);
@@ -61,7 +66,8 @@ private:
     void onBarWheel(wxMouseEvent& event);
     // full: the list, then Edit... and Custom...; else only those two.
     void showMenu(bool full);
-    void tuneTo(uint64_t hz, const std::string& how);
+    // False when the rig can't be tuned now.
+    bool tuneTo(uint64_t hz, const std::string& how);
     void custom();
     void edit();
     // The file, with the seed list in it if it wasn't there.

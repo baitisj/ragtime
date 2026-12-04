@@ -24,6 +24,12 @@ void seed()
     for (size_t i = 0; i < want.size() && i < list.entries.size(); i++) CHECK_EQ(list.entries[i].hz, want[i]);
     CHECK_EQ(list.entries[3].note, std::string("9.15 watts ERP Maximum"));
     CHECK(list.entries[0].note.empty());
+    // 40, 30 and 20 m narrow out of the box, the rest wide (issue #252).
+    for (const HotFrequency& f : list.entries)
+    {
+        const bool narrow = f.hz >= 7000000 && f.hz <= 14350000;
+        CHECK(f.width == (narrow ? HotWidth::Narrow : HotWidth::Wide));
+    }
     const std::string header = "# User-definable frequencies\n# Enter one frequency per line\n";
     CHECK_EQ(std::string(HOT_FREQUENCIES_SEED).substr(0, header.size()), header);
 }
@@ -48,6 +54,48 @@ void lines()
     CHECK_EQ(list.problems[1], std::string("line 5: \"hello\" is no frequency in MHz"));
     CHECK(parseHotFrequencies("").entries.empty());
     CHECK(parseHotFrequencies("").problems.empty());
+}
+
+void widths()
+{
+    HotFrequencyList list = parseHotFrequencies("7.110 500 # calling\n"
+                                                "14.110\tWIDE\n"
+                                                "7110 kHz narrow\n"
+                                                "10.146 500 Hz\n"
+                                                "3.566 2.3 kHz # wide again\n"
+                                                "18.106 2400\n"
+                                                "7.066\n"
+                                                "7.110 300\n"
+                                                "7 066\n"
+                                                "7.110 fast\n");
+    CHECK_EQ(list.entries.size(), (size_t)7);
+    CHECK(list.entries[0] == (HotFrequency{7110000, "calling", HotWidth::Narrow}));
+    CHECK(list.entries[1] == (HotFrequency{14110000, "", HotWidth::Wide}));
+    CHECK(list.entries[2] == (HotFrequency{7110000, "", HotWidth::Narrow}));
+    CHECK(list.entries[3] == (HotFrequency{10146000, "", HotWidth::Narrow}));
+    CHECK(list.entries[4] == (HotFrequency{3566000, "wide again", HotWidth::Wide}));
+    CHECK(list.entries[5] == (HotFrequency{18106000, "", HotWidth::Wide}));
+    CHECK(list.entries[6] == (HotFrequency{7066000, "", HotWidth::Leave}));
+    CHECK_EQ(list.problems.size(), (size_t)3);
+    CHECK_EQ(list.problems[0], std::string("line 8: \"7.110 300\": \"300\" is no bandwidth (500 or wide)"));
+    CHECK_EQ(list.problems[1], std::string("line 9: \"7 066\": \"066\" is no bandwidth (500 or wide)"));
+    CHECK_EQ(list.problems[2], std::string("line 10: \"7.110 fast\": \"fast\" is no bandwidth (500 or wide)"));
+
+    CHECK(parseHotWidth("500") == std::optional<HotWidth>(HotWidth::Narrow));
+    CHECK(parseHotWidth(" 500hz ") == std::optional<HotWidth>(HotWidth::Narrow));
+    CHECK(parseHotWidth("0.5 kHz") == std::optional<HotWidth>(HotWidth::Narrow));
+    CHECK(parseHotWidth("Narrow") == std::optional<HotWidth>(HotWidth::Narrow));
+    CHECK(parseHotWidth("wide") == std::optional<HotWidth>(HotWidth::Wide));
+    CHECK(parseHotWidth("2300 Hz") == std::optional<HotWidth>(HotWidth::Wide));
+    CHECK(parseHotWidth("2.4kHz") == std::optional<HotWidth>(HotWidth::Wide));
+    CHECK(!parseHotWidth(""));
+    CHECK(!parseHotWidth("200"));
+    CHECK(!parseHotWidth("1.2 kHz"));
+    CHECK(!parseHotWidth("500 MHz"));
+    CHECK(!parseHotWidth("leave"));
+    CHECK_EQ(hotWidthLabel(HotWidth::Narrow), std::string("500 Hz"));
+    CHECK_EQ(hotWidthLabel(HotWidth::Wide), std::string("wide"));
+    CHECK(hotWidthLabel(HotWidth::Leave).empty());
 }
 
 void typed()
@@ -149,6 +197,7 @@ int main()
 {
     seed();
     lines();
+    widths();
     typed();
     wheel();
     editors();
