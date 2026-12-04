@@ -50,7 +50,7 @@ constexpr std::array<Column, COLUMN_COUNT> ALL_COLUMNS = {
 };
 
 // "Call", "Status", "Heard", ..., "SNR".
-const char* columnLabel(Column column);
+std::string columnLabel(Column column);
 // "call", "status", ...: the name a saved column list uses.
 const char* columnKey(Column column);
 bool columnFromKey(const std::string& key, Column& out);

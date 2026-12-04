@@ -1,5 +1,6 @@
 // The sums behind Globus. Ported from Glissando's map ball.
 #include "ragtime/globus/Globe.h"
+#include "ragtime/Translate.h"
 
 #include <algorithm>
 #include <cctype>
@@ -571,7 +572,7 @@ std::string caption(const std::string& homeLocator, const std::string& callsign,
     std::string station = tidyLocator(stationLocator);
     if (station.empty()) return callsign.empty() ? home : callsign;
     std::string label = callsign.empty() ? station : callsign + DOT + station;
-    if (!current) label += " (last contact)";
+    if (!current) label += " " + tr("(last contact)");
 
     LatLon from;
     LatLon to;

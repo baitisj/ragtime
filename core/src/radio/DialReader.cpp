@@ -1,4 +1,5 @@
 #include "ragtime/radio/DialReader.h"
+#include "ragtime/Translate.h"
 
 #include <algorithm>
 #include <cmath>
@@ -465,7 +466,7 @@ void DialReader::tick(uint64_t nowMs)
     if (!keyed_ && hz_ && nowMs > readMs_ + STALE_MS)
     {
         hz_.reset();
-        problem_ = "rigctld hasn't answered for " + std::to_string(STALE_MS / 1000) + " s";
+        problem_ = subst(tr("rigctld hasn't answered for {0} s"), {std::to_string(STALE_MS / 1000)});
         version_++;
     }
     askNext(nowMs);
@@ -688,7 +689,7 @@ void DialReader::onLine(const std::string& line, uint64_t nowMs)
     // A tune's answer: the dial read again at once, whatever it said.
     if (asking_ == Ask::Tune && rprt(line, code))
     {
-        std::string problem = code != 0 ? "rigctld refused " + tuneLine_ + ": " + line : std::string();
+        std::string problem = code != 0 ? subst(tr("rigctld refused {0}: {1}"), {tuneLine_, line}) : std::string();
         if (problem != tuneProblem_)
         {
             tuneProblem_ = problem;
@@ -706,7 +707,7 @@ void DialReader::onLine(const std::string& line, uint64_t nowMs)
         {
             // The rest would land on a setting half made: stop, and read
             // what the rig has now.
-            filterProblem_ = "rigctld refused " + setLine_ + ": " + line;
+            filterProblem_ = subst(tr("rigctld refused {0}: {1}"), {setLine_, line});
             setLines_.clear();
             sent_.reset();
             filterStep_ = 0;
@@ -730,9 +731,9 @@ void DialReader::onLine(const std::string& line, uint64_t nowMs)
     if (rprt(line, code))
     {
         // "RPRT 0" follows a set command; ours are taken above.
-        if (code != 0 && problem_ != "rigctld answered " + line)
+        if (code != 0 && problem_ != subst(tr("rigctld answered {0}"), {line}))
         {
-            problem_ = "rigctld answered " + line;
+            problem_ = subst(tr("rigctld answered {0}"), {line});
             version_++;
         }
         if (asking_ == Ask::Freq) answered(nowMs);

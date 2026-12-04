@@ -1,3 +1,4 @@
+#include "Language.h"
 #include "VoiceCards.h"
 
 #include <algorithm>
@@ -323,20 +324,20 @@ wxString VoiceShelf::cardHtml(const std::string& key, const wxWindow* window, co
     if (const voice::Codec* codec = voice::codecOf(s.clip.codec))
         if (codec->bitsPerSecond < 2400) after << " &middot; " << wxString::Format("%d bit/s", codec->bitsPerSecond);
     if (!s.clip.whole && !s.final)
-        after << " &middot; " << wxString::Format("%d%% here", (int)std::lround(100.0 * s.clip.frames.size()
+        after << " &middot; " << wxString::Format(_("%d%% here"), (int)std::lround(100.0 * s.clip.frames.size()
                                                                                 / std::max<uint32_t>(1, s.clip.length)));
     else if (!s.clip.whole)
-        after << " &middot; part of it";
-    if (look.waiting) after << " &middot; next to play";
+        after << " &middot; " << _("part of it");
+    if (look.waiting) after << " &middot; " << _("next to play");
     // Playing as it comes, but holding back until the bytes keep ahead.
     if (look.startsIn >= 0)
     {
         if (std::isinf(look.startsIn))
-            after << " &middot; waiting for more of it";
+            after << " &middot; " << _("waiting for more of it");
         else if (look.startsIn < 1.0)
-            after << " &middot; starting";
+            after << " &middot; " << _("starting");
         else
-            after << " &middot; " << wxString::Format("starts in %d s", (int)std::ceil(look.startsIn));
+            after << " &middot; " << wxString::Format(_("starts in %d s"), (int)std::ceil(look.startsIn));
     }
     html << "&nbsp;&nbsp;" << grey(after);
     return html;
@@ -350,7 +351,7 @@ bool VoicePlayer::canDecode(std::string& why)
 {
     voice::Sotto& lib = voice::Sotto::library();
     if (lib.available()) return true;
-    why = lib.info().why.empty() ? std::string("libsotto, the voice codec, isn't installed.") : lib.info().why;
+    why = lib.info().why.empty() ? std::string(tr("libsotto, the voice codec, isn't installed.")) : lib.info().why;
     return false;
 }
 
@@ -360,13 +361,13 @@ bool VoicePlayer::play(audio::VoiceAudio& audio, const std::string& key, const v
     if (!canDecode(why)) return false;
     if (clip.frames.empty())
     {
-        why = "Nothing of it has come yet.";
+        why = tr("Nothing of it has come yet.");
         return false;
     }
     std::unique_ptr<voice::SottoDecoder> decoder = voice::Sotto::library().decoder(clip.codec);
     if (!decoder)
     {
-        why = "libsotto couldn't make a decoder.";
+        why = tr("libsotto couldn't make a decoder.");
         return false;
     }
     std::vector<voice::SottoFrame> frames(clip.frames.begin(), clip.frames.end());
@@ -439,13 +440,13 @@ bool VoicePlayer::playArriving(audio::VoiceAudio& audio, const std::string& key,
     // The header's codec byte says which decoder (voice::Clip::codec).
     if (bytes.size() < 3)
     {
-        why = "Not enough of it has come to play.";
+        why = tr("Not enough of it has come to play.");
         return false;
     }
     std::shared_ptr<voice::SottoDecoder> decoder(voice::Sotto::library().decoder(bytes[2]));
     if (!decoder)
     {
-        why = "libsotto couldn't make a decoder for it.";
+        why = tr("libsotto couldn't make a decoder for it.");
         return false;
     }
     voice::FrameDecoder calls;
@@ -457,7 +458,7 @@ bool VoicePlayer::playArriving(audio::VoiceAudio& audio, const std::string& key,
     if (expectedGap > 0) player->setExpectedGap(expectedGap);
     if (player->arrived(bytes.data(), size, bytes.size(), nowMs) != voice::ReadResult::Ok)
     {
-        why = "Not enough of it has come to play.";
+        why = tr("Not enough of it has come to play.");
         return false;
     }
     if (fromFrame > 0) player->seek(fromFrame);

@@ -134,6 +134,9 @@ public:
 // it", "cancelled it", "no longer holds it", "closed its repairs"; "won't
 // repair it" for a reason this version doesn't know.
 const char* refusalText(uint8_t reason);
+// The same as a whole phrase with the sender's callsign, translated:
+// "W1AW stopped sharing it".
+std::string refusalLine(uint8_t reason, const std::string& from);
 
 class Seals
 {

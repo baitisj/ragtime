@@ -11,6 +11,7 @@
 
 #include "ragtime/ear/Passbands.h"
 #include "ragtime/ear/Spectrum.h"
+#include "Language.h"
 
 using ragtime::ear::Spectrum;
 
@@ -483,8 +484,8 @@ void EarScope::paint()
         }
     }
     {
-        wxString label = narrow_ ? wxString::FromUTF8("Data2G 500 Hz \xc2\xb7 1250\xe2\x80\x93" "1750")
-                                 : wxString::FromUTF8("Data2G 2300 Hz \xc2\xb7 350\xe2\x80\x93" "2650");
+        wxString label = narrow_ ? wxString::FromUTF8(tr("Data2G 500 Hz \xc2\xb7 1250\xe2\x80\x93" "1750"))
+                                 : wxString::FromUTF8(tr("Data2G 2300 Hz \xc2\xb7 350\xe2\x80\x93" "2650"));
         gc->SetFont(small, green.ChangeLightness(dark ? 130 : 70));
         gc->DrawText(label, xOf(narrow_ ? narrow.lowHz : wide.lowHz) + FromDIP(4), plot_.y + FromDIP(2));
         gc->SetFont(small, text);
@@ -544,7 +545,7 @@ void EarScope::paint()
         bracket.AddLineToPoint(x1, y);
         bracket.AddLineToPoint(x1, y + FromDIP(6));
         gc->StrokePath(bracket);
-        wxString label = wxString::Format("rig %d Hz", rigWidth_);
+        wxString label = wxString::Format(_("rig %d Hz"), rigWidth_);
         gc->SetFont(small, purple);
         double w, h;
         gc->GetTextExtent(label, &w, &h);
@@ -653,7 +654,7 @@ void EarScope::paint()
     for (int s = 0; s * 1.0 / secondsPerPixel < fall_.height; s += every)
     {
         const double y = fall_.y + s / secondsPerPixel;
-        wxString label = s == 0 ? wxString("now") : wxString::FromUTF8("\xe2\x88\x92") + wxString::Format("%d s", s);
+        wxString label = s == 0 ? _("now") : wxString::FromUTF8("\xe2\x88\x92") + wxString::Format("%d s", s);
         double w, h;
         gc->GetTextExtent(label, &w, &h);
         gc->DrawText(label, fall_.x - w - FromDIP(4), std::min(y, (double)fall_.GetBottom() - h));
@@ -790,13 +791,13 @@ void EarScope::paintNotch(wxGraphicsContext& gc, bool dark, const wxFont& small)
         {
             // "notch 1240 Hz · Wide · 400 Hz": the step a drag of a side
             // lands on, and how wide that step measures.
-            wxString label = wxString::Format("notch %d Hz", (int)std::lround(atHz / 10) * 10);
+            wxString label = wxString::Format(_("notch %d Hz"), (int)std::lround(atHz / 10) * 10);
             if (notch_->stepsHz.size() > 1)
             {
                 const int step = widening ? notchStepFor(widthDrag_) : notch_->step;
                 if (step < (int)notch_->stepNames.size() && !notch_->stepNames[step].empty())
                     label += wxString::FromUTF8(" \u00b7 ") + notch_->stepNames[step];
-                label += wxString::Format(wxString::FromUTF8(" \u00b7 %d Hz wide"), (int)std::lround(notch_->stepsHz[step] / 10) * 10);
+                label += wxString::FromUTF8(" \u00b7 ") + wxString::Format(_("%d Hz wide"), (int)std::lround(notch_->stepsHz[step] / 10) * 10);
             }
             gc.SetFont(small, text);
             gc.GetTextExtent(label, &w, &h);

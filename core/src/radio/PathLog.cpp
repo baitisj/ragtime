@@ -1,4 +1,5 @@
 #include "ragtime/radio/PathLog.h"
+#include "ragtime/Translate.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -223,7 +224,7 @@ PathStrip pathStrip(const std::vector<const PathEntry*>& entries, const std::str
 
 std::string rowSummary(const BandRow& row)
 {
-    std::string out = (row.band.empty() ? std::string("Band not known") : row.band) + ": ";
+    std::string out = (row.band.empty() ? tr("Band not known") : row.band) + colon();
 
     // Runs of hours with bursts, around the clock.
     struct Run
@@ -237,7 +238,7 @@ std::string rowSummary(const BandRow& row)
     for (const HourCell& c : row.hours) lit += c.bursts > 0 ? 1 : 0;
     if (lit == 24)
     {
-        out += "all day";
+        out += tr("all day");
     }
     else if (lit > 0)
     {
@@ -263,13 +264,13 @@ std::string rowSummary(const BandRow& row)
         std::sort(runs.begin(), runs.end(), [](const Run& a, const Run& b) { return a.start < b.start; });
         for (size_t i = 0; i < runs.size(); i++)
         {
-            if (i > 0) out += i + 1 == runs.size() && !more ? " and " : ", ";
+            if (i > 0) out += i + 1 == runs.size() && !more ? tr(" and ") : std::string(", ");
             out += hourText(runs[i].start) + "\xE2\x80\x93" + hourText(runs[i].start + runs[i].length) + "Z";
         }
-        if (more) out += " and other hours";
+        if (more) out += tr(" and other hours");
     }
-    out += " on " + std::to_string(row.days) + (row.days == 1 ? " day" : " days");
-    if (row.medianDb) out += ", median " + gearbox::formatDb(*row.medianDb);
+    out += subst(trn(" on {0} day", " on {0} days", (unsigned long)row.days), {std::to_string(row.days)});
+    if (row.medianDb) out += subst(tr(", median {0}"), {gearbox::formatDb(*row.medianDb)});
     return out;
 }
 
@@ -357,7 +358,7 @@ void PathLog::add(const PathEntry& entry)
         out_.open(path_, std::ios::out | std::ios::app | std::ios::binary);
         if (!out_)
         {
-            problem_ = "Can't write the path log " + path_;
+            problem_ = subst(tr("Can't write the path log {0}"), {path_});
             out_.clear();
             return;
         }
@@ -366,7 +367,7 @@ void PathLog::add(const PathEntry& entry)
     out_.flush();
     if (!out_)
     {
-        problem_ = "Can't write the path log " + path_;
+        problem_ = subst(tr("Can't write the path log {0}"), {path_});
         out_.close();
         out_.clear();
     }

@@ -1,4 +1,5 @@
 // The microphone processor deck: see VoiceDeck.h.
+#include "Language.h"
 #include "VoiceDeck.h"
 
 #include <algorithm>
@@ -165,7 +166,7 @@ int widthFor(const wxWindow* w, std::initializer_list<wxString> samples)
 } // namespace
 
 VoiceDeck::VoiceDeck(wxWindow* parent, VoiceDeckHooks hooks, bool onTop)
-    : wxFrame(parent, wxID_ANY, wxString::FromUTF8("Microphone deck \xc2\xb7 Sotto Voce"), wxDefaultPosition,
+    : wxFrame(parent, wxID_ANY, wxString::FromUTF8(tr("Microphone deck \xc2\xb7 Sotto Voce")), wxDefaultPosition,
               wxDefaultSize, wxDEFAULT_FRAME_STYLE | (onTop ? wxFRAME_FLOAT_ON_PARENT : 0))
     , hooks_(std::move(hooks))
     , sotto_(voice::Sotto::library())
@@ -264,7 +265,7 @@ void VoiceDeck::buildPanel()
     auto* title = new wxStaticText(head, wxID_ANY, "SOTTO VOCE");
     title->SetFont(deckart::captionFont(head, 13.0).Bold());
     title->SetForegroundColour(wxColour(0xef, 0xe5, 0xca));
-    auto* subtitle = new wxStaticText(head, wxID_ANY, wxString::FromUTF8("SPEECH INPUT \xc2\xb7 RAGTIME"));
+    auto* subtitle = new wxStaticText(head, wxID_ANY, wxString::FromUTF8(tr("SPEECH INPUT \xc2\xb7 RAGTIME")));
     subtitle->SetFont(deckart::captionFont(head, 7.0));
     subtitle->SetForegroundColour(wxColour(0xb9, 0xae, 0x92));
     fitLabel(title);
@@ -290,11 +291,11 @@ void VoiceDeck::buildPanel()
 
     // 1 · Input.
     {
-        auto* m = new DeckModule(plate, wxString::FromUTF8("1 \xc2\xb7 INPUT"));
+        auto* m = new DeckModule(plate, wxString::FromUTF8(tr("1 \xc2\xb7 INPUT")));
         auto* s = m->content();
-        s->Add(engraved(m, "Microphone", 7.5), 0, wxBOTTOM, FromDIP(2));
+        s->Add(engraved(m, _("Microphone"), 7.5), 0, wxBOTTOM, FromDIP(2));
         microphone_ = new wxChoice(m, wxID_ANY);
-        microphone_->SetToolTip("Your computer's microphone. The radio's sound card is never offered.");
+        microphone_->SetToolTip(_("Your computer's microphone. The radio's sound card is never offered."));
         s->Add(microphone_, 0, wxEXPAND | wxBOTTOM, FromDIP(8));
         auto* meters = new wxBoxSizer(wxHORIZONTAL);
         auto meterColumn = [&](DeckMeter* meter, const wxString& caption, wxStaticText*& value) {
@@ -303,31 +304,31 @@ void VoiceDeck::buildPanel()
             auto* cap = engraved(m, caption, 7.0);
             col->Add(cap, 0, wxALIGN_CENTER_HORIZONTAL | wxTOP, FromDIP(2));
             value = readout(m, "", 7.5);
-            fitLabel(value, std::max(FromDIP(108), widthFor(value, {MINUS + "40" + DOT + "hold " + MINUS + "40"})));
+            fitLabel(value, std::max(FromDIP(108), widthFor(value, {MINUS + "40" + DOT + _("hold") + " " + MINUS + "40"})));
             col->Add(value, 0, wxALIGN_CENTER_HORIZONTAL);
             return col;
         };
         active_ = new DeckMeter(m, DeckMeter::Face::Cream, deck::ACTIVE_FLOOR_DBFS, deck::ACTIVE_TOP_DBFS,
                                 {-40, -30, -20, -10, 0},
                                 {{deck::ACTIVE_BAND_LOW_DBFS, deck::ACTIVE_BAND_HIGH_DBFS, false}}, FromDIP(wxSize(108, 64)));
-        active_->SetToolTip("Active level: your speech level with the pauses left out (ITU-T P.56). "
-                            "Aim for the green band around -26 dBFS, where sotto codes best.");
+        active_->SetToolTip(_("Active level: your speech level with the pauses left out (ITU-T P.56). "
+                            "Aim for the green band around -26 dBFS, where sotto codes best."));
         loudest_ = new DeckMeter(m, DeckMeter::Face::Black, deck::LOUDEST_FLOOR_DBFS, deck::LOUDEST_TOP_DBFS,
                                  {-30, -20, -10, 0},
                                  {{deck::LOUDEST_BAND_LOW_DBFS, deck::LOUDEST_BAND_HIGH_DBFS, false},
                                   {deck::LOUDEST_RED_DBFS, deck::LOUDEST_TOP_DBFS, true}},
                                  FromDIP(wxSize(108, 64)));
-        loudest_->SetToolTip("Loudest 10 ms: the RMS of each 10 ms, sotto's own measure. Green is where sotto's "
+        loudest_->SetToolTip(_("Loudest 10 ms: the RMS of each 10 ms, sotto's own measure. Green is where sotto's "
                              "test voices peak; past -7.3 dBFS (red) sotto's energy field saturates. The orange "
-                             "mark holds the loudest for a second.");
-        meters->Add(meterColumn(active_, "ACTIVE LEVEL", activeText_), 0, wxRIGHT, FromDIP(6));
-        meters->Add(meterColumn(loudest_, "LOUDEST 10 ms", loudestText_), 0);
+                             "mark holds the loudest for a second."));
+        meters->Add(meterColumn(active_, _("ACTIVE LEVEL"), activeText_), 0, wxRIGHT, FromDIP(6));
+        meters->Add(meterColumn(loudest_, _("LOUDEST 10 ms"), loudestText_), 0);
         s->Add(meters, 0, wxALIGN_CENTER_HORIZONTAL | wxBOTTOM, FromDIP(6));
         auto* gainRow = new wxBoxSizer(wxHORIZONTAL);
-        gain_ = new DeckKnob(m, wxID_ANY, "GAIN", spec(-20, 40, 0.1, 0, 1, 0.1, 6), FromDIP(wxSize(76, 84)));
+        gain_ = new DeckKnob(m, wxID_ANY, _("GAIN"), spec(-20, 40, 0.1, 0, 1, 0.1, 6), FromDIP(wxSize(76, 84)));
         gain_->setFormatter([](double v, bool) { return signedDb(v, std::fabs(v - std::round(v)) > 0.05 ? "%.1f" : "%.0f") + " dB"; });
-        clip_ = new DeckLamp(m, "CLIP", DeckLamp::Colour::Red, true);
-        clip_->SetToolTip("Lights when the microphone reaches full scale, true clipping. Turn Gain down.");
+        clip_ = new DeckLamp(m, _("CLIP"), DeckLamp::Colour::Red, true);
+        clip_->SetToolTip(_("Lights when the microphone reaches full scale, true clipping. Turn Gain down."));
         gainRow->Add(gain_, 0, wxALIGN_CENTER_VERTICAL);
         gainRow->Add(clip_, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, FromDIP(8));
         s->Add(gainRow, 0, wxALIGN_CENTER_HORIZONTAL);
@@ -337,7 +338,7 @@ void VoiceDeck::buildPanel()
 
     // 2 · Clean-up.
     {
-        auto* m = new DeckModule(plate, wxString::FromUTF8("2 \xc2\xb7 CLEAN-UP"));
+        auto* m = new DeckModule(plate, wxString::FromUTF8(tr("2 \xc2\xb7 CLEAN-UP")));
         auto* s = m->content();
         auto stage = [&](const wxString& caption, DeckKnob*& knob, DeckLamp*& lamp, const deck::KnobSpec& ks,
                          const wxString& words, const wxString& tip) {
@@ -347,7 +348,7 @@ void VoiceDeck::buildPanel()
             row->Add(lamp, 0, wxALIGN_CENTER_VERTICAL);
             s->Add(row, 0, wxEXPAND | wxBOTTOM, FromDIP(2));
             knob = new DeckKnob(m, wxID_ANY, "", ks, FromDIP(wxSize(120, 82)));
-            knob->setNote("push in/out");
+            knob->setNote(_("push in/out"));
             knob->SetToolTip(tip + "\n\n" + knob->GetToolTipText());
             s->Add(knob, 0, wxALIGN_CENTER_HORIZONTAL);
             auto* w = new wxStaticText(m, wxID_ANY, words, wxDefaultPosition, wxDefaultSize, wxALIGN_CENTRE_HORIZONTAL);
@@ -364,21 +365,21 @@ void VoiceDeck::buildPanel()
         hp.defaultValue = 100;
         hp.pushable = true;
         hp.defaultPushed = true;
-        stage("HIGH-PASS", highPass_, highPassLamp_, hp, "Hum, thumps and pops out",
-              "High-pass: 80, 100 or 150 Hz. Hum, desk thumps and breath pops carry energy sotto would spend "
-              "bits on. Push it in to switch it in.");
-        highPass_->setFormatter([](double v, bool in) { return in ? wxString::Format("%.0f Hz", v) : wxString("Off"); });
+        stage(_("HIGH-PASS"), highPass_, highPassLamp_, hp, _("Hum, thumps and pops out"),
+              _("High-pass: 80, 100 or 150 Hz. Hum, desk thumps and breath pops carry energy sotto would spend "
+              "bits on. Push it in to switch it in."));
+        highPass_->setFormatter([](double v, bool in) { return in ? wxString::Format("%.0f Hz", v) : _("Off"); });
         s->Add(new wxStaticLine(m), 0, wxEXPAND | wxTOP | wxBOTTOM, FromDIP(4));
         deck::KnobSpec nz = spec(0, 100, 1, 70, 5, 1, 25);
         nz.pushable = true;
         nz.defaultPushed = true;
         const bool haveNoise = denoise::haveRnNoise();
-        stage(haveNoise ? wxString::FromUTF8("NOISE \xc2\xb7 RNNOISE") : wxString("NOISE"), noise_, noiseLamp_, nz,
-              haveNoise ? wxString("Fans out, voicing kept") : wxString("Built without RNNoise"),
-              "Noise reduction with RNNoise, and how much of it. sotto asks whether a voice's harmonics stand out "
+        stage(haveNoise ? wxString::FromUTF8(tr("NOISE \xc2\xb7 RNNOISE")) : _("NOISE"), noise_, noiseLamp_, nz,
+              haveNoise ? wxString(_("Fans out, voicing kept")) : wxString(_("Built without RNNoise")),
+              _("Noise reduction with RNNoise, and how much of it. sotto asks whether a voice's harmonics stand out "
               "from the noise, so a fan behind you turns vowels into hiss: cleaning first protects the voicing. "
-              "Push it in to switch it in.");
-        noise_->setFormatter([](double v, bool in) { return in ? wxString::Format("%.0f %%", v) : wxString("Off"); });
+              "Push it in to switch it in."));
+        noise_->setFormatter([](double v, bool in) { return in ? wxString::Format("%.0f %%", v) : _("Off"); });
         if (!haveNoise) noise_->Enable(false);
         atLeastWide(m, FromDIP(150));
         modules->Add(m, 0, wxEXPAND | wxRIGHT, FromDIP(6));
@@ -386,28 +387,28 @@ void VoiceDeck::buildPanel()
 
     // 3 · Leveller.
     {
-        auto* m = new DeckModule(plate, wxString::FromUTF8("3 \xc2\xb7 LEVELLER"));
+        auto* m = new DeckModule(plate, wxString::FromUTF8(tr("3 \xc2\xb7 LEVELLER")));
         auto* s = m->content();
         deck::KnobSpec ts = spec(-36, -16, 0.5, voice::LEVEL_TARGET_DBFS, 1, 0.5, 3);
         ts.pushable = true;
         ts.defaultPushed = true;
-        target_ = new DeckKnob(m, wxID_ANY, "TARGET", ts, FromDIP(wxSize(96, 96)));
+        target_ = new DeckKnob(m, wxID_ANY, _("TARGET"), ts, FromDIP(wxSize(96, 96)));
         target_->setRingWhenOut(true);
         target_->setFormatter([](double v, bool) {
             return signedDb(v, std::fabs(v - std::round(v)) > 0.05 ? "%.1f" : "%.0f") + " dBFS";
         });
-        target_->SetToolTip("Target: the active level the leveller aims for, -26 dBFS by default (sotto's). "
-                            "Pushed in, it rides your average level and a limiter catches peaks. Popped out "
-                            "(the ring lit), a loud 10 ms burst also turns you down for good, so someone who "
-                            "keeps shouting gets levelled rather than limited syllable by syllable.\n\n"
-                            + target_->GetToolTipText());
+        target_->SetToolTip(_("Target: the active level the leveller aims for, -26 dBFS by default (sotto's). "
+                              "Pushed in, it rides your average level and a limiter catches peaks. Popped out "
+                              "(the ring lit), a loud 10 ms burst also turns you down for good, so someone who "
+                              "keeps shouting gets levelled rather than limited syllable by syllable.")
+                            + "\n\n" + target_->GetToolTipText());
         s->Add(target_, 0, wxALIGN_CENTER_HORIZONTAL | wxTOP, FromDIP(4));
         s->AddSpacer(FromDIP(8));
-        s->Add(engraved(m, "GAIN REDUCTION", 7.0), 0, wxALIGN_CENTER_HORIZONTAL | wxBOTTOM, FromDIP(3));
+        s->Add(engraved(m, _("GAIN REDUCTION"), 7.0), 0, wxALIGN_CENTER_HORIZONTAL | wxBOTTOM, FromDIP(3));
         reduction_ = new ReductionBar(m);
         s->Add(reduction_, 0, wxEXPAND);
         s->AddStretchSpacer();
-        auto* words = new wxStaticText(m, wxID_ANY, "Popped out: loud bursts add reduction. Pushed in: level only",
+        auto* words = new wxStaticText(m, wxID_ANY, _("Popped out: loud bursts add reduction. Pushed in: level only"),
                                        wxDefaultPosition, wxDefaultSize, wxALIGN_CENTRE_HORIZONTAL);
         words->SetFont(words->GetFont().Smaller());
         inked(words, true);
@@ -420,7 +421,7 @@ void VoiceDeck::buildPanel()
 
     // 4 · sotto.
     {
-        auto* m = new DeckModule(plate, wxString::FromUTF8("4 \xc2\xb7 SOTTO"));
+        auto* m = new DeckModule(plate, wxString::FromUTF8(tr("4 \xc2\xb7 SOTTO")));
         auto* s = m->content();
         scope_ = new PitchScope(m, FromDIP(wxSize(184, 100)));
         s->Add(scope_, 0, wxALIGN_CENTER_HORIZONTAL);
@@ -431,16 +432,16 @@ void VoiceDeck::buildPanel()
         s->Add(codec_, 0, wxEXPAND | wxTOP, FromDIP(6));
         // The rate the next clip is coded at.
         auto* rateRow = new wxBoxSizer(wxHORIZONTAL);
-        rateRow->Add(engraved(m, "RATE", 7.0), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
+        rateRow->Add(engraved(m, _("RATE"), 7.0), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
         rate_ = new wxChoice(m, wxID_ANY);
         rate_->SetToolTip(
-            "How many bits a second sotto codes your next clip with. 2400 sounds best. 1200 takes half the "
+            _("How many bits a second sotto codes your next clip with. 2400 sounds best. 1200 takes half the "
             "airtime and comes close; 600 and 400 take a quarter and a sixth, and sound rougher. Every rate "
             "carries the 4-8 kHz hiss band. The far end needs a Ragtime that plays the rate; the card says "
-            "which it is.");
+            "which it is."));
         rateRow->Add(rate_, 1, wxALIGN_CENTER_VERTICAL);
         s->Add(rateRow, 0, wxEXPAND | wxTOP | wxBOTTOM, FromDIP(4));
-        s->Add(engraved(m, wxString::FromUTF8("LEVEL CHECK \xc2\xb7 THIS CLIP"), 7.0), 0, wxBOTTOM, FromDIP(3));
+        s->Add(engraved(m, wxString::FromUTF8(tr("LEVEL CHECK \xc2\xb7 THIS CLIP")), 7.0), 0, wxBOTTOM, FromDIP(3));
         auto* grid = new wxFlexGridSizer(3, FromDIP(2), FromDIP(6));
         grid->AddGrowableCol(2);
         auto row = [&](const wxString& name, DeckLamp*& lamp, wxStaticText*& text, const wxString& tip) {
@@ -449,18 +450,18 @@ void VoiceDeck::buildPanel()
             text = new wxStaticText(m, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxST_NO_AUTORESIZE);
             text->SetFont(deckart::readoutFont(m, 7.5));
             inked(text, true);
-            fitLabel(text, widthFor(text, {MINUS + "26  target " + MINUS + "26", MINUS + "12  clipped!",
-                                           MINUS + "9  under " + MINUS + "7", "45 dB below voice"}));
+            fitLabel(text, widthFor(text, {MINUS + "26  " + _("target") + " " + MINUS + "26", MINUS + "12  " + _("clipped!"),
+                                           MINUS + "9  " + _("under") + " " + MINUS + "7", _("45 dB below voice")}));
             grid->Add(lamp, 0, wxALIGN_CENTER_VERTICAL);
             grid->AddSpacer(0);
             grid->Add(text, 1, wxEXPAND | wxALIGN_CENTER_VERTICAL);
         };
-        row("Active", checkActive_, checkActiveText_,
-            "The clip's active level: green within 3 dB of -26 dBFS, amber near it, red off it.");
-        row("Loudest", checkLoudest_, checkLoudestText_,
-            "The clip's loudest 10 ms: green when every 10 ms stayed under -7.3 dBFS and nothing clipped.");
-        row("Noise", checkNoise_, checkNoiseText_,
-            "The quietest tenth of the clip against the voice: green at least 30 dB below it.");
+        row(_("Active"), checkActive_, checkActiveText_,
+            _("The clip's active level: green within 3 dB of -26 dBFS, amber near it, red off it."));
+        row(_("Loudest"), checkLoudest_, checkLoudestText_,
+            _("The clip's loudest 10 ms: green when every 10 ms stayed under -7.3 dBFS and nothing clipped."));
+        row(_("Noise"), checkNoise_, checkNoiseText_,
+            _("The quietest tenth of the clip against the voice: green at least 30 dB below it."));
         s->Add(grid, 0, wxEXPAND);
         atLeastWide(m, FromDIP(208));
         modules->Add(m, 0, wxEXPAND | wxRIGHT, FromDIP(6));
@@ -468,32 +469,32 @@ void VoiceDeck::buildPanel()
 
     // 5 · To the air.
     {
-        auto* m = new DeckModule(plate, wxString::FromUTF8("5 \xc2\xb7 TO THE AIR"));
+        auto* m = new DeckModule(plate, wxString::FromUTF8(tr("5 \xc2\xb7 TO THE AIR")));
         auto* s = m->content();
-        s->Add(engraved(m, "Send to", 7.5), 0, wxBOTTOM, FromDIP(2));
+        s->Add(engraved(m, _("Send to"), 7.5), 0, wxBOTTOM, FromDIP(2));
         sendTo_ = new wxChoice(m, wxID_ANY);
-        sendTo_->SetToolTip("Where the clip goes: the session partner, or the D2G net.");
+        sendTo_->SetToolTip(_("Where the clip goes: the session partner, or the D2G net."));
         s->Add(sendTo_, 0, wxEXPAND | wxBOTTOM, FromDIP(4));
         talk_ = new TalkButton(m, FromDIP(wxSize(116, 116)));
         s->Add(talk_, 0, wxALIGN_CENTER_HORIZONTAL);
-        monitor_ = new wxButton(m, wxID_ANY, "Monitor", wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
-        monitor_->SetToolTip("Plays your last clip through sotto's encoder and decoder, so you hear what the far "
-                             "end will hear. Push to talk stops it.");
+        monitor_ = new wxButton(m, wxID_ANY, _("Monitor"), wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
+        monitor_->SetToolTip(_("Plays your last clip through sotto's encoder and decoder, so you hear what the far "
+                             "end will hear. Push to talk stops it."));
         // Monitor, and Send and Discard beside it while a clip is held for
         // review.
         auto* review = new wxBoxSizer(wxHORIZONTAL);
-        reviewSend_ = new wxButton(m, wxID_ANY, "Send", wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
-        reviewDiscard_ = new wxButton(m, wxID_ANY, "Discard", wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
+        reviewSend_ = new wxButton(m, wxID_ANY, _("Send"), wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
+        reviewDiscard_ = new wxButton(m, wxID_ANY, _("Discard"), wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
         review->Add(monitor_, 1);
         review->Add(reviewSend_, 1, wxLEFT, FromDIP(4));
         review->Add(reviewDiscard_, 1, wxLEFT, FromDIP(4));
         s->Add(review, 0, wxEXPAND | wxTOP, FromDIP(4));
         s->AddStretchSpacer();
         auto* lamps = new wxGridSizer(4, 0, FromDIP(2));
-        recLamp_ = new DeckLamp(m, "REC", DeckLamp::Colour::Red, true, FromDIP(wxSize(52, 32)));
-        codingLamp_ = new DeckLamp(m, "CODING", DeckLamp::Colour::Amber, true, FromDIP(wxSize(52, 32)));
-        queuedLamp_ = new DeckLamp(m, "QUEUED", DeckLamp::Colour::Amber, true, FromDIP(wxSize(52, 32)));
-        sendingLamp_ = new DeckLamp(m, "SENDING", DeckLamp::Colour::Green, true, FromDIP(wxSize(52, 32)));
+        recLamp_ = new DeckLamp(m, _("REC"), DeckLamp::Colour::Red, true, FromDIP(wxSize(52, 32)));
+        codingLamp_ = new DeckLamp(m, _("CODING"), DeckLamp::Colour::Amber, true, FromDIP(wxSize(52, 32)));
+        queuedLamp_ = new DeckLamp(m, _("QUEUED"), DeckLamp::Colour::Amber, true, FromDIP(wxSize(52, 32)));
+        sendingLamp_ = new DeckLamp(m, _("SENDING"), DeckLamp::Colour::Green, true, FromDIP(wxSize(52, 32)));
         for (DeckLamp* l : {recLamp_, codingLamp_, queuedLamp_, sendingLamp_}) lamps->Add(l, 0, wxALIGN_CENTER_HORIZONTAL);
         s->Add(lamps, 0, wxEXPAND);
         modules->Add(m, 1, wxEXPAND);
@@ -505,10 +506,10 @@ void VoiceDeck::buildPanel()
         auto* m = new DeckModule(plate, "");
         auto* s = new wxBoxSizer(wxHORIZONTAL);
         auto* left = new wxBoxSizer(wxVERTICAL);
-        left->Add(engraved(m, "ON THE AIR", 8.5));
+        left->Add(engraved(m, _("ON THE AIR"), 8.5));
         airGear_ = new wxStaticText(m, wxID_ANY, "", wxDefaultPosition, FromDIP(wxSize(110, -1)), wxST_ELLIPSIZE_END | wxST_NO_AUTORESIZE);
         airGear_->SetFont(airGear_->GetFont().Smaller());
-        fitLabel(airGear_, std::max(FromDIP(110), widthFor(airGear_, {"at the host's gear"})));
+        fitLabel(airGear_, std::max(FromDIP(110), widthFor(airGear_, {_("at the host's gear")})));
         inked(airGear_, true);
         left->Add(airGear_);
         s->Add(left, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(12));
@@ -516,8 +517,8 @@ void VoiceDeck::buildPanel()
         s->Add(airtime_, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(12));
         airWords_ = new wxStaticText(m, wxID_ANY, "", wxDefaultPosition, FromDIP(wxSize(220, -1)), wxST_NO_AUTORESIZE);
         airWords_->SetFont(deckart::readoutFont(m, 8.5));
-        fitLabel(airWords_, std::max(FromDIP(220), widthFor(airWords_, {"10:00 of air for 1:00 of speech",
-                                                                         "1:00 of speech; airtime unknown"})));
+        fitLabel(airWords_, std::max(FromDIP(220), widthFor(airWords_, {_("10:00 of air for 1:00 of speech"),
+                                                                         _("1:00 of speech; airtime unknown")})));
         inked(airWords_);
         s->Add(airWords_, 0, wxALIGN_CENTER_VERTICAL);
         m->content()->Add(s, 1, wxEXPAND);
@@ -527,26 +528,26 @@ void VoiceDeck::buildPanel()
     // The strip under the panel: standard widgets.
     {
         auto* strip = new wxBoxSizer(wxHORIZONTAL);
-        auto* sp = new wxStaticText(plate, wxID_ANY, "Speaker");
+        auto* sp = new wxStaticText(plate, wxID_ANY, _("Speaker"));
         speaker_ = new wxChoice(plate, wxID_ANY);
         speaker_->SetMaxSize(FromDIP(wxSize(200, -1)));
-        speaker_->SetToolTip("Where Monitor and arriving voice play. The radio's sound card is never offered.");
-        auto* vol = new wxStaticText(plate, wxID_ANY, "Volume");
+        speaker_->SetToolTip(_("Where Monitor and arriving voice play. The radio's sound card is never offered."));
+        auto* vol = new wxStaticText(plate, wxID_ANY, _("Volume"));
         volume_ = new wxSlider(plate, wxID_ANY, 0, (int)VOICE_VOLUME_MIN_DB, (int)VOICE_VOLUME_MAX_DB, wxDefaultPosition,
                                FromDIP(wxSize(110, -1)));
-        volume_->SetToolTip("The speaker's volume, in dB");
-        arriving_ = new wxCheckBox(plate, wxID_ANY, "Play arriving voice");
-        arriving_->SetToolTip("While the deck is open, voice that arrives plays by itself, in the order it came.");
+        volume_->SetToolTip(_("The speaker's volume, in dB"));
+        arriving_ = new wxCheckBox(plate, wxID_ANY, _("Play arriving voice"));
+        arriving_->SetToolTip(_("While the deck is open, voice that arrives plays by itself, in the order it came."));
         arriving_->SetValue(loadBool(keys::PLAY_ARRIVING_VOICE, true));
-        review_ = new wxCheckBox(plate, wxID_ANY, "Hold my clips for review");
-        review_->SetToolTip("Letting go of Push to talk keeps the clip here, with Monitor, Send and Discard, "
-                            "instead of sending it at once.");
-        status_ = new wxStaticText(plate, wxID_ANY, "Esc while holding throws the clip away", wxDefaultPosition,
+        review_ = new wxCheckBox(plate, wxID_ANY, _("Hold my clips for review"));
+        review_->SetToolTip(_("Letting go of Push to talk keeps the clip here, with Monitor, Send and Discard, "
+                            "instead of sending it at once."));
+        status_ = new wxStaticText(plate, wxID_ANY, _("Esc while holding throws the clip away"), wxDefaultPosition,
                                    wxDefaultSize, wxST_ELLIPSIZE_END | wxST_NO_AUTORESIZE);
         inked(status_, true);
         // Standard widgets, but on the deck's plate: their text in its ink.
         for (wxWindow* w : std::initializer_list<wxWindow*>{sp, vol, arriving_, review_}) inked(w);
-        auto* close = new wxButton(plate, wxID_CLOSE, "Close");
+        auto* close = new wxButton(plate, wxID_CLOSE, _("Close"));
         strip->Add(sp, 0, wxALIGN_CENTER_VERTICAL);
         strip->Add(speaker_, 1, wxALIGN_CENTER_VERTICAL | wxLEFT, FromDIP(6));
         strip->Add(vol, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, FromDIP(14));
@@ -592,7 +593,7 @@ void VoiceDeck::buildPanel()
     reviewDiscard_->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
         if (!talk_state_.discardReviewed()) return;
         stopMonitor();
-        status_->SetLabel("Clip thrown away");
+        status_->SetLabel(_("Clip thrown away"));
         lastSot_.clear();
         lastFrames_.clear();
     });
@@ -753,7 +754,7 @@ void VoiceDeck::showDevices()
                    const std::string& chosen) {
         std::vector<std::string> now{std::string()};
         wxArrayString labels;
-        labels.Add("System default");
+        labels.Add(_("System default"));
         for (const ear::GraphNode& n : nodes)
         {
             now.push_back(n.name);
@@ -762,7 +763,7 @@ void VoiceDeck::showDevices()
         if (!chosen.empty() && std::find(now.begin(), now.end(), chosen) == now.end())
         {
             now.push_back(chosen);
-            labels.Add(utf8(chosen) + " (not here)");
+            labels.Add(wxString::Format(_("%s (not here)"), utf8(chosen)));
         }
         if (now != names)
         {
@@ -779,11 +780,11 @@ void VoiceDeck::showDevices()
 
     // Why the deck can't record, if it can't.
     wxString why;
-    if (!st.available) why = utf8(st.problem.empty() ? "No sound system to record from" : st.problem);
+    if (!st.available) why = utf8(st.problem.empty() ? tr("No sound system to record from") : st.problem);
     else if (!st.microphone.usable()) why = utf8(voice::describe(st.microphone, true));
-    else if (st.microphonePermissionPending) why = "Waiting for microphone permission";
+    else if (st.microphonePermissionPending) why = _("Waiting for microphone permission");
     else if (!st.microphoneProblem.empty()) why = utf8(st.microphoneProblem);
-    else if (!sotto_.available()) why = "Voice can't be coded: " + utf8(sotto_.info().why);
+    else if (!sotto_.available()) why = wxString::Format(_("Voice can't be coded: %s"), utf8(sotto_.info().why));
     bool canTalk = why.empty();
     if (talk_->IsEnabled() != canTalk && talk_state_.phase() != deck::TalkPhase::Recording) talk_->Enable(canTalk);
     // The line says why it can't, or which microphone it uses until a
@@ -804,8 +805,8 @@ void VoiceDeck::showTarget()
 {
     if (hooks_.target) targetNow_ = hooks_.target();
     wxArrayString items;
-    if (!targetNow_.peer.empty()) items.Add(utf8(targetNow_.peer) + " (session)");
-    items.Add("D2G net");
+    if (!targetNow_.peer.empty()) items.Add(wxString::Format(_("%s (session)"), utf8(targetNow_.peer)));
+    items.Add(_("D2G net"));
     bool same = items.size() == sendTo_->GetCount();
     for (size_t i = 0; same && i < items.size(); i++) same = items[i] == sendTo_->GetString((unsigned)i);
     if (!same)
@@ -816,7 +817,7 @@ void VoiceDeck::showTarget()
     }
     if (sendTo_->GetSelection() < 0) sendTo_->SetSelection(0);
     const bool broadcast = sendToBroadcast();
-    where_->SetLabel(broadcast ? wxString("To the D2G net") : "Session with " + utf8(targetNow_.peer));
+    where_->SetLabel(broadcast ? wxString(_("To the D2G net")) : wxString::Format(_("Session with %s"), utf8(targetNow_.peer)));
     const link::ModeInfo& mode = broadcast ? targetNow_.broadcastMode : targetNow_.sessionMode;
     const std::string& gearWords = broadcast ? targetNow_.broadcastGear : targetNow_.sessionGear;
     wxString gear = utf8(gearWords);
@@ -830,8 +831,8 @@ void VoiceDeck::showTarget()
             gear += (gear.empty() ? wxString() : DOT) + wxString::Format("%.0f bit/s", bps);
         }
     }
-    gear_->SetLabel(gear.empty() ? wxString("the host picks the gear") : gear);
-    airGear_->SetLabel(gearWords.empty() ? wxString("") : "at " + utf8(gearWords));
+    gear_->SetLabel(gear.empty() ? wxString(_("the host picks the gear")) : gear);
+    airGear_->SetLabel(gearWords.empty() ? wxString("") : wxString::Format(_("at %s"), utf8(gearWords)));
     airGear_->SetToolTip(airGear_->GetLabel());
     fitLabel(where_);
     fitLabel(gear_);
@@ -867,7 +868,7 @@ void VoiceDeck::showMeters(double seconds)
                      ? utf8(deck::dbText(r.inputActiveDb, deck::ACTIVE_FLOOR_DBFS)) + " dBFS"
                      : wxString::FromUTF8("\xe2\x80\x94");
     if (activeText_->GetLabel() != a) activeText_->SetLabel(a);
-    wxString l = utf8(deck::dbText(loudestNeedle_.position(), deck::LOUDEST_FLOOR_DBFS)) + DOT + "hold "
+    wxString l = utf8(deck::dbText(loudestNeedle_.position(), deck::LOUDEST_FLOOR_DBFS)) + DOT + _("hold") + " "
                  + utf8(deck::dbText(loudestNeedle_.hold(), deck::LOUDEST_FLOOR_DBFS));
     if (loudestText_->GetLabel() != l) loudestText_->SetLabel(l);
     if (have && r.clipped) clipTicks_ = CLIP_HOLD_TICKS;
@@ -880,7 +881,7 @@ void VoiceDeck::showCodec()
 {
     wxString text;
     if (!sotto_.available())
-        text = "sotto not loaded";
+        text = _("sotto not loaded");
     else
     {
         const bool recording = talk_state_.phase() == deck::TalkPhase::Recording;
@@ -891,7 +892,7 @@ void VoiceDeck::showCodec()
         const voice::Codec& c = *voice::codecOf(codec);
         text = wxString::Format("%d", (int)codec) + DOT
                + (codec == voice::CODEC_SOTTO_V38 ? utf8(versionOf(sotto_.info().format)) : utf8(c.name))
-               + DOT + wxString::Format("%zu frames", f.size());
+               + DOT + wxString::Format(wxPLURAL("%zu frame", "%zu frames", f.size()), f.size());
         size_t bytes = recording ? f.size() * voice::FRAME_BYTES : lastSot_.size();
         if (bytes) text += DOT + wxString::Format("%.1f kB", bytes / 1000.0);
     }
@@ -908,10 +909,10 @@ void VoiceDeck::showLevelCheck(const voice::LevelReport& report, bool have)
         text->SetLabel(have ? words : wxString());
     };
     set(checkActive_, checkActiveText_, report.active,
-        signedDb(report.activeDb) + "  target " + signedDb(settings_.targetDb));
+        signedDb(report.activeDb) + "  " + _("target") + " " + signedDb(settings_.targetDb));
     set(checkLoudest_, checkLoudestText_, report.loudest,
-        signedDb(report.loudestDb) + "  " + (report.clippedSamples ? wxString("clipped!") : "under " + signedDb(-7.0)));
-    set(checkNoise_, checkNoiseText_, report.noise, wxString::Format("%.0f dB below voice", report.marginDb));
+        signedDb(report.loudestDb) + "  " + (report.clippedSamples ? _("clipped!") : _("under") + " " + signedDb(-7.0)));
+    set(checkNoise_, checkNoiseText_, report.noise, wxString::Format(_("%.0f dB below voice"), report.marginDb));
 }
 
 void VoiceDeck::showClipLamps()
@@ -933,7 +934,7 @@ void VoiceDeck::showClipLamps()
     }
     const bool canMonitor = talk_state_.canMonitor(!lastFrames_.empty()) && sotto_.available();
     if (monitor_->IsEnabled() != (canMonitor || talk_state_.monitoring())) monitor_->Enable(canMonitor || talk_state_.monitoring());
-    wxString label = talk_state_.monitoring() ? "Stop" : "Monitor";
+    wxString label = talk_state_.monitoring() ? _("Stop") : _("Monitor");
     if (monitor_->GetLabel() != label) monitor_->SetLabel(label);
 }
 
@@ -950,14 +951,14 @@ void VoiceDeck::talkDown()
     encoder_ = sotto_.encoder(clipCodec_);
     if (!encoder_)
     {
-        status_->SetLabel("Voice can't be coded: " + utf8(sotto_.info().why));
+        status_->SetLabel(wxString::Format(_("Voice can't be coded: %s"), utf8(sotto_.info().why)));
         return;
     }
     // Monitor stops at once, and others' voice waits.
     if (talk_state_.press()) hooks_.audio().stopPlaying();
     if (hooks_.holdPlayback) hooks_.holdPlayback(true);
-    if (wasReview) status_->SetLabel("The clip held for review was thrown away");
-    else status_->SetLabel("Recording");
+    if (wasReview) status_->SetLabel(_("The clip held for review was thrown away"));
+    else status_->SetLabel(_("Recording"));
     frames_.clear();
     scope_->clear();
     showLevelCheck(voice::LevelReport(), false);
@@ -997,7 +998,7 @@ void VoiceDeck::discardClip()
     scope_->clear();
     talk_->setClock("");
     if (hooks_.holdPlayback) hooks_.holdPlayback(false);
-    status_->SetLabel("Clip thrown away");
+    status_->SetLabel(_("Clip thrown away"));
     updateAirtime();
     showClipLamps();
 }
@@ -1062,8 +1063,8 @@ void VoiceDeck::finishClip()
     if (empty)
     {
         status_->SetLabel(frames_.size() > voice::codecOf(clipCodec_)->maxFrames()
-                              ? "Too long to send"
-                              : "Nothing but silence: nothing sent");
+                              ? _("Too long to send")
+                              : _("Nothing but silence: nothing sent"));
         frames_.clear();
         updateAirtime();
         showClipLamps();
@@ -1076,7 +1077,7 @@ void VoiceDeck::finishClip()
     if (talk_state_.phase() == deck::TalkPhase::Review)
     {
         // Held: Monitor, Send or Discard.
-        status_->SetLabel("Held for review: Monitor to hear it, then Send or Discard");
+        status_->SetLabel(_("Held for review: Monitor to hear it, then Send or Discard"));
         showClipLamps();
         return;
     }
@@ -1091,14 +1092,16 @@ void VoiceDeck::sendClip()
     std::string path = hooks_.send(lastSot_, broadcast, error);
     if (path.empty())
     {
-        status_->SetLabel(utf8(error.empty() ? "The clip couldn't be sent" : error));
+        status_->SetLabel(utf8(error.empty() ? tr("The clip couldn't be sent") : error));
         return;
     }
     lastPath_ = path;
     lastAir_ = deck::ClipAir::Queued;
     double speech = lastFrames_.size() * voice::codecOf(lastCodec_)->frameSeconds();
-    status_->SetLabel(wxString::Format("Sent %s of speech, %.1f kB, ", utf8(deck::clockText(speech)), lastSot_.size() / 1000.0)
-                      + (broadcast ? wxString("to the net") : "to " + utf8(targetNow_.peer)));
+    status_->SetLabel(broadcast ? wxString::Format(_("Sent %s of speech, %.1f kB, to the net"),
+                                                   utf8(deck::clockText(speech)), lastSot_.size() / 1000.0)
+                                : wxString::Format(_("Sent %s of speech, %.1f kB, to %s"), utf8(deck::clockText(speech)),
+                                                   lastSot_.size() / 1000.0, utf8(targetNow_.peer)));
     showClipLamps();
 }
 
@@ -1123,7 +1126,7 @@ void VoiceDeck::updateAirtime()
     }
     airtime_->set(bar);
     wxString words = bytes ? utf8(bar.words()) : wxString();
-    if (bytes && bar.airSeconds <= 0) words = utf8(deck::clockText(bar.speechSeconds)) + " of speech; airtime unknown";
+    if (bytes && bar.airSeconds <= 0) words = wxString::Format(_("%s of speech; airtime unknown"), utf8(deck::clockText(bar.speechSeconds)));
     if (airWords_->GetLabel() != words) airWords_->SetLabel(words);
 }
 

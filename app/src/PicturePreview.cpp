@@ -1,3 +1,4 @@
+#include "Language.h"
 #include "PicturePreview.h"
 
 #include <wx/filedlg.h>
@@ -34,7 +35,7 @@ std::string sizeText(long long bytes)
 {
     char text[32];
     if (bytes < 1000)
-        std::snprintf(text, sizeof text, "%lld bytes", bytes);
+        std::snprintf(text, sizeof text, "%lld %s", bytes, tr("bytes").c_str());
     else if (bytes < 1000 * 1000)
         std::snprintf(text, sizeof text, "%.0f kB", bytes / 1000.0);
     else
@@ -80,12 +81,12 @@ void read(const std::string& path, Shown& out)
     struct stat st;
     if (stat(path.c_str(), &st) != 0 || !S_ISREG(st.st_mode))
     {
-        out.caption = "It can't be read.";
+        out.caption = tr("It can't be read.");
         return;
     }
     if ((long long)st.st_size > PREVIEW_MAX_FILE)
     {
-        out.caption = sizeText((long long)st.st_size) + ": too big to preview.";
+        out.caption = subst(tr("{0}: too big to preview."), {sizeText((long long)st.st_size)});
         return;
     }
     ragtime::picture::Image picture;

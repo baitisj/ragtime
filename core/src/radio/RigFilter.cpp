@@ -1,4 +1,5 @@
 #include "ragtime/radio/RigFilter.h"
+#include "ragtime/Translate.h"
 
 #include <cmath>
 #include <cstdio>
@@ -46,35 +47,40 @@ std::string describe(const RigFilter& filter)
 {
     const std::string dot = " \xc2\xb7 ";
     std::string out = filter.mode;
-    if (filter.widthHz > 0) out += (out.empty() ? "" : dot) + std::to_string(filter.widthHz) + " Hz filter";
+    if (filter.widthHz > 0) out += (out.empty() ? "" : dot) + subst(tr("{0} Hz filter"), {std::to_string(filter.widthHz)});
     if (filter.pbtIn || filter.pbtOut)
     {
         const bool centred = (!filter.pbtIn || pbtCentred(*filter.pbtIn)) && (!filter.pbtOut || pbtCentred(*filter.pbtOut));
-        std::string pbt = "PBT centred";
+        std::string pbt = tr("PBT centred");
         if (!centred)
         {
             pbt = "PBT";
-            if (filter.pbtIn) pbt += " in " + pbtText(*filter.pbtIn);
+            if (filter.pbtIn) pbt += " " + subst(tr("in {0}"), {pbtText(*filter.pbtIn)});
             if (filter.pbtIn && filter.pbtOut) pbt += ",";
-            if (filter.pbtOut) pbt += " out " + pbtText(*filter.pbtOut);
+            if (filter.pbtOut) pbt += " " + subst(tr("out {0}"), {pbtText(*filter.pbtOut)});
         }
         out += (out.empty() ? "" : dot) + pbt;
     }
     if (filter.ifShiftHz && !filter.pbtIn && !filter.pbtOut)
         out += (out.empty() ? "" : dot) +
-               (*filter.ifShiftHz == 0 ? std::string("IF shift centred") : "IF shift " + ifHz(*filter.ifShiftHz));
+               (*filter.ifShiftHz == 0 ? tr("IF shift centred") : subst(tr("IF shift {0}"), {ifHz(*filter.ifShiftHz)}));
     if (filter.notchOn && *filter.notchOn)
     {
-        char text[32];
+        char raw[32];
+        std::string text;
         if (filter.notchRaw)
-            std::snprintf(text, sizeof text, "notch %.2f", *filter.notchRaw);
+        {
+            std::snprintf(raw, sizeof raw, "%.2f", *filter.notchRaw);
+            text = subst(tr("notch {0}"), {raw});
+        }
         else if (filter.notchHz)
-            std::snprintf(text, sizeof text, "notch %d Hz", *filter.notchHz);
+            text = subst(tr("notch {0} Hz"), {std::to_string(*filter.notchHz)});
         else
-            std::snprintf(text, sizeof text, "notch on");
-        out += (out.empty() ? "" : dot) + std::string(text);
+            text = tr("notch on");
+        out += (out.empty() ? "" : dot) + text;
         if (filter.notchWidth && filter.notchWidths > 1)
-            out += " (width " + std::to_string(*filter.notchWidth + 1) + " of " + std::to_string(filter.notchWidths) + ")";
+            out += " " + subst(tr("(width {0} of {1})"),
+                               {std::to_string(*filter.notchWidth + 1), std::to_string(filter.notchWidths)});
     }
     return out;
 }

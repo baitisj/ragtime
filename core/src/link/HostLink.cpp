@@ -1,4 +1,5 @@
 #include "ragtime/link/HostLink.h"
+#include "ragtime/Translate.h"
 
 #include <algorithm>
 #include <cmath>
@@ -1311,19 +1312,28 @@ std::string snippet(const std::string& text, size_t chars)
 namespace
 {
 
+// The engines' fixed burst labels, for xgettext: the flight recorder keeps
+// them in English, the channel field shows them translated.
+[[maybe_unused]] const char* const BURST_LABELS[] = {
+    RT_N_("ack"),     RT_N_("check-in"),       RT_N_("roll call"),      RT_N_("seal"), RT_N_("seal again"),
+    RT_N_("seal, repairs by Hand"), RT_N_("repairs"), RT_N_("repairs refused"), RT_N_("repair request"),
+};
+
 // Short for the field, in full for its tooltip.
 std::string described(const HostLink::Outgoing& o, const HostLink& link, bool full)
 {
-    const std::string what = o.label.empty() ? std::string("a burst") : o.label;
+    // A label of the engines' own is translated; a line of chat or a
+    // file's name stays as it is.
+    const std::string what = o.label.empty() ? tr("a burst") : tr(o.label.c_str());
     switch (o.state)
     {
         case HostLink::BurstState::Sending:
-            if (!link.busy()) return "Sending: " + what;
-            return (full ? "Waiting for a clear channel: " : "Busy, next: ") + what;
+            if (!link.busy()) return subst(tr("Sending: {0}"), {what});
+            return subst(full ? tr("Waiting for a clear channel: {0}") : tr("Busy, next: {0}"), {what});
         case HostLink::BurstState::Held:
-            return (full ? "Held while the session is busy: " : "Held: ") + what;
+            return subst(full ? tr("Held while the session is busy: {0}") : tr("Held: {0}"), {what});
         default:
-            return (link.paused() ? "Paused: " : "Queued: ") + what;
+            return subst(link.paused() ? tr("Paused: {0}") : tr("Queued: {0}"), {what});
     }
 }
 
@@ -1332,7 +1342,7 @@ std::string described(const HostLink::Outgoing& o, const HostLink& link, bool fu
 std::string channelLine(const HostLink& link)
 {
     std::vector<HostLink::Outgoing> out = link.outgoing();
-    if (out.empty()) return link.busy() ? "Channel busy" : "Channel clear";
+    if (out.empty()) return link.busy() ? tr("Channel busy") : tr("Channel clear");
     std::string line = described(out.front(), link, false);
     if (out.size() > 1) line += " (+" + std::to_string(out.size() - 1) + ")";
     return line;
@@ -1340,13 +1350,14 @@ std::string channelLine(const HostLink& link)
 
 std::string channelTip(const HostLink& link)
 {
-    std::string tip = link.busy() ? "Channel busy: data2g-host hears a signal" : "Channel clear";
+    std::string tip = link.busy() ? tr("Channel busy: data2g-host hears a signal") : tr("Channel clear");
     std::vector<HostLink::Outgoing> out = link.outgoing();
-    if (out.empty()) tip += "\nNothing of ours waits to go on D2G";
+    if (out.empty()) tip += "\n" + tr("Nothing of ours waits to go on D2G");
     for (const HostLink::Outgoing& o : out) tip += "\n" + described(o, link, true);
     if (link.sessionState() != HostLink::SessionState::None && link.buffer() > 0)
-        tip += "\nSession: " + std::to_string(link.buffer()) + " byte" + (link.buffer() == 1 ? "" : "s")
-               + " not yet acknowledged by " + link.sessionPeer();
+        tip += "\n" + subst(trn("Session: {0} byte not yet acknowledged by {1}",
+                                 "Session: {0} bytes not yet acknowledged by {1}", link.buffer()),
+                             {std::to_string(link.buffer()), link.sessionPeer()});
     return tip;
 }
 

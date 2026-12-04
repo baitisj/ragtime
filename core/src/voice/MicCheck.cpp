@@ -1,4 +1,5 @@
 #include "ragtime/voice/MicCheck.h"
+#include "ragtime/Translate.h"
 
 #include <algorithm>
 #include <cmath>
@@ -93,29 +94,29 @@ std::vector<float> testChime(int rate)
 std::string MicCheck::summary() const
 {
     using V = MicCheck::Verdict;
-    if (verdict == V::Silent) return "Nothing came from the microphone: is it muted?";
-    std::string text = "Loudest " + number(loudestDbfs) + " dBFS, room " + number(noiseDbfs) + " dBFS: ";
+    if (verdict == V::Silent) return tr("Nothing came from the microphone: is it muted?");
+    std::string text = subst(tr("Loudest {0} dBFS, room {1} dBFS: "), {number(loudestDbfs), number(noiseDbfs)});
     switch (verdict)
     {
     case V::TooQuiet:
-        text += "very quiet; turn the microphone up, or speak closer";
+        text += tr("very quiet; turn the microphone up, or speak closer");
         break;
     case V::Quiet:
-        text += "a little quiet; the deck's gain will make it up";
+        text += tr("a little quiet; the deck's gain will make it up");
         break;
     case V::Good:
-        text += "good";
+        text += tr("good");
         break;
     case V::Loud:
-        text += "a little loud; the deck's leveller will take care of it";
+        text += tr("a little loud; the deck's leveller will take care of it");
         break;
     case V::TooLoud:
-        text += clipped ? "clipping; turn the microphone down" : "too loud for sotto; turn the microphone down";
+        text += clipped ? tr("clipping; turn the microphone down") : tr("too loud for sotto; turn the microphone down");
         break;
     case V::Silent:
         break;
     }
-    if (noisy) text += ", and the room is noisy";
+    if (noisy) text += tr(", and the room is noisy");
     return text;
 }
 

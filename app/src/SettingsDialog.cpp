@@ -1,3 +1,4 @@
+#include "Language.h"
 #include "SettingsDialog.h"
 
 #include <algorithm>
@@ -86,7 +87,7 @@ template <size_t N>
 wxChoice* numberChoice(wxWindow* parent, const int (&values)[N], int value)
 {
     auto* choice = new wxChoice(parent, wxID_ANY);
-    for (int v : values) choice->Append(v == 0 ? wxString("Rig's own") : wxString::Format("%d", v));
+    for (int v : values) choice->Append(v == 0 ? _("Rig's own") : wxString::Format("%d", v));
     choice->SetSelection(indexOf(values, value));
     return choice;
 }
@@ -114,7 +115,7 @@ SettingsDialog::SettingsDialog(wxWindow* parent, const StationPrefs& prefs,
                                const std::vector<std::pair<std::string, std::string>>& gears,
                                std::function<std::string(const radio::RigSettings&)> openRig, Page page,
                                std::optional<double> txLevel, std::function<void(double)> setTxLevel)
-    : wxDialog(parent, wxID_ANY, "Settings")
+    : wxDialog(parent, wxID_ANY, _("Settings"))
     , setTxLevel_(std::move(setTxLevel))
     , txLevelTimer_(this)
     , voiceTimer_(this)
@@ -123,10 +124,10 @@ SettingsDialog::SettingsDialog(wxWindow* parent, const StationPrefs& prefs,
     , rigctldTimer_(this)
 {
     auto* book = new wxNotebook(this, wxID_ANY);
-    book->AddPage(stationPage(book, prefs, gears, txLevel), "Station");
-    book->AddPage(rigPage(book, prefs), "Rig");
-    book->AddPage(voicePage(book, prefs), "Voice");
-    book->AddPage(spottingPage(book, prefs), "Spotting");
+    book->AddPage(stationPage(book, prefs, gears, txLevel), _("Station"));
+    book->AddPage(rigPage(book, prefs), _("Rig"));
+    book->AddPage(voicePage(book, prefs), _("Voice"));
+    book->AddPage(spottingPage(book, prefs), _("Spotting"));
     book->SetSelection(page == Page::Rig ? 1 : page == Page::Voice ? 2 : page == Page::Spotting ? 3 : 0);
     // Voice's audio opens only once its tab is looked at.
     if (page == Page::Voice) CallAfter([this] { startVoice(); });
@@ -209,27 +210,43 @@ wxWindow* SettingsDialog::stationPage(wxNotebook* book, const StationPrefs& pref
 {
     auto* page = new wxPanel(book);
     // Controls go inside their static boxes, as wx wants them.
-    auto* station = new wxStaticBoxSizer(wxVERTICAL, page, "Station");
+    auto* station = new wxStaticBoxSizer(wxVERTICAL, page, _("Station"));
     wxWindow* box = station->GetStaticBox();
     callsign_ = new wxTextCtrl(box, wxID_ANY, wxString::FromUTF8(prefs.callsign));
     callsign_->SetHint("AG7EW");
-    callsign_->SetToolTip("Sent in every record, and to data2g-host as MYCALL");
+    callsign_->SetToolTip(_("Sent in every record, and to data2g-host as MYCALL"));
     locator_ = new wxTextCtrl(box, wxID_ANY, wxString::FromUTF8(prefs.locator));
     locator_->SetHint("CN87ux");
-    locator_->SetToolTip("Your Maidenhead locator, 4 or 6 characters: sent in your check-ins, and the "
-                         "start of every path on Globus");
+    locator_->SetToolTip(_("Your Maidenhead locator, 4 or 6 characters: sent in your check-ins, and the "
+                         "start of every path on Globus"));
     auto* stationGrid = new wxFlexGridSizer(2, 6, 10);
     stationGrid->AddGrowableCol(1);
-    stationGrid->Add(new wxStaticText(box, wxID_ANY, "Callsign"), 0, wxALIGN_CENTER_VERTICAL);
+    stationGrid->Add(new wxStaticText(box, wxID_ANY, _("Callsign")), 0, wxALIGN_CENTER_VERTICAL);
     stationGrid->Add(callsign_, 1, wxEXPAND);
-    stationGrid->Add(new wxStaticText(box, wxID_ANY, "Locator"), 0, wxALIGN_CENTER_VERTICAL);
+    stationGrid->Add(new wxStaticText(box, wxID_ANY, _("Locator")), 0, wxALIGN_CENTER_VERTICAL);
     stationGrid->Add(locator_, 1, wxEXPAND);
+    // The window's language, from the next start. Only the screen: what
+    // goes on the air is the same in every language.
+    language_ = new wxChoice(box, wxID_ANY);
+    const std::string savedLanguage = loadString(keys::LANGUAGE, "");
+    int pickLanguage = 0;
+    const std::vector<LanguageChoice> languages = languageChoices();
+    for (size_t i = 0; i < languages.size(); i++)
+    {
+        language_->Append(languages[i].name);
+        if (languages[i].code == savedLanguage) pickLanguage = (int)i;
+    }
+    language_->SetSelection(pickLanguage);
+    language_->SetToolTip(_("The language of Ragtime's windows, from its next start. What goes on the air "
+                            "is the same in every language."));
+    stationGrid->Add(new wxStaticText(box, wxID_ANY, _("Language")), 0, wxALIGN_CENTER_VERTICAL);
+    stationGrid->Add(language_, 0);
     station->Add(stationGrid, 0, wxEXPAND | wxALL, 6);
 
     auto* host = new wxStaticBoxSizer(wxVERTICAL, page, "data2g-host");
     box = host->GetStaticBox();
     host_ = new wxTextCtrl(box, wxID_ANY, wxString::FromUTF8(prefs.host));
-    host_->SetToolTip("The computer data2g-host runs on. Ragtime never starts it: you run it.");
+    host_->SetToolTip(_("The computer data2g-host runs on. Ragtime never starts it: you run it."));
     kissPort_ = new wxSpinCtrl(box, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS, 1, 65535,
                                prefs.kissPort);
     commandPort_ = new wxSpinCtrl(box, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS, 1, 65534,
@@ -238,11 +255,11 @@ wxWindow* SettingsDialog::stationPage(wxNotebook* book, const StationPrefs& pref
     dataPort_->SetForegroundColour(secondaryText());
     auto* hostGrid = new wxFlexGridSizer(2, 6, 10);
     hostGrid->AddGrowableCol(1);
-    hostGrid->Add(new wxStaticText(box, wxID_ANY, "Address"), 0, wxALIGN_CENTER_VERTICAL);
+    hostGrid->Add(new wxStaticText(box, wxID_ANY, _("Address")), 0, wxALIGN_CENTER_VERTICAL);
     hostGrid->Add(host_, 1, wxEXPAND);
-    hostGrid->Add(new wxStaticText(box, wxID_ANY, "KISS port"), 0, wxALIGN_CENTER_VERTICAL);
+    hostGrid->Add(new wxStaticText(box, wxID_ANY, _("KISS port")), 0, wxALIGN_CENTER_VERTICAL);
     hostGrid->Add(kissPort_, 0);
-    hostGrid->Add(new wxStaticText(box, wxID_ANY, "Command port"), 0, wxALIGN_CENTER_VERTICAL);
+    hostGrid->Add(new wxStaticText(box, wxID_ANY, _("Command port")), 0, wxALIGN_CENTER_VERTICAL);
     hostGrid->Add(commandPort_, 0);
     hostGrid->AddSpacer(0);
     hostGrid->Add(dataPort_, 0);
@@ -255,14 +272,14 @@ wxWindow* SettingsDialog::stationPage(wxNotebook* book, const StationPrefs& pref
                                     txLevel ? *txLevel : 0.0, 0.5);
     txLevel_->SetDigits(1);
     txLevel_->Enable(txLevel.has_value());
-    txLevel_->SetToolTip(txLevel ? "data2g-host's transmit audio level (TXPOWER), in dB: 0 puts a burst's peak at "
+    txLevel_->SetToolTip(txLevel ? _("data2g-host's transmit audio level (TXPOWER), in dB: 0 puts a burst's peak at "
                                    "full scale. It is data2g-host's own, as it answered just now. Turning it sets "
                                    "it there at once, so you can watch the ALC meter as you go; Cancel puts back "
                                    "the level it had, and data2g-host keeps it after Ragtime quits. With Auto "
                                    "ALC on, it moves the level from here to keep the ALC near 55%: up to 6 dB "
-                                   "over it, up to 20 dB under."
-                                 : "data2g-host's transmit audio level (TXPOWER). It needs data2g-host connected, "
-                                   "and one from Data2G PR #122 on; until then set its --output-volume.");
+                                   "over it, up to 20 dB under.")
+                                 : _("data2g-host's transmit audio level (TXPOWER). It needs data2g-host connected, "
+                                   "and one from Data2G PR #122 on; until then set its --output-volume."));
     // Sent a few times a second at most while it turns, and the last turn
     // always.
     txLevel_->Bind(wxEVT_SPINCTRLDOUBLE, [this](wxSpinDoubleEvent&) {
@@ -270,10 +287,10 @@ wxWindow* SettingsDialog::stationPage(wxNotebook* book, const StationPrefs& pref
     });
     auto* txRow = new wxBoxSizer(wxHORIZONTAL);
     txRow->Add(txLevel_, 0, wxALIGN_CENTER_VERTICAL);
-    auto* txNote = new wxStaticText(box, wxID_ANY, txLevel ? "dB, data2g-host's own" : "dB (data2g-host can't say)");
+    auto* txNote = new wxStaticText(box, wxID_ANY, txLevel ? _("dB, data2g-host's own") : _("dB (data2g-host can't say)"));
     txNote->SetForegroundColour(secondaryText());
     txRow->Add(txNote, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, 6);
-    hostGrid->Add(new wxStaticText(box, wxID_ANY, "TX level"), 0, wxALIGN_CENTER_VERTICAL);
+    hostGrid->Add(new wxStaticText(box, wxID_ANY, _("TX level")), 0, wxALIGN_CENTER_VERTICAL);
     hostGrid->Add(txRow, 0);
     // A KISS modem that isn't Data2G (Mercury, say) has no groups: Ragtime
     // then broadcasts KISS without extensions on port 0, cut to the modem's
@@ -284,82 +301,82 @@ wxWindow* SettingsDialog::stationPage(wxNotebook* book, const StationPrefs& pref
                                          link::PLAIN_FRAME_SECONDS_MIN, link::PLAIN_FRAME_SECONDS_MAX,
                                          prefs.plainFrameSeconds, 0.5);
     plainSeconds_->SetDigits(1);
-    const char* plainTip =
-        "Only for a KISS modem that isn't Data2G, such as Mercury: one with no D2G groups (it answers BCAST OPEN "
+    const wxString plainTip =
+        _("Only for a KISS modem that isn't Data2G, such as Mercury: one with no D2G groups (it answers BCAST OPEN "
         "with WRONG). Ragtime then broadcasts KISS without extensions on its port 0, each message cut into frames of at most "
         "this many bytes, and reckons each frame's airtime as these seconds. The frame must fit the modem's: "
         "Mercury cuts a longer one short and it is lost. 120 bytes and 4 s fit Mercury's DATAC3. There are no "
-        "Hands, gearshift or SNRs there, and only Ragtimes on the same kind of modem hear you.";
+        "Hands, gearshift or SNRs there, and only Ragtimes on the same kind of modem hear you.");
     plainBytes_->SetToolTip(plainTip);
     plainSeconds_->SetToolTip(plainTip);
     auto* plainRow = new wxBoxSizer(wxHORIZONTAL);
     plainRow->Add(plainBytes_, 0, wxALIGN_CENTER_VERTICAL);
-    plainRow->Add(new wxStaticText(box, wxID_ANY, "bytes a frame,"), 0, wxALIGN_CENTER_VERTICAL | wxLEFT | wxRIGHT, 6);
+    plainRow->Add(new wxStaticText(box, wxID_ANY, _("bytes a frame,")), 0, wxALIGN_CENTER_VERTICAL | wxLEFT | wxRIGHT, 6);
     plainRow->Add(plainSeconds_, 0, wxALIGN_CENTER_VERTICAL);
-    plainRow->Add(new wxStaticText(box, wxID_ANY, "s each"), 0, wxALIGN_CENTER_VERTICAL | wxLEFT, 6);
-    hostGrid->Add(new wxStaticText(box, wxID_ANY, "KISS without extensions"), 0, wxALIGN_CENTER_VERTICAL);
+    plainRow->Add(new wxStaticText(box, wxID_ANY, _("s each")), 0, wxALIGN_CENTER_VERTICAL | wxLEFT, 6);
+    hostGrid->Add(new wxStaticText(box, wxID_ANY, _("KISS without extensions")), 0, wxALIGN_CENTER_VERTICAL);
     hostGrid->Add(plainRow, 0);
     host->Add(hostGrid, 0, wxEXPAND | wxALL, 6);
 
-    auto* files = new wxStaticBoxSizer(wxVERTICAL, page, "Files");
+    auto* files = new wxStaticBoxSizer(wxVERTICAL, page, _("Files"));
     box = files->GetStaticBox();
-    received_ = new wxDirPickerCtrl(box, wxID_ANY, wxString::FromUTF8(prefs.receivedFolder), "Where received files go",
+    received_ = new wxDirPickerCtrl(box, wxID_ANY, wxString::FromUTF8(prefs.receivedFolder), _("Where received files go"),
                                     wxDefaultPosition, wxDefaultSize, wxDIRP_USE_TEXTCTRL);
-    received_->SetToolTip("Save puts a file offered in a session here; a part file waits beside it while it comes");
+    received_->SetToolTip(_("Save puts a file offered in a session here; a part file waits beside it while it comes"));
     wxString calls;
     for (const std::string& call : prefs.autoAccept) calls << (calls.empty() ? "" : " ") << wxString::FromUTF8(call);
     autoAccept_ = new wxTextCtrl(box, wxID_ANY, calls);
-    autoAccept_->SetHint("W1AW KC2G");
-    autoAccept_->SetToolTip("Files these stations offer in a session are saved in the received folder without "
-                            "asking, under the name offered (numbered if it's taken). Callsigns, separated by spaces");
+    autoAccept_->SetHint(_("W1AW KC2G"));
+    autoAccept_->SetToolTip(_("Files these stations offer in a session are saved in the received folder without "
+                            "asking, under the name offered (numbered if it's taken). Callsigns, separated by spaces"));
     auto* filesGrid = new wxFlexGridSizer(2, 6, 10);
     filesGrid->AddGrowableCol(1);
-    filesGrid->Add(new wxStaticText(box, wxID_ANY, "Received files"), 0, wxALIGN_CENTER_VERTICAL);
+    filesGrid->Add(new wxStaticText(box, wxID_ANY, _("Received files")), 0, wxALIGN_CENTER_VERTICAL);
     filesGrid->Add(received_, 1, wxEXPAND);
-    filesGrid->Add(new wxStaticText(box, wxID_ANY, "Save without asking from"), 0, wxALIGN_CENTER_VERTICAL);
+    filesGrid->Add(new wxStaticText(box, wxID_ANY, _("Save without asking from")), 0, wxALIGN_CENTER_VERTICAL);
     filesGrid->Add(autoAccept_, 1, wxEXPAND);
     files->Add(filesGrid, 0, wxEXPAND | wxALL, 6);
-    pictures_ = new wxCheckBox(box, wxID_ANY, "Show pictures as they come (up to 64 KB, from anyone)");
+    pictures_ = new wxCheckBox(box, wxID_ANY, _("Show pictures as they come (up to 64 KB, from anyone)"));
     pictures_->SetValue(prefs.picturesAsTheyCome);
-    pictures_->SetToolTip("A picture sent in a session or broadcast on D2G is received without asking and shows "
+    pictures_->SetToolTip(_("A picture sent in a session or broadcast on D2G is received without asking and shows "
                           "among the messages, sharper as more of it comes; it is saved in the received folder. "
-                          "Bigger ones wait for Save or Receive, like other files. Pictures come only as JPEG 2000 or Cool-chic.");
+                          "Bigger ones wait for Save or Receive, like other files. Pictures come only as JPEG 2000 or Cool-chic."));
     files->Add(pictures_, 0, wxLEFT | wxRIGHT | wxBOTTOM, 6);
 
-    auto* broadcast = new wxStaticBoxSizer(wxVERTICAL, page, "Broadcast");
+    auto* broadcast = new wxStaticBoxSizer(wxVERTICAL, page, _("Broadcast"));
     box = broadcast->GetStaticBox();
     // "Seal my broadcast messages" is on the Settings menu (Jeff, 2026-12-01).
     sealChat_ = prefs.sealChat;
-    answerRollCalls_ = new wxCheckBox(box, wxID_ANY, "Check in by Hand when a station calls the roll");
+    answerRollCalls_ = new wxCheckBox(box, wxID_ANY, _("Check in by Hand when a station calls the roll"));
     answerRollCalls_->SetValue(prefs.answerRollCalls);
-    answerRollCalls_->SetToolTip("A station's check-in calls the roll: every Ragtime that hears it answers with a Hand, "
+    answerRollCalls_->SetToolTip(_("A station's check-in calls the roll: every Ragtime that hears it answers with a Hand, "
                                  "10.6 s of narrow tones carrying your callsign, locator and whether you take "
                                  "sessions, all stations at once. Not while you ragchew. Needs data2g-host with "
-                                 "Hands (Data2G PR #146).");
+                                 "Hands (Data2G PR #146)."));
     broadcast->Add(answerRollCalls_, 0, wxLEFT | wxRIGHT | wxBOTTOM, 6);
-    notifyBroadcast_ = new wxCheckBox(box, wxID_ANY, "A notification for each message heard on D2G");
+    notifyBroadcast_ = new wxCheckBox(box, wxID_ANY, _("A notification for each message heard on D2G"));
     notifyBroadcast_->SetValue(prefs.notifyBroadcast);
-    notifyBroadcast_->SetToolTip("While Ragtime is in the background, a desktop notification says who sent a message "
+    notifyBroadcast_->SetToolTip(_("While Ragtime is in the background, a desktop notification says who sent a message "
                                  "on D2G and what it says. Unticked, only messages addressed to you (@ your callsign) "
-                                 "make one. Messages in a session always do.");
+                                 "make one. Messages in a session always do."));
     broadcast->Add(notifyBroadcast_, 0, wxLEFT | wxRIGHT | wxBOTTOM, 6);
     slowRepair_ = new wxSpinCtrl(box, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS,
                                  SLOW_REPAIR_MIN_MINUTES, SLOW_REPAIR_MAX_MINUTES, prefs.slowRepairMinutes);
-    const char* slowTip = "A station that asks for repairs says how well it hears you, and what it lacks goes again "
+    const wxString slowTip = _("A station that asks for repairs says how well it hears you, and what it lacks goes again "
                           "in a gear it can copy. Repairs in gears slower than the round's own take at most this much "
-                          "airtime a round; the rest goes in the next round, so others get a word in between.";
+                          "airtime a round; the rest goes in the next round, so others get a word in between.");
     slowRepair_->SetToolTip(slowTip);
     auto* slowRow = new wxBoxSizer(wxHORIZONTAL);
-    auto* slowLabel = new wxStaticText(box, wxID_ANY, "Maximum time spent in repairs per round:");
+    auto* slowLabel = new wxStaticText(box, wxID_ANY, _("Maximum time spent in repairs per round:"));
     slowLabel->SetToolTip(slowTip);
     slowRow->Add(slowLabel, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
     slowRow->Add(slowRepair_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
-    slowRow->Add(new wxStaticText(box, wxID_ANY, "minutes"), 0, wxALIGN_CENTER_VERTICAL);
+    slowRow->Add(new wxStaticText(box, wxID_ANY, _("minutes")), 0, wxALIGN_CENTER_VERTICAL);
     broadcast->Add(slowRow, 0, wxLEFT | wxRIGHT | wxBOTTOM, 6);
 
     // Andrew's floor and cap (2026-10-25).
     repairFloor_ = new wxChoice(box, wxID_ANY);
-    repairFloor_->Append("None: as slow as a station needs");
+    repairFloor_->Append(_("None: as slow as a station needs"));
     floorModes_.push_back("");
     bool listed = prefs.repairFloor.empty();
     for (const auto& gear : gears)
@@ -378,31 +395,31 @@ wxWindow* SettingsDialog::stationPage(wxNotebook* book, const StationPrefs& pref
     {
         if (floorModes_[i] == prefs.repairFloor) repairFloor_->SetSelection((int)i);
     }
-    const char* floorTip = "Repairs never go in a slower gear than this, even for a station that says it hears "
+    const wxString floorTip = _("Repairs never go in a slower gear than this, even for a station that says it hears "
                            "you worse: it still gains from what it copies, and the rest of the net isn't held up "
-                           "by the slowest gear. A file's own Repair gear (its right-click menu) goes before this.";
+                           "by the slowest gear. A file's own Repair gear (its right-click menu) goes before this.");
     repairFloor_->SetToolTip(floorTip);
     auto* floorRow = new wxBoxSizer(wxHORIZONTAL);
-    auto* floorLabel = new wxStaticText(box, wxID_ANY, "Slowest repair gear:");
+    auto* floorLabel = new wxStaticText(box, wxID_ANY, _("Slowest repair gear:"));
     floorLabel->SetToolTip(floorTip);
     floorRow->Add(floorLabel, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
     floorRow->Add(repairFloor_, 1, wxALIGN_CENTER_VERTICAL);
     broadcast->Add(floorRow, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 6);
 
-    repairCap_ = new wxCheckBox(box, wxID_ANY, "Close a file's repairs after");
+    repairCap_ = new wxCheckBox(box, wxID_ANY, _("Close a file's repairs after"));
     repairCap_->SetValue(prefs.repairCap);
     repairCapMinutes_ = new wxSpinCtrl(box, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize,
                                        wxSP_ARROW_KEYS, REPAIR_CAP_MIN_MINUTES, REPAIR_CAP_MAX_MINUTES,
                                        prefs.repairCapMinutes);
-    const char* capTip = "Once a file's repairs have taken this much airtime in all, they close, and stations "
+    const wxString capTip = _("Once a file's repairs have taken this much airtime in all, they close, and stations "
                          "that ask hear that they have. Re-open repairs on its right-click menu gives it as much "
-                         "again.";
+                         "again.");
     repairCap_->SetToolTip(capTip);
     repairCapMinutes_->SetToolTip(capTip);
     auto* capRow = new wxBoxSizer(wxHORIZONTAL);
     capRow->Add(repairCap_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
     capRow->Add(repairCapMinutes_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
-    capRow->Add(new wxStaticText(box, wxID_ANY, "minutes of repair airtime"), 0, wxALIGN_CENTER_VERTICAL);
+    capRow->Add(new wxStaticText(box, wxID_ANY, _("minutes of repair airtime")), 0, wxALIGN_CENTER_VERTICAL);
     broadcast->Add(capRow, 0, wxLEFT | wxRIGHT | wxBOTTOM, 6);
 
     // Two columns, so it stays short enough for a 1366x768 screen: the
@@ -432,26 +449,26 @@ wxWindow* SettingsDialog::rigPage(wxNotebook* book, const StationPrefs& prefs)
     auto* page = new wxPanel(book);
 
     // How Ragtime knows the radio.
-    noRig_ = new wxRadioButton(page, wxID_ANY, "No rig: Ragtime doesn't know the band", wxDefaultPosition,
+    noRig_ = new wxRadioButton(page, wxID_ANY, _("No rig: Ragtime doesn't know the band"), wxDefaultPosition,
                                wxDefaultSize, wxRB_GROUP);
-    useRigctld_ = new wxRadioButton(page, wxID_ANY, "Read the dial from rigctld, already running");
-    useRigctld_->SetToolTip("Once a second Ragtime asks rigctld the radio's frequency, and while data2g-host "
+    useRigctld_ = new wxRadioButton(page, wxID_ANY, _("Read the dial from rigctld, already running"));
+    useRigctld_->SetToolTip(_("Once a second Ragtime asks rigctld the radio's frequency, and while data2g-host "
                             "transmits the rig's ALC, SWR and power. It never keys the radio, and tunes it only "
                             "when you pick a frequency on the dial, since rigctld is often shared (fldigi). "
-                            "Ragtime never starts rigctld: you run it.");
+                            "Ragtime never starts rigctld: you run it."));
     rigctldHost_ = new wxTextCtrl(page, wxID_ANY, utf8(r.rigctldHost), wxDefaultPosition, wxSize(FromDIP(120), -1));
-    rigctldHost_->SetToolTip("The computer rigctld runs on");
+    rigctldHost_->SetToolTip(_("The computer rigctld runs on"));
     rigctldPort_ = new wxSpinCtrl(page, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS, 1, 65535,
                                   r.rigctldPort);
-    rigctldPort_->SetToolTip("rigctld's port, 4532 unless you started it with another");
-    rigctldTest_ = new wxButton(page, wxID_ANY, "Test");
-    rigctldTest_->SetToolTip("Connects to rigctld as Ragtime would, trying IPv4 and IPv6, asks which transmit "
-                             "meters the rig reports, and asks the dial frequency once. It sets nothing.");
+    rigctldPort_->SetToolTip(_("rigctld's port, 4532 unless you started it with another"));
+    rigctldTest_ = new wxButton(page, wxID_ANY, _("Test"));
+    rigctldTest_->SetToolTip(_("Connects to rigctld as Ragtime would, trying IPv4 and IPv6, asks which transmit "
+                             "meters the rig reports, and asks the dial frequency once. It sets nothing."));
     rigctldResult_ = new wxStaticText(page, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxST_ELLIPSIZE_END);
-    useHamlib_ = new wxRadioButton(page, wxID_ANY, "Open the rig with Hamlib (" + utf8(rig::hamlibVersion()) + ")");
-    useHamlib_->SetToolTip("Ragtime opens the rig itself, as other ham programs do, and reads its dial. It keys the "
+    useHamlib_ = new wxRadioButton(page, wxID_ANY, wxString::Format(_("Open the rig with Hamlib (%s)"), utf8(rig::hamlibVersion())));
+    useHamlib_->SetToolTip(_("Ragtime opens the rig itself, as other ham programs do, and reads its dial. It keys the "
                            "rig only if you tick Key the rig below. Nothing else may hold the rig's port meanwhile, "
-                           "unless its driver can be opened twice.");
+                           "unless its driver can be opened twice."));
     noRig_->SetValue(r.source == radio::RigSource::None);
     useRigctld_->SetValue(r.source == radio::RigSource::Rigctld);
     useHamlib_->SetValue(r.source == radio::RigSource::Hamlib && rig::available());
@@ -463,9 +480,9 @@ wxWindow* SettingsDialog::rigPage(wxNotebook* book, const StationPrefs& prefs)
 
     auto* rigctldRow = new wxBoxSizer(wxHORIZONTAL);
     rigctldRow->Add(useRigctld_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 12);
-    rigctldRow->Add(new wxStaticText(page, wxID_ANY, "at"), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
+    rigctldRow->Add(new wxStaticText(page, wxID_ANY, _("at")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
     rigctldRow->Add(rigctldHost_, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
-    rigctldRow->Add(new wxStaticText(page, wxID_ANY, "port"), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
+    rigctldRow->Add(new wxStaticText(page, wxID_ANY, _("port")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
     rigctldRow->Add(rigctldPort_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 12);
     rigctldRow->Add(rigctldTest_, 0, wxALIGN_CENTER_VERTICAL);
     // The test's answer, under the row, lined up with the radio button's text.
@@ -474,7 +491,7 @@ wxWindow* SettingsDialog::rigPage(wxNotebook* book, const StationPrefs& prefs)
     rigctldResultRow->Add(rigctldResult_, 1, wxALIGN_CENTER_VERTICAL | wxTOP, 4);
 
     // Hamlib: the rig, its port, the serial settings, the backend's own.
-    auto* hamlib = new wxStaticBoxSizer(wxVERTICAL, page, "Hamlib");
+    auto* hamlib = new wxStaticBoxSizer(wxVERTICAL, page, _("Hamlib"));
     wxWindow* box = hamlib->GetStaticBox();
     models_ = rig::models();
     for (const rig::Model& m : models_)
@@ -506,19 +523,19 @@ wxWindow* SettingsDialog::rigPage(wxNotebook* book, const StationPrefs& prefs)
     baud_ = numberChoice(box, BAUDS, r.baud);
     dataBits_ = numberChoice(box, DATA_BITS, r.dataBits);
     stopBits_ = numberChoice(box, STOP_BITS, r.stopBits);
-    parity_ = wordChoice(box, {"Rig's own", "None", "Odd", "Even", "Mark", "Space"}, indexOf(PARITIES, r.parity));
-    handshake_ = wordChoice(box, {"Rig's own", "None", "XON/XOFF", "Hardware"}, indexOf(HANDSHAKES, r.handshake));
-    dtr_ = wordChoice(box, {"Left alone", "On", "Off"}, indexOf(LINES, r.dtr));
-    rts_ = wordChoice(box, {"Left alone", "On", "Off"}, indexOf(LINES, r.rts));
-    dtr_->SetToolTip("Held on or off while the rig is open: some CAT interfaces draw their power from it");
+    parity_ = wordChoice(box, {_("Rig's own"), _("None"), _("Odd"), _("Even"), _("Mark"), _("Space")}, indexOf(PARITIES, r.parity));
+    handshake_ = wordChoice(box, {_("Rig's own"), _("None"), "XON/XOFF", _("Hardware")}, indexOf(HANDSHAKES, r.handshake));
+    dtr_ = wordChoice(box, {_("Left alone"), _("On"), _("Off")}, indexOf(LINES, r.dtr));
+    rts_ = wordChoice(box, {_("Left alone"), _("On"), _("Off")}, indexOf(LINES, r.rts));
+    dtr_->SetToolTip(_("Held on or off while the rig is open: some CAT interfaces draw their power from it"));
     rts_->SetToolTip(dtr_->GetToolTipText());
     backend_ = new wxTextCtrl(box, wxID_ANY, utf8(r.backendConf));
     backend_->SetHint("civaddr=0x88");
     poll_ = new wxSpinCtrl(box, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS,
                            radio::POLL_MIN_SECONDS, radio::POLL_MAX_SECONDS, r.pollSeconds);
-    poll_->SetToolTip("Never while keyed: some radios answer CAT slowly while they transmit");
-    testButton_ = new wxButton(box, wxID_ANY, "Test");
-    testButton_->SetToolTip("Opens the rig with these settings and reads its dial. It never keys the rig.");
+    poll_->SetToolTip(_("Never while keyed: some radios answer CAT slowly while they transmit"));
+    testButton_ = new wxButton(box, wxID_ANY, _("Test"));
+    testButton_->SetToolTip(_("Opens the rig with these settings and reads its dial. It never keys the rig."));
     testResult_ = new wxStaticText(box, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxST_ELLIPSIZE_END);
 
     // Rows 6 apart, not 10, so the page fits a 1366x768 screen.
@@ -527,62 +544,62 @@ wxWindow* SettingsDialog::rigPage(wxNotebook* book, const StationPrefs& prefs)
     auto* rigRow = new wxBoxSizer(wxHORIZONTAL);
     rigRow->Add(maker_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
     rigRow->Add(model_, 1, wxALIGN_CENTER_VERTICAL);
-    grid->Add(new wxStaticText(box, wxID_ANY, "Rig"), 0, wxALIGN_CENTER_VERTICAL);
+    grid->Add(new wxStaticText(box, wxID_ANY, _("Rig")), 0, wxALIGN_CENTER_VERTICAL);
     grid->Add(rigRow, 1, wxEXPAND);
-    grid->Add(new wxStaticText(box, wxID_ANY, "Port"), 0, wxALIGN_CENTER_VERTICAL);
+    grid->Add(new wxStaticText(box, wxID_ANY, _("Port")), 0, wxALIGN_CENTER_VERTICAL);
     grid->Add(port_, 1, wxEXPAND);
-    grid->Add(new wxStaticText(box, wxID_ANY, "Serial"), 0, wxALIGN_TOP | wxTOP, 4);
+    grid->Add(new wxStaticText(box, wxID_ANY, _("Serial")), 0, wxALIGN_TOP | wxTOP, 4);
     auto* serial = new wxFlexGridSizer(8, 6, 6);
-    auto addSerial = [&](const char* label, wxWindow* control) {
+    auto addSerial = [&](const wxString& label, wxWindow* control) {
         auto* text = new wxStaticText(box, wxID_ANY, label);
         serial->Add(text, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, serial->GetItemCount() % 8 == 0 ? 0 : 6);
         serial->Add(control, 0, wxALIGN_CENTER_VERTICAL);
         serial_.push_back(text);
         serial_.push_back(control);
     };
-    addSerial("Baud", baud_);
-    addSerial("Data bits", dataBits_);
-    addSerial("Stop bits", stopBits_);
-    addSerial("Parity", parity_);
-    addSerial("Handshake", handshake_);
+    addSerial(_("Baud"), baud_);
+    addSerial(_("Data bits"), dataBits_);
+    addSerial(_("Stop bits"), stopBits_);
+    addSerial(_("Parity"), parity_);
+    addSerial(_("Handshake"), handshake_);
     addSerial("DTR", dtr_);
     addSerial("RTS", rts_);
     grid->Add(serial, 0);
-    grid->Add(new wxStaticText(box, wxID_ANY, "Backend settings"), 0, wxALIGN_CENTER_VERTICAL);
+    grid->Add(new wxStaticText(box, wxID_ANY, _("Backend settings")), 0, wxALIGN_CENTER_VERTICAL);
     grid->Add(backend_, 1, wxEXPAND);
     auto* pollRow = new wxBoxSizer(wxHORIZONTAL);
     pollRow->Add(poll_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
     pollRow->Add(new wxStaticText(box, wxID_ANY, "s"), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 18);
     pollRow->Add(testButton_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
     pollRow->Add(testResult_, 1, wxALIGN_CENTER_VERTICAL);
-    grid->Add(new wxStaticText(box, wxID_ANY, "Read the dial every"), 0, wxALIGN_CENTER_VERTICAL);
+    grid->Add(new wxStaticText(box, wxID_ANY, _("Read the dial every")), 0, wxALIGN_CENTER_VERTICAL);
     grid->Add(pollRow, 1, wxEXPAND);
     hamlib->Add(grid, 0, wxEXPAND | wxALL, 6);
 
     // Keying, off by default: Andrew's suggestion (2026-10-26) for rigs
     // whose drivers can't be opened by two programs.
-    keyRig_ = new wxCheckBox(box, wxID_ANY, "Key the rig when data2g-host keys");
+    keyRig_ = new wxCheckBox(box, wxID_ANY, _("Key the rig when data2g-host keys"));
     keyRig_->SetValue(r.keyRig);
-    keyRig_->SetToolTip("data2g-host says PTT ON on its command port when it starts a burst and PTT OFF when it "
+    keyRig_->SetToolTip(_("data2g-host says PTT ON on its command port when it starts a burst and PTT OFF when it "
                         "ends, even when it keys nothing itself. With this ticked Ragtime keys the rig at PTT ON "
-                        "and unkeys it at PTT OFF.");
+                        "and unkeys it at PTT OFF."));
     ptt_ = new wxChoice(box, wxID_ANY);
-    for (radio::PttMethod m : PTTS) ptt_->Append(radio::pttLabel(m));
+    for (radio::PttMethod m : PTTS) ptt_->Append(wxGetTranslation(radio::pttLabel(m)));
     ptt_->SetSelection(indexOf(PTTS, r.ptt));
-    ptt_->SetToolTip("CAT keys the rig by a command on its port; data audio takes the sound from the rear data "
+    ptt_->SetToolTip(_("CAT keys the rig by a command on its port; data audio takes the sound from the rear data "
                      "port (USB on most rigs). DTR and RTS key it with a line of a serial port, the rig's own or "
-                     "another.");
+                     "another."));
     pttPort_ = new wxComboBox(box, wxID_ANY, utf8(r.pttPort));
     for (const std::string& p : rig::serialPorts()) pttPort_->Append(utf8(p));
-    pttPort_->SetHint("the rig's port");
-    pttPort_->SetToolTip("The serial port whose DTR or RTS line keys the rig. Empty: the rig's own port.");
-    auto* pttText = new wxStaticText(box, wxID_ANY, "PTT by");
-    auto* pttPortText = new wxStaticText(box, wxID_ANY, "on");
+    pttPort_->SetHint(_("the rig's port"));
+    pttPort_->SetToolTip(_("The serial port whose DTR or RTS line keys the rig. Empty: the rig's own port."));
+    auto* pttText = new wxStaticText(box, wxID_ANY, _("PTT by"));
+    auto* pttPortText = new wxStaticText(box, wxID_ANY, _("on"));
     auto* hint = new wxStaticText(box, wxID_ANY,
-                                  "Start data2g-host with --no-rig, so it leaves the rig to Ragtime, and "
+                                  _("Start data2g-host with --no-rig, so it leaves the rig to Ragtime, and "
                                   "--ptt-on-delay-ms 300, so the rig is keyed before its audio starts. Ragtime "
                                   "unkeys at PTT OFF, if the link to data2g-host drops, if the rig fails, when it "
-                                  "closes, and after 180 s keyed in any case.");
+                                  "closes, and after 180 s keyed in any case."));
     hint->SetForegroundColour(secondaryText());
     hint->Wrap(FromDIP(860));
     keying_ = {ptt_, pttPort_, pttText, pttPortText, hint};
@@ -602,36 +619,36 @@ wxWindow* SettingsDialog::rigPage(wxNotebook* book, const StationPrefs& prefs)
     // The SWR trip, off by default (Jeff, 2026-10-26), for rigctld and
     // Hamlib alike; only Hamlib, where Ragtime opens the rig, may unkey and
     // turn down.
-    swrTrip_ = new wxCheckBox(page, wxID_ANY, "Over 3:1 SWR, stop data2g-host; with Hamlib also unkey the rig "
-                                              "and turn its power to 0");
+    swrTrip_ = new wxCheckBox(page, wxID_ANY, _("Over 3:1 SWR, stop data2g-host; with Hamlib also unkey the rig "
+                                              "and turn its power to 0"));
     swrTrip_->SetValue(r.swrTrip);
-    swrTrip_->SetToolTip("While data2g-host transmits, Ragtime reads the rig's SWR, through rigctld or Hamlib. "
+    swrTrip_->SetToolTip(_("While data2g-host transmits, Ragtime reads the rig's SWR, through rigctld or Hamlib. "
                          "With this ticked, two readings in a row over 3:1 and Ragtime tells data2g-host to stop "
                          "(ABORT, which also ends a session) and holds sending until you clear the trip "
                          "(Settings > Clear the SWR trip, or click the SWR bar). With Hamlib it also unkeys the "
                          "rig, whoever keyed it, and sets its power to 0, and never puts the power back: turn it "
                          "up on the rig. Through rigctld it sets nothing, since rigctld is often shared. For rigs "
-                         "that report their SWR.");
+                         "that report their SWR."));
     hamlib->AddSpacer(6);
 
-    usSegmentsOnly_ = new wxCheckBox(page, wxID_ANY, "Receive only outside the US data segments");
+    usSegmentsOnly_ = new wxCheckBox(page, wxID_ANY, _("Receive only outside the US data segments"));
     usSegmentsOnly_->SetValue(prefs.usSegmentsOnly);
-    usSegmentsOnly_->SetToolTip("Data2G bursts are data, and US rules allow data only in parts of each band "
+    usSegmentsOnly_->SetToolTip(_("Data2G bursts are data, and US rules allow data only in parts of each band "
                                 "(47 CFR 97.305). While this is ticked Ragtime hands data2g-host nothing to send, "
                                 "and takes no calls, unless the dial is at least 3 kHz inside a data segment, or "
                                 "on 60 m exactly 1.5 kHz below a channel's centre (97.303(h)); nor while it "
                                 "doesn't know the dial. It still receives. A session already up keeps "
-                                "its link: data2g-host still acknowledges what it hears.");
+                                "its link: data2g-host still acknowledges what it hears."));
 
     // The Ear's filter handles, off by default, for rigctld and Hamlib
     // alike (Jeff, 2026-10-26), on a line of its own.
-    earFilters_ = new wxCheckBox(page, wxID_ANY, "Let the Ear change the rig's filters");
+    earFilters_ = new wxCheckBox(page, wxID_ANY, _("Let the Ear change the rig's filters"));
     earFilters_->SetValue(r.earFilters);
-    earFilters_->SetToolTip("With this ticked, dragging the filter's edges in the Ear sets the rig's filter width and "
+    earFilters_->SetToolTip(_("With this ticked, dragging the filter's edges in the Ear sets the rig's filter width and "
                             "twin PBT, between bursts and never while data2g-host transmits, and puts it back after "
                             "15 s unless you press Keep. Quitting puts the filter back as Ragtime found it. A width "
                             "rewrites the rig's filter memory. Through rigctld this sends it set commands (M and L "
-                            "PBT_IN, PBT_OUT), which every program sharing it will see.");
+                            "PBT_IN, PBT_OUT), which every program sharing it will see."));
 
     auto* sizer = new wxBoxSizer(wxVERTICAL);
     sizer->Add(noRig_, 0, wxLEFT | wxRIGHT | wxTOP, 12);
@@ -658,7 +675,7 @@ void SettingsDialog::fillModels(int pick)
     if (unknownModel_ != 0)
     {
         // Saved by a Ragtime whose Hamlib knew it: kept, by number.
-        model_->Append(wxString::Format("Model %d (not in this Hamlib)", unknownModel_));
+        model_->Append(wxString::Format(_("Model %d (not in this Hamlib)"), unknownModel_));
         shown_.push_back(models_.size());
         if (pick == unknownModel_) selection = 0;
     }
@@ -689,17 +706,17 @@ void SettingsDialog::modelPicked()
     // Another rig: the earlier one wasn't kept.
     if (unknownModel_ != 0 && pickedModel() != nullptr) unknownModel_ = 0;
     const rig::Model* m = pickedModel();
-    wxString tip = "The backend's own settings, as name=value separated by spaces, as rigctl -C takes them.";
+    wxString tip = _("The backend's own settings, as name=value separated by spaces, as rigctl -C takes them.");
     if (m != nullptr)
     {
         std::vector<rig::BackendParam> params = rig::backendParams(m->id);
-        if (!params.empty()) tip << "\n\nThe " << utf8(m->name) << "'s:";
+        if (!params.empty()) tip << "\n\n" << wxString::Format(_("The %s's:"), utf8(m->name));
         for (const rig::BackendParam& p : params)
         {
             tip << "\n" << utf8(p.name) << ": " << utf8(p.label);
             if (!p.fallback.empty()) tip << " (" << utf8(p.fallback) << ")";
         }
-        model_->SetToolTip(wxString::Format("Hamlib model %d", m->id));
+        model_->SetToolTip(wxString::Format(_("Hamlib model %d"), m->id));
     }
     backend_->SetToolTip(tip);
     check();
@@ -750,7 +767,7 @@ void SettingsDialog::test()
     testRig_->start(r);
     testTicks_ = 0;
     testResult_->SetForegroundColour(secondaryText());
-    testResult_->SetLabel("Opening the rig...");
+    testResult_->SetLabel(_("Opening the rig..."));
     testResult_->SetToolTip(wxString());
     testButton_->Disable();
     testTimer_.Start(200);
@@ -780,19 +797,19 @@ void SettingsDialog::onTestTimer(wxTimerEvent& event)
     if (s.open && s.hz)
     {
         std::string band = radio::bandOf(*s.hz);
-        result = utf8(s.rig + " answered: " + radio::formatMHz(*s.hz) + (band.empty() ? "" : ", " + band));
+        result = utf8(subst(tr("{0} answered: {1}"), {s.rig, radio::formatMHz(*s.hz) + (band.empty() ? "" : ", " + band)}));
         testResult_->SetForegroundColour(goodText());
         done = true;
     }
     else if (!s.open && !s.problem.empty())
     {
-        result = utf8(s.problem.substr(0, s.problem.find("; trying again")));
+        result = utf8(s.problem.substr(0, s.problem.find(tr("; trying again"))));
         testResult_->SetForegroundColour(badText());
         done = true;
     }
     else if (++testTicks_ > 75)
     {
-        result = "No answer in 15 s";
+        result = _("No answer in 15 s");
         testResult_->SetForegroundColour(badText());
         done = true;
     }
@@ -813,7 +830,7 @@ void SettingsDialog::testRigctld()
     rigctldProbe_->start(r.rigctldHost, r.rigctldPort);
     rigctldTicks_ = 0;
     rigctldResult_->SetForegroundColour(secondaryText());
-    rigctldResult_->SetLabel("Connecting to rigctld at " + utf8(rigctldProbe_->address()) + "...");
+    rigctldResult_->SetLabel(wxString::Format(_("Connecting to rigctld at %s..."), utf8(rigctldProbe_->address())));
     rigctldResult_->SetToolTip(wxString());
     rigctldTest_->Disable();
     rigctldTimer_.Start(200);
@@ -832,18 +849,16 @@ void SettingsDialog::onRigctldTimer()
         std::vector<std::string> meters;
         if (probe.readsAlc()) meters.push_back("ALC");
         if (probe.readsSwr()) meters.push_back("SWR");
-        if (probe.readsPower()) meters.push_back("power");
-        std::string reports = "no transmit meters";
-        for (size_t i = 0; i < meters.size(); i++)
-            reports = (i == 0 ? std::string() : reports + (i + 1 == meters.size() ? " and " : ", ")) + meters[i];
-        result = "rigctld at " + probe.connectedTo() + " answered: " + radio::formatMHz(hz)
-                 + (band.empty() ? "" : ", " + band) + "; the rig reports " + reports
-                 + (probe.vfoMode() ? " (rigctld started with --vfo)" : "");
+        if (probe.readsPower()) meters.push_back(tr("power"));
+        std::string reports = meters.empty() ? tr("no transmit meters") : listOf(meters);
+        result = subst(tr("rigctld at {0} answered: {1}; the rig reports {2}"),
+                       {probe.connectedTo(), radio::formatMHz(hz) + (band.empty() ? "" : ", " + band), reports})
+                 + (probe.vfoMode() ? tr(" (rigctld started with --vfo)") : std::string());
         good = true;
     }
     else if (probe.up() && !probe.problem().empty())
     {
-        result = "Connected to " + probe.connectedTo() + ", but " + probe.problem();
+        result = subst(tr("Connected to {0}, but {1}"), {probe.connectedTo(), probe.problem()});
     }
     else if (probe.failed())
     {
@@ -852,8 +867,8 @@ void SettingsDialog::onRigctldTimer()
     }
     else if (++rigctldTicks_ > 50)
     {
-        result = probe.up() ? "Connected to " + probe.connectedTo() + ", but rigctld didn't tell the frequency in 10 s"
-                            : "No answer from rigctld in 10 s";
+        result = probe.up() ? subst(tr("Connected to {0}, but rigctld didn't tell the frequency in 10 s"), {probe.connectedTo()})
+                            : tr("No answer from rigctld in 10 s");
     }
     else
     {
@@ -878,8 +893,8 @@ void SettingsDialog::onRigctldTimer()
 wxWindow* SettingsDialog::spottingPage(wxNotebook* book, const StationPrefs& prefs)
 {
     auto* page = new wxPanel(book);
-    auto quiet = [this](wxWindow* parent, const char* text) {
-        auto* t = new wxStaticText(parent, wxID_ANY, wxString::FromUTF8(text));
+    auto quiet = [this](wxWindow* parent, const wxString& text) {
+        auto* t = new wxStaticText(parent, wxID_ANY, text);
         t->SetForegroundColour(secondaryText());
         t->Wrap(FromDIP(560));
         return t;
@@ -887,39 +902,39 @@ wxWindow* SettingsDialog::spottingPage(wxNotebook* book, const StationPrefs& pre
 
     auto* report = new wxStaticBoxSizer(wxVERTICAL, page, "PSKReporter");
     wxWindow* box = report->GetStaticBox();
-    spotReport_ = new wxCheckBox(box, wxID_ANY, "Report the stations I hear to PSKReporter");
+    spotReport_ = new wxCheckBox(box, wxID_ANY, _("Report the stations I hear to PSKReporter"));
     spotReport_->SetValue(prefs.spotReport);
-    spotReport_->SetToolTip("Every Data2G station Ragtime decodes is reported to pskreporter.info, at most once an "
+    spotReport_->SetToolTip(_("Every Data2G station Ragtime decodes is reported to pskreporter.info, at most once an "
                             "hour per band, in one batch every 5 to 6 minutes, as WSJT-X and fldigi do. The mode "
-                            "shows as DATA2G, and Ragtime as the software.");
+                            "shows as DATA2G, and Ragtime as the software."));
     report->Add(spotReport_, 0, wxALL, 6);
-    report->Add(quiet(box, "Your callsign, your locator and the stations you hear, with their frequency, S/N and "
-                           "square, are published on pskreporter.info for anyone to see. Never what anyone said."),
+    report->Add(quiet(box, _("Your callsign, your locator and the stations you hear, with their frequency, S/N and "
+                           "square, are published on pskreporter.info for anyone to see. Never what anyone said.")),
                 0, wxLEFT | wxRIGHT | wxBOTTOM, 6);
-    spotFourChar_ = new wxCheckBox(box, wxID_ANY, "Send only the first four characters of my locator");
+    spotFourChar_ = new wxCheckBox(box, wxID_ANY, _("Send only the first four characters of my locator"));
     spotFourChar_->SetValue(prefs.spotFourCharLocator);
-    spotFourChar_->SetToolTip("CN87 instead of CN87ux: about 100 by 200 km instead of 5 by 10. Other stations' "
-                              "locators are always sent as four characters.");
+    spotFourChar_->SetToolTip(_("CN87 instead of CN87ux: about 100 by 200 km instead of 5 by 10. Other stations' "
+                              "locators are always sent as four characters."));
     report->Add(spotFourChar_, 0, wxLEFT | wxRIGHT | wxBOTTOM, 6);
     auto* antennaRow = new wxBoxSizer(wxHORIZONTAL);
-    antennaRow->Add(new wxStaticText(box, wxID_ANY, "Antenna"), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
+    antennaRow->Add(new wxStaticText(box, wxID_ANY, _("Antenna")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
     spotAntenna_ = new wxTextCtrl(box, wxID_ANY, wxString::FromUTF8(prefs.spotAntenna));
-    spotAntenna_->SetHint("optional, such as EFHW at 30 ft");
+    spotAntenna_->SetHint(_("optional, such as EFHW at 30 ft"));
     spotAntenna_->SetMaxLength(64);
     antennaRow->Add(spotAntenna_, 1, wxALIGN_CENTER_VERTICAL);
     report->Add(antennaRow, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 6);
 
-    auto* feed = new wxStaticBoxSizer(wxVERTICAL, page, "Who hears me");
+    auto* feed = new wxStaticBoxSizer(wxVERTICAL, page, _("Who hears me"));
     box = feed->GetStaticBox();
-    spotFeed_ = new wxCheckBox(box, wxID_ANY, "Show who hears me, from PSKReporter's live feed");
+    spotFeed_ = new wxCheckBox(box, wxID_ANY, _("Show who hears me, from PSKReporter's live feed"));
     spotFeed_->SetValue(prefs.spotFeed);
-    spotFeed_->SetToolTip("Ragtime listens to mqtt.pskreporter.info for spots of your callsign. A station that "
+    spotFeed_->SetToolTip(_("Ragtime listens to mqtt.pskreporter.info for spots of your callsign. A station that "
                           "reports hearing your Data2G bursts goes into the path log and Recent work, even if it "
                           "never sends a burst back. The feed learns your callsign and address from the "
-                          "subscription.");
+                          "subscription."));
     feed->Add(spotFeed_, 0, wxALL, 6);
-    feed->Add(quiet(box, "Data from PSK Reporter by Philip Gladstone. Live spots from mqtt.pskreporter.info by "
-                         "Tom Fanning M0LTE."),
+    feed->Add(quiet(box, _("Data from PSK Reporter by Philip Gladstone. Live spots from mqtt.pskreporter.info by "
+                         "Tom Fanning M0LTE.")),
               0, wxLEFT | wxRIGHT | wxBOTTOM, 6);
 
     spotNeeds_ = new wxStaticText(page, wxID_ANY, "");
@@ -953,20 +968,20 @@ wxWindow* SettingsDialog::voicePage(wxNotebook* book, const StationPrefs& prefs)
     if (!prefs.voice.microphone.empty()) microphoneNames_.push_back(prefs.voice.microphone);
     if (!prefs.voice.speaker.empty()) speakerNames_.push_back(prefs.voice.speaker);
 
-    auto* mic = new wxStaticBoxSizer(wxVERTICAL, page, "Microphone");
+    auto* mic = new wxStaticBoxSizer(wxVERTICAL, page, _("Microphone"));
     wxWindow* box = mic->GetStaticBox();
     microphone_ = new wxChoice(box, wxID_ANY);
-    microphone_->Append("System default");
+    microphone_->Append(_("System default"));
     if (!prefs.voice.microphone.empty()) microphone_->Append(utf8(prefs.voice.microphone));
     microphone_->SetSelection(microphone_->GetCount() - 1);
     microphone_->SetMinSize(wxSize(FromDIP(340), -1));
-    microphone_->SetToolTip("Your microphone, for voice messages. The radio's sound card is never offered: Ragtime "
-                            "never records the band as your voice.");
-    microphoneTest_ = new wxButton(box, wxID_ANY, "Test");
-    microphoneTest_->SetToolTip("Records three seconds, says how the level suits sotto, and plays them back on the "
-                                "speaker below. Say a sentence as you would on the air.");
+    microphone_->SetToolTip(_("Your microphone, for voice messages. The radio's sound card is never offered: Ragtime "
+                            "never records the band as your voice."));
+    microphoneTest_ = new wxButton(box, wxID_ANY, _("Test"));
+    microphoneTest_->SetToolTip(_("Records three seconds, says how the level suits sotto, and plays them back on the "
+                                "speaker below. Say a sentence as you would on the air."));
     level_ = new wxGauge(box, wxID_ANY, 60, wxDefaultPosition, wxSize(-1, FromDIP(10)));
-    level_->SetToolTip("The microphone's loudest 10 ms, from -60 to 0 dBFS, while it tests");
+    level_->SetToolTip(_("The microphone's loudest 10 ms, from -60 to 0 dBFS, while it tests"));
     microphoneStatus_ = new wxStaticText(box, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxST_ELLIPSIZE_END);
     auto* micRow = new wxBoxSizer(wxHORIZONTAL);
     micRow->Add(microphone_, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
@@ -975,20 +990,20 @@ wxWindow* SettingsDialog::voicePage(wxNotebook* book, const StationPrefs& prefs)
     mic->Add(level_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 6);
     mic->Add(microphoneStatus_, 0, wxEXPAND | wxALL, 6);
 
-    auto* spk = new wxStaticBoxSizer(wxVERTICAL, page, "Speaker");
+    auto* spk = new wxStaticBoxSizer(wxVERTICAL, page, _("Speaker"));
     box = spk->GetStaticBox();
     speaker_ = new wxChoice(box, wxID_ANY);
-    speaker_->Append("System default");
+    speaker_->Append(_("System default"));
     if (!prefs.voice.speaker.empty()) speaker_->Append(utf8(prefs.voice.speaker));
     speaker_->SetSelection(speaker_->GetCount() - 1);
     speaker_->SetMinSize(wxSize(FromDIP(340), -1));
-    speaker_->SetToolTip("Where voice messages play. The radio's sound card is never offered: Ragtime never plays "
-                         "to the radio.");
-    speakerTest_ = new wxButton(box, wxID_ANY, "Test");
-    speakerTest_->SetToolTip("Plays a short chime");
+    speaker_->SetToolTip(_("Where voice messages play. The radio's sound card is never offered: Ragtime never plays "
+                         "to the radio."));
+    speakerTest_ = new wxButton(box, wxID_ANY, _("Test"));
+    speakerTest_->SetToolTip(_("Plays a short chime"));
     volume_ = new wxSlider(box, wxID_ANY, (int)std::lround(prefs.voice.volumeDb), (int)VOICE_VOLUME_MIN_DB,
                            (int)VOICE_VOLUME_MAX_DB);
-    volume_->SetToolTip("The voice messages' volume, in dB; 0 plays them as they came");
+    volume_->SetToolTip(_("The voice messages' volume, in dB; 0 plays them as they came"));
     volumeLabel_ = new wxStaticText(box, wxID_ANY, "+00 dB");
     volumeLabel_->SetMinSize(volumeLabel_->GetBestSize());
     speakerStatus_ = new wxStaticText(box, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxST_ELLIPSIZE_END);
@@ -996,24 +1011,24 @@ wxWindow* SettingsDialog::voicePage(wxNotebook* book, const StationPrefs& prefs)
     spkRow->Add(speaker_, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
     spkRow->Add(speakerTest_, 0, wxALIGN_CENTER_VERTICAL);
     auto* volumeRow = new wxBoxSizer(wxHORIZONTAL);
-    volumeRow->Add(new wxStaticText(box, wxID_ANY, "Volume"), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
+    volumeRow->Add(new wxStaticText(box, wxID_ANY, _("Volume")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
     volumeRow->Add(volume_, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
     volumeRow->Add(volumeLabel_, 0, wxALIGN_CENTER_VERTICAL);
     spk->Add(spkRow, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 6);
     spk->Add(volumeRow, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 6);
     spk->Add(speakerStatus_, 0, wxEXPAND | wxALL, 6);
 
-    auto* radio = new wxStaticBoxSizer(wxVERTICAL, page, "Left out: the radio's sound card");
+    auto* radio = new wxStaticBoxSizer(wxVERTICAL, page, _("Left out: the radio's sound card"));
     box = radio->GetStaticBox();
     auto* why = new wxStaticText(box, wxID_ANY,
-                                 "Every card data2g-host records from or plays to is the radio's, with its other "
-                                 "half, and is remembered for when data2g-host isn't running.");
+                                 _("Every card data2g-host records from or plays to is the radio's, with its other "
+                                 "half, and is remembered for when data2g-host isn't running."));
     why->SetForegroundColour(secondaryText());
     why->Wrap(FromDIP(460));
     radioCards_ = new wxStaticText(box, wxID_ANY, "");
-    forgetRadio_ = new wxButton(box, wxID_ANY, "Forget");
-    forgetRadio_->SetToolTip("Forgets the cards remembered from before, for a radio you no longer use. The ones "
-                             "data2g-host uses now stay left out.");
+    forgetRadio_ = new wxButton(box, wxID_ANY, _("Forget"));
+    forgetRadio_->SetToolTip(_("Forgets the cards remembered from before, for a radio you no longer use. The ones "
+                             "data2g-host uses now stay left out."));
     auto* cardsRow = new wxBoxSizer(wxHORIZONTAL);
     cardsRow->Add(radioCards_, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
     cardsRow->Add(forgetRadio_, 0, wxALIGN_TOP);
@@ -1050,7 +1065,7 @@ wxWindow* SettingsDialog::voicePage(wxNotebook* book, const StationPrefs& prefs)
     speakerTest_->Disable();
     forgetRadio_->Disable();
     microphoneStatus_->SetForegroundColour(secondaryText());
-    microphoneStatus_->SetLabel("Looking for the sound cards...");
+    microphoneStatus_->SetLabel(_("Looking for the sound cards..."));
     return page;
 }
 
@@ -1088,7 +1103,7 @@ void fillDevices(wxChoice* choice, std::vector<std::string>& names, const std::v
     choice->Freeze();
     choice->Clear();
     names.clear();
-    choice->Append("System default");
+    choice->Append(_("System default"));
     names.push_back("");
     int selection = 0;
     for (const ear::GraphNode& n : devices)
@@ -1099,9 +1114,9 @@ void fillDevices(wxChoice* choice, std::vector<std::string>& names, const std::v
     }
     if (!picked.empty() && selection == 0)
     {
-        wxString text = utf8(picked) + "  (not plugged in)";
+        wxString text = wxString::Format(_("%s  (not plugged in)"), utf8(picked));
         for (const voice::RadioCard& r : all.radio)
-            if (r.node.name == picked) text = utf8(voice::label(r.node)) + "  (the radio's: refused)";
+            if (r.node.name == picked) text = wxString::Format(_("%s  (the radio's: refused)"), utf8(voice::label(r.node)));
         selection = (int)names.size();
         choice->Append(text);
         names.push_back(picked);
@@ -1114,14 +1129,14 @@ std::string radioLine(const voice::RadioCard& r)
 {
     std::string why;
     if (r.inUse)
-        why = r.input ? "data2g-host records from it" : "data2g-host plays to it";
+        why = r.input ? tr("data2g-host records from it") : tr("data2g-host plays to it");
     else if (r.sameCard)
-        why = "on the card data2g-host uses";
+        why = tr("on the card data2g-host uses");
     else if (r.remembered)
-        why = "data2g-host used it before";
+        why = tr("data2g-host used it before");
     else
-        why = "the other half of data2g-host's card";
-    return voice::label(r.node) + (r.input ? ", input: " : ", output: ") + why;
+        why = tr("the other half of data2g-host's card");
+    return subst(r.input ? tr("{0}, input: {1}") : tr("{0}, output: {1}"), {voice::label(r.node), why});
 }
 
 } // namespace
@@ -1145,7 +1160,7 @@ void SettingsDialog::showVoiceDevices(const audio::VoiceStatus& status)
         lines += (lines.empty() ? "" : "\n") + radioLine(r);
         remembered = remembered || (r.remembered && !r.inUse && !r.sameCard);
     }
-    if (lines.empty()) lines = "None seen yet: start data2g-host and it is found";
+    if (lines.empty()) lines = tr("None seen yet: start data2g-host and it is found");
     radioCards_->SetLabel(utf8(lines));
     radioCards_->SetForegroundColour(status.devices.radio.empty() ? secondaryText() : GetForegroundColour());
     forgetRadio_->Enable(remembered || !rememberedRadio_.empty());
@@ -1160,7 +1175,7 @@ void SettingsDialog::onVoiceTimer()
     if (!status.available)
     {
         microphoneStatus_->SetForegroundColour(badText());
-        microphoneStatus_->SetLabel(utf8(status.problem.empty() ? "Connecting..." : status.problem));
+        microphoneStatus_->SetLabel(utf8(status.problem.empty() ? tr("Connecting...") : status.problem));
         speakerStatus_->SetLabel("");
         microphoneTest_->Disable();
         speakerTest_->Disable();
@@ -1181,8 +1196,8 @@ void SettingsDialog::onVoiceTimer()
             // The OS prompt can stay open indefinitely. Count the test
             // from approval rather than expiring while the user reads it.
             voiceTestMs_ = steadyMs();
-            microphoneTest_->SetLabel("Waiting for permission");
-            microphoneStatus_->SetLabel("Allow microphone access in the macOS prompt to begin the test");
+            microphoneTest_->SetLabel(_("Waiting for permission"));
+            microphoneStatus_->SetLabel(_("Allow microphone access in the macOS prompt to begin the test"));
             return;
         }
         // The meter: the loudest 10 ms since it last looked.
@@ -1201,7 +1216,7 @@ void SettingsDialog::onVoiceTimer()
         }
         if (loudest > -120.0) level_->SetValue(std::max(0, std::min(60, (int)std::lround(loudest + 60.0))));
         const int left = (int)((MIC_TEST_MS - (steadyMs() - voiceTestMs_) + 999) / 1000);
-        microphoneTest_->SetLabel(wxString::Format("Recording %d", std::max(1, left)));
+        microphoneTest_->SetLabel(wxString::Format(_("Recording %d"), std::max(1, left)));
         if (!status.microphoneProblem.empty())
         {
             voiceTestResult_ = status.microphoneProblem;
@@ -1215,7 +1230,7 @@ void SettingsDialog::onVoiceTimer()
         if (finished >= 0)
         {
             voiceTest_ = VoiceTest::None;
-            microphoneTest_->SetLabel("Test");
+            microphoneTest_->SetLabel(_("Test"));
             const audio::VoiceStatus after = voice_->status();
             if (finished == 0 && !after.speakerProblem.empty())
             {
@@ -1228,7 +1243,7 @@ void SettingsDialog::onVoiceTimer()
     if (voiceTest_ == VoiceTest::None)
     {
         level_->SetValue(0);
-        microphoneTest_->SetLabel("Test");
+        microphoneTest_->SetLabel(_("Test"));
         if (!voiceTestResult_.empty())
         {
             microphoneStatus_->SetLabel(utf8(voiceTestResult_));
@@ -1270,7 +1285,7 @@ void SettingsDialog::testMicrophone()
     voiceTest_ = VoiceTest::Recording;
     voiceTestMs_ = steadyMs();
     microphoneStatus_->SetForegroundColour(secondaryText());
-    microphoneStatus_->SetLabel("Say a sentence, as you would on the air...");
+    microphoneStatus_->SetLabel(_("Say a sentence, as you would on the air..."));
     onVoiceTimer();
 }
 
@@ -1286,7 +1301,7 @@ void SettingsDialog::finishVoiceTest()
     }
     if (rate <= 0 || samples.empty())
     {
-        if (voiceTestResult_.empty()) voiceTestResult_ = "Nothing came from the microphone";
+        if (voiceTestResult_.empty()) voiceTestResult_ = tr("Nothing came from the microphone");
         microphoneStatus_->SetForegroundColour(badText());
         voiceTest_ = VoiceTest::None;
         return;
@@ -1299,7 +1314,7 @@ void SettingsDialog::finishVoiceTest()
                      check.verdict == voice::MicCheck::Verdict::TooLoud;
     microphoneStatus_->SetForegroundColour(good ? goodText() : bad ? badText() : GetForegroundColour());
     microphoneStatus_->SetLabel(utf8(voiceTestResult_));
-    microphoneTest_->SetLabel("Playing back");
+    microphoneTest_->SetLabel(_("Playing back"));
     testFinished_ = -1;
     voiceTest_ = VoiceTest::Playing;
     voice_->play(std::move(samples), rate, [this](bool played) { testFinished_ = played ? 1 : 0; });
@@ -1339,6 +1354,17 @@ void SettingsDialog::finishTxLevel(bool ok)
     if (!hostTxLevel_ || !sentTxLevel_ || !setTxLevel_ || std::fabs(*sentTxLevel_ - *hostTxLevel_) < 0.05) return;
     sentTxLevel_ = hostTxLevel_;
     setTxLevel_(*hostTxLevel_);
+}
+
+bool SettingsDialog::saveLanguage() const
+{
+    const std::vector<LanguageChoice> languages = languageChoices();
+    const int picked = language_->GetSelection();
+    if (picked < 0 || (size_t)picked >= languages.size()) return false;
+    const std::string code = languages[(size_t)picked].code;
+    if (code == loadString(keys::LANGUAGE, "")) return false;
+    saveString(keys::LANGUAGE, code);
+    return true;
 }
 
 StationPrefs SettingsDialog::prefs() const
@@ -1382,7 +1408,7 @@ StationPrefs SettingsDialog::prefs() const
 
 void SettingsDialog::check()
 {
-    dataPort_->SetLabel(wxString::Format("Session data on %d", commandPort_->GetValue() + 1));
+    dataPort_->SetLabel(wxString::Format(_("Session data on %d"), commandPort_->GetValue() + 1));
     repairCapMinutes_->Enable(repairCap_->GetValue());
 
     bool rigctld = useRigctld_->GetValue();
@@ -1417,12 +1443,10 @@ void SettingsDialog::check()
     if (reporting || spotFeed_->GetValue())
     {
         std::vector<std::string> missing;
-        if (protocol::normalCallsign(typed(callsign_)).empty()) missing.push_back("your callsign (Station)");
-        if (globus::tidyLocator(typed(locator_)).empty()) missing.push_back("your locator (Station)");
-        if (reporting && !rigctld && !hamlib) missing.push_back("the dial, from rigctld or Hamlib (Rig)");
-        for (size_t i = 0; i < missing.size(); i++)
-            needs += (i == 0 ? "Waiting for " : i + 1 == missing.size() ? " and " : ", ") + missing[i];
-        if (!needs.empty()) needs += ".";
+        if (protocol::normalCallsign(typed(callsign_)).empty()) missing.push_back(tr("your callsign (Station)"));
+        if (globus::tidyLocator(typed(locator_)).empty()) missing.push_back(tr("your locator (Station)"));
+        if (reporting && !rigctld && !hamlib) missing.push_back(tr("the dial, from rigctld or Hamlib (Rig)"));
+        if (!missing.empty()) needs = subst(tr("Waiting for {0}."), {listOf(missing)});
     }
     if (spotNeeds_->GetLabel() != wxString::FromUTF8(needs))
     {
@@ -1435,21 +1459,21 @@ void SettingsDialog::check()
     std::string call = typed(callsign_);
     std::string locator = typed(locator_);
     if (!call.empty() && protocol::normalCallsign(call).empty())
-        problem = "A callsign is letters, digits, / and -, at most 10 characters.";
+        problem = _("A callsign is letters, digits, / and -, at most 10 characters.");
     else if (!locator.empty() && globus::tidyLocator(locator).empty())
-        problem = "A locator is 4 or 6 characters, such as CN87 or CN87ux.";
+        problem = _("A locator is 4 or 6 characters, such as CN87 or CN87ux.");
     wxStringTokenizer words(autoAccept_->GetValue(), ", ;");
     while (problem.empty() && words.HasMoreTokens())
     {
         wxString word = words.GetNextToken();
         if (protocol::normalCallsign(std::string(word.utf8_str())).empty())
-            problem = "\"" + word + "\" isn't a callsign: list the stations separated by spaces.";
+            problem = wxString::Format(_("\"%s\" isn't a callsign: list the stations separated by spaces."), word);
     }
     if (problem.empty() && hamlib)
     {
         std::string why;
         if (m == nullptr && unknownModel_ == 0)
-            why = "Pick the rig.";
+            why = tr("Pick the rig.");
         else
             radio::hamlibConf(rig(), port, why);
         problem = utf8(why);

@@ -1,3 +1,4 @@
+#include "Language.h"
 #include "Pictures.h"
 
 #include <algorithm>
@@ -78,7 +79,7 @@ bool loadPicture(const std::string& path, Image& out, std::string& error)
     std::vector<uint8_t> bytes;
     if (!readAll(path, bytes) || bytes.empty())
     {
-        error = "It can't be read.";
+        error = tr("It can't be read.");
         return false;
     }
     ragtime::image::Load loaded = ragtime::image::load(bytes.data(), bytes.size(), out, error);
@@ -92,7 +93,7 @@ bool loadPicture(const std::string& path, Image& out, std::string& error)
         wxLogNull quiet; // wx's own complaint would pop up a box
         if (!image.LoadFile(stream, wxBITMAP_TYPE_ANY) || !image.IsOk())
         {
-            error = "Ragtime doesn't know this kind of picture.";
+            error = tr("Ragtime doesn't know this kind of picture.");
             return false;
         }
     }
@@ -148,7 +149,7 @@ wxString pictureWildcard()
     if (ragtime::image::heifAvailable()) kinds += ";*.heic;*.heif;*.avif";
     // GTK matches the case given, and cameras shout.
     wxString both = kinds + ";" + kinds.Upper();
-    return "Pictures (" + kinds + ")|" + both + "|All files (*)|*";
+    return wxString::Format(_("Pictures (%s)|%s|All files (*)|*"), kinds, both);
 }
 
 //-------------------------------------------------------------------------

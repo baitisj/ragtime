@@ -28,6 +28,7 @@
 #include "AppIcon.h"
 #include "DrawnIcon.h"
 #include "Html.h"
+#include "Language.h"
 #include "Thresholds.h"
 #include "ragtime/radio/Noise.h"
 
@@ -81,11 +82,11 @@ struct GearColumn
     const char* widest;
 };
 const GearColumn GEAR_COLUMNS[] = {
-    {"Gear", wxLIST_FORMAT_LEFT, 56, "Z8k"},
-    {"Data2G mode", wxLIST_FORMAT_LEFT, 132, "w48-16qam-r1/2"},
-    {"Speed", wxLIST_FORMAT_RIGHT, 84, "8222 bit/s"},
-    {"S/N", wxLIST_FORMAT_RIGHT, 76, "\xE2\x88\x92" "12.3 dB"},
-    {"1 KB", wxLIST_FORMAT_RIGHT, 80, "4 min 19 s"},
+    {RT_N_("Gear"), wxLIST_FORMAT_LEFT, 56, "Z8k"},
+    {RT_N_("Data2G mode"), wxLIST_FORMAT_LEFT, 132, "w48-16qam-r1/2"},
+    {RT_N_("Speed"), wxLIST_FORMAT_RIGHT, 84, "8222 bit/s"},
+    {RT_N_("S/N"), wxLIST_FORMAT_RIGHT, 76, "\xE2\x88\x92" "12.3 dB"},
+    {RT_N_("1 KB"), wxLIST_FORMAT_RIGHT, 80, "4 min 19 s"},
 };
 
 // A list column wide enough for its text, with the cell's padding.
@@ -104,18 +105,18 @@ wxString whyNoGears(const Gearshift& shift)
 {
     if (shift.table().empty() && !shift.hostThresholds())
     {
-        return "No gears yet: data2g-host gives them once Ragtime is connected.\n"
+        return _("No gears yet: data2g-host gives them once Ragtime is connected.\n"
                "With a data2g-host older than Data2G 0.5.1, Ragtime reads\n"
                "data2g/codes_data/mode_thresholds.json from a Data2G checkout,\n"
-               "or Load thresholds... below picks the file.";
+               "or Load thresholds... below picks the file.");
     }
     for (const Submode& mode : shift.usable().modes())
     {
         if (mode.hasFacts())
             return wxString();
     }
-    return wxString::Format("Thresholds loaded for %d modes. Their widths and speeds\n"
-                            "come from data2g-host: the gears appear once it is connected.",
+    return wxString::Format(_("Thresholds loaded for %d modes. Their widths and speeds\n"
+                            "come from data2g-host: the gears appear once it is connected."),
                             static_cast<int>(shift.table().modes().size()));
 }
 
@@ -243,8 +244,8 @@ private:
         const wxFont small = GetFont().Smaller();
         std::vector<wxString> labels;
         for (Modulation kind : LEGEND_KINDS)
-            labels.push_back(modulationLabel(kind));
-        labels.push_back(wxString::FromUTF8("wider than ") + widthLabel(shift_.effectiveWidth()));
+            labels.push_back(wxGetTranslation(modulationLabel(kind)));
+        labels.push_back(wxString::Format(_("wider than %s"), widthLabel(shift_.effectiveWidth())));
         std::vector<LegendItem> items;
         double x = left, y = 10;
         for (const wxString& label : labels)
@@ -430,7 +431,7 @@ private:
             double w = 0, h = 0;
             gc->GetTextExtent(across, &w, &h);
             gc->DrawText(across, (p.left + p.right - w) / 2, p.bottom + margins().across);
-            const wxString down = "S/N needed, dB in 2500 Hz (harder further down)";
+            const wxString down = _("S/N needed, dB in 2500 Hz (harder further down)");
             gc->GetTextExtent(down, &w, &h);
             gc->DrawText(down, 4, (p.top + p.bottom + w) / 2, PI / 2);
         }
@@ -450,13 +451,13 @@ private:
                 setPen(*gc, ink, 1, wxPENSTYLE_SHORT_DASH);
                 gc->StrokeLine(p.left, line, p.right, line);
                 gc->SetFont(small, ink);
-                const wxString label = "path S/N " + utf8(formatDb(*snr));
+                const wxString label = wxString::Format(_("path S/N %s"), utf8(formatDb(*snr)));
                 double w = 0, h = 0;
                 gc->GetTextExtent(label, &w, &h);
                 gc->DrawText(label, p.right - w - 4, line - h - 1);
             }
             gc->SetFont(small, soft);
-            const wxString margin = wxString::Format("needs more than the path less %.0f dB",
+            const wxString margin = wxString::Format(_("needs more than the path less %.0f dB"),
                                                      AUTO_MARGIN_DB);
             double w = 0, h = 0;
             gc->GetTextExtent(margin, &w, &h);
@@ -586,10 +587,10 @@ private:
                       : onNeedle ? needleTip(*noise_.dbOverS9)
                             : utf8(shift_.shortName(hovered->name)) + "   " + utf8(hovered->name) + "\n"
                                   + wxString::Format("%d Hz", hovered->widthHz) + wxString::FromUTF8(" \xC2\xB7 ")
-                                  + modulationLabel(hovered->modulation) + "\n"
+                                  + wxGetTranslation(modulationLabel(hovered->modulation)) + "\n"
                                   + utf8(formatSpeed(hovered->bitsPerSecond)) + "\n"
-                                  + utf8(formatDb(*hovered->thresholdOn(shift_.path()))) + " on a "
-                                  + pathLabel(shift_.path()) + " path";
+                                  + wxString::Format(_("%s on a %s path"), utf8(formatDb(*hovered->thresholdOn(shift_.path()))),
+                                                     wxGetTranslation(pathLabel(shift_.path())));
                 gc->SetFont(small, ink);
                 const TextLines lines = measureLines(*gc, text);
                 const double w = lines.width, h = lines.height;
@@ -623,14 +624,14 @@ private:
         const wxColour ink = wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT);
         double w = 0, h = 0;
         const wxString title = noise_.filterHz
-                                   ? wxString::Format("On your S-meter, %.0f Hz filter", *noise_.filterHz)
-                                   : wxString("On your S-meter");
+                                   ? wxString::Format(_("On your S-meter, %.0f Hz filter"), *noise_.filterHz)
+                                   : wxString(_("On your S-meter"));
         gc.SetFont(small, soft);
         gc.GetTextExtent(title, &w, &h);
         gc.DrawText(title, GetClientSize().x - h - 2, (p.top + p.bottom + w) / 2, PI / 2);
         if (!noise_.dbOverS9)
         {
-            const wxString waiting = "QRN: reading";
+            const wxString waiting = _("QRN: reading");
             gc.GetTextExtent(waiting, &w, &h);
             gc.DrawText(waiting, p.right + 6, p.top - h - 4);
             return;
@@ -663,7 +664,7 @@ private:
             if (restsShown)
                 gc.DrawText(rests, p.right + 7, (p.top + needle - h) / 2);
             gc.SetFont(small, ACCENT);
-            const wxString under = "under the needle";
+            const wxString under = _("under the needle");
             gc.GetTextExtent(under, &w, &h);
             if (needle - p.top > h + 8)
             {
@@ -702,7 +703,7 @@ private:
             return;
         setPen(gc, ACCENT, 2, wxPENSTYLE_SHORT_DASH);
         gc.StrokeLine(p.left, y, p.right, y);
-        const wxString label = "QRN: " + utf8(levelText(noise));
+        const wxString label = wxString::Format(_("QRN: %s"), utf8(levelText(noise)));
         const wxFont bold = small.Bold();
         gc.SetFont(bold, *wxWHITE);
         gc.GetTextExtent(label, &w, &h);
@@ -722,18 +723,18 @@ private:
     wxString filterText() const
     {
         if (noise_.filterHz)
-            return wxString::Format("your %.0f Hz filter", *noise_.filterHz);
-        return "your filter (its width not read: taken as 2500 Hz)";
+            return wxString::Format(_("your %.0f Hz filter"), *noise_.filterHz);
+        return _("your filter (its width not read: taken as 2500 Hz)");
     }
 
     wxString qrnTip(double noise) const
     {
         using namespace ragtime::radio;
-        return wxString::Format("QRN: %s, the band's noise on your S-meter (%s): the quietest\n"
+        return wxString::Format(_("QRN: %s, the band's noise on your S-meter (%s): the quietest\n"
                                 "reading between bursts in the last minute, in dB over S9.\n"
                                 "The S-meter axis says how strong a station reads for each\n"
                                 "gear: its signal and the noise together across %s,\n"
-                                "6 dB an S-unit. Data2G's S/N is in 2500 Hz.",
+                                "6 dB an S-unit. Data2G's S/N is in 2500 Hz."),
                                 utf8(levelText(noise)), utf8(sUnitText(noise)), filterText());
     }
 
@@ -741,11 +742,11 @@ private:
     {
         using namespace ragtime::radio;
         const double filter = noise_.filterHz.value_or(0.0);
-        return wxString::Format("Under the needle: the gears up here copy stations too weak to\n"
+        return wxString::Format(_("Under the needle: the gears up here copy stations too weak to\n"
                                 "lift your S-meter half an S-unit off the noise (QRN %s, %s).\n"
                                 "With %s, a station at S/N 0 lifts it %.1f dB,\n"
                                 "and one at -12 dB, Data2G's slowest, %.1f dB.\n"
-                                "Data2G hears what the needle can't show.",
+                                "Data2G hears what the needle can't show."),
                                 utf8(levelText(noise)), utf8(sUnitText(noise)), filterText(),
                                 meterRiseDb(0, filter), meterRiseDb(-12, filter));
     }
@@ -764,7 +765,7 @@ GearshiftDialog::GearshiftDialog(wxWindow* owner, bool onTop, Gearshift& shift, 
     // A frame, not a dialog: window managers keep a dialog above the rest
     // of its program even with no parent (Openbox does). A frame floats on
     // its parent only when asked to.
-    : wxFrame(owner, wxID_ANY, "Gearshift", wxDefaultPosition, wxDefaultSize,
+    : wxFrame(owner, wxID_ANY, _("Gearshift"), wxDefaultPosition, wxDefaultSize,
               wxDEFAULT_FRAME_STYLE | (onTop ? wxFRAME_FLOAT_ON_PARENT : 0))
     , shift_(shift)
     , onChange_(std::move(onChange))
@@ -778,7 +779,7 @@ GearshiftDialog::GearshiftDialog(wxWindow* owner, bool onTop, Gearshift& shift, 
 
     // Width chips, narrowest to widest, then Path chips, then Auto.
     auto* chips = new wxBoxSizer(wxHORIZONTAL);
-    chips->Add(new wxStaticText(panel, wxID_ANY, "Width"), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
+    chips->Add(new wxStaticText(panel, wxID_ANY, _("Width")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
     for (std::size_t i = 0; i < ALL_WIDTHS.size(); i++)
     {
         const Width width = ALL_WIDTHS[i];
@@ -792,15 +793,15 @@ GearshiftDialog::GearshiftDialog(wxWindow* owner, bool onTop, Gearshift& shift, 
         chips->Add(chip, 0, wxRIGHT, 2);
     }
     chips->AddSpacer(18);
-    chips->Add(new wxStaticText(panel, wxID_ANY, "Path"), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
+    chips->Add(new wxStaticText(panel, wxID_ANY, _("Path")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
     for (std::size_t i = 0; i < ALL_PATHS.size(); i++)
     {
         const Path path = ALL_PATHS[i];
-        auto* chip = new wxToggleButton(panel, wxID_ANY, pathLabel(path), wxDefaultPosition,
+        auto* chip = new wxToggleButton(panel, wxID_ANY, wxGetTranslation(pathLabel(path)), wxDefaultPosition,
                                         wxDefaultSize, wxBU_EXACTFIT);
         chip->SetToolTip(path == Path::Calm
-                             ? "No fading (AWGN)"
-                             : wxString("ITU-R F.1487 ") + pathLabel(path) + " fading channel");
+                             ? _("No fading (AWGN)")
+                             : wxString::Format(_("ITU-R F.1487 %s fading channel"), wxGetTranslation(pathLabel(path))));
         chip->Bind(wxEVT_TOGGLEBUTTON, [this, path](wxCommandEvent&) {
             shift_.setPath(path);
             changed();
@@ -810,9 +811,9 @@ GearshiftDialog::GearshiftDialog(wxWindow* owner, bool onTop, Gearshift& shift, 
     }
     chips->AddSpacer(18);
     auto_ = new wxCheckBox(panel, wxID_ANY,
-                           wxString::Format("Auto (%.0f dB margin)", AUTO_MARGIN_DB));
-    auto_->SetToolTip("Take the fastest gear that needs no more than the path's S/N, "
-                      "less the margin");
+                           wxString::Format(_("Auto (%.0f dB margin)"), AUTO_MARGIN_DB));
+    auto_->SetToolTip(_("Take the fastest gear that needs no more than the path's S/N, "
+                      "less the margin"));
     auto_->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent& e) {
         shift_.setAuto(e.IsChecked());
         changed();
@@ -848,21 +849,21 @@ GearshiftDialog::GearshiftDialog(wxWindow* owner, bool onTop, Gearshift& shift, 
     for (int i = 0; i < 5; i++)
     {
         const GearColumn& c = GEAR_COLUMNS[i];
-        const int width = std::max(columnWidth(gears_, c.width, c.heading),
+        const int width = std::max(columnWidth(gears_, c.width, wxGetTranslation(c.heading)),
                                    columnWidth(gears_, c.width, wxString::FromUTF8(c.widest)));
-        gears_->InsertColumn(i, c.heading, c.format, width);
+        gears_->InsertColumn(i, wxGetTranslation(c.heading), c.format, width);
         listWidth += width;
     }
     // The columns and the list's frame: 434 as drawn.
     gears_->SetMinSize(wxSize(std::max(434, listWidth + 6), -1));
-    gears_->SetToolTip("Gears in red need more S/N than the path has, less Auto's 3 dB margin");
+    gears_->SetToolTip(_("Gears in red need more S/N than the path has, less Auto's 3 dB margin"));
     gears_->Bind(wxEVT_LIST_ITEM_SELECTED, &GearshiftDialog::onGearSelected, this);
     side->Add(gears_, 1, wxEXPAND);
     // Any mode the map draws within the width, gear or not.
     auto* any = new wxBoxSizer(wxHORIZONTAL);
-    any->Add(new wxStaticText(panel, wxID_ANY, "Any mode"), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
+    any->Add(new wxStaticText(panel, wxID_ANY, _("Any mode")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
     anyMode_ = new wxChoice(panel, wxID_ANY);
-    anyMode_->SetToolTip("Choose a mode that is not a gear. Clicking its dot on the map does the same.");
+    anyMode_->SetToolTip(_("Choose a mode that is not a gear. Clicking its dot on the map does the same."));
     anyMode_->Bind(wxEVT_CHOICE, [this](wxCommandEvent& e) {
         const int row = e.GetSelection();
         if (row >= 0 && row < static_cast<int>(anyModes_.size()) && shift_.selectMode(anyModes_[row]))
@@ -878,16 +879,16 @@ GearshiftDialog::GearshiftDialog(wxWindow* owner, bool onTop, Gearshift& shift, 
     source_ = new wxStaticText(panel, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize,
                                wxST_ELLIPSIZE_MIDDLE);
     foot->Add(source_, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, 10);
-    load_ = new wxButton(panel, wxID_ANY, "Load thresholds...");
-    load_->SetToolTip("Data2G's data2g/codes_data/mode_thresholds.json, or the Submode Map's file");
+    load_ = new wxButton(panel, wxID_ANY, _("Load thresholds..."));
+    load_->SetToolTip(_("Data2G's data2g/codes_data/mode_thresholds.json, or the Submode Map's file"));
     load_->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { loadFile(); });
     foot->Add(load_, 0, wxRIGHT, 6);
     // Done with a green check, not "X Close": every change has already
     // gone to the gearshift, so there is nothing to save or cancel (Jeff,
     // 2026-10-25: "X Close implies that you cancel something").
-    auto* done = new wxButton(panel, wxID_OK, "Done");
+    auto* done = new wxButton(panel, wxID_OK, _("Done"));
     done->SetBitmap(checkIcon(goodText()));
-    done->SetToolTip("Your choices are already in use; this just closes the gearshift");
+    done->SetToolTip(_("Your choices are already in use; this just closes the gearshift"));
     // Done, Escape and the title bar's X all close it.
     done->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { Close(); });
     Bind(wxEVT_CHAR_HOOK, [this](wxKeyEvent& e) {
@@ -964,9 +965,9 @@ void GearshiftDialog::refresh()
         widthChips_[i]->SetValue(ALL_WIDTHS[i] == shift_.effectiveWidth());
     }
     widthNote_->SetLabel(shift_.narrowOnly()
-                             ? "The 500 Hz switch is on: data2g-host uses only 500 Hz modes, so the gears do too."
-                             : "Width picks the modes the gears come from; data2g-host may still use any "
-                               "width. The 500 Hz switch on the connection bar limits it.");
+                             ? _("The 500 Hz switch is on: data2g-host uses only 500 Hz modes, so the gears do too.")
+                             : _("Width picks the modes the gears come from; data2g-host may still use any "
+                               "width. The 500 Hz switch on the connection bar limits it."));
     for (std::size_t i = 0; i < ALL_PATHS.size(); i++)
         pathChips_[i]->SetValue(ALL_PATHS[i] == shift_.path());
     auto_->SetValue(shift_.isAuto());
@@ -975,26 +976,28 @@ void GearshiftDialog::refresh()
     const std::optional<double> snr = shift_.pathSnr();
     if (current)
         inGear_->SetLabel(utf8(gearLabel(*current)) + (current->name.empty() ? "" : ", " + utf8(current->mode))
-                          + (shift_.isAuto() && snr ? " (Auto)" : ""));
+                          + (shift_.isAuto() && snr ? " " + _("(Auto)") : wxString()));
     else
-        inGear_->SetLabel("No gears");
+        inGear_->SetLabel(_("No gears"));
     if (snr)
     {
         // The weakest station heard lately, as data2g-host heard it.
         const int bursts = static_cast<int>(shift_.snrBursts());
-        snr_->SetLabel("Path S/N " + utf8(formatDb(*snr)) + ", " + utf8(shift_.snrFrom())
-                       + (bursts == 1 ? wxString(", from its last burst")
-                                      : wxString::Format(", the mean of its last %d bursts", bursts)));
-        snr_->SetToolTip("The weakest station whose bursts data2g-host heard in the last 15 minutes. "
+        snr_->SetLabel(bursts == 1 ? wxString::Format(_("Path S/N %s, %s, from its last burst"), utf8(formatDb(*snr)),
+                                                      utf8(shift_.snrFrom()))
+                                   : wxString::Format(wxPLURAL("Path S/N %s, %s, the mean of its last %d burst",
+                                                               "Path S/N %s, %s, the mean of its last %d bursts", bursts),
+                                                      utf8(formatDb(*snr)), utf8(shift_.snrFrom()), bursts));
+        snr_->SetToolTip(_("The weakest station whose bursts data2g-host heard in the last 15 minutes. "
                          "Broadcasts go to every station, so Auto shifts for the weakest. This is how "
-                         "well you hear them; they may hear you a little better or worse.");
+                         "well you hear them; they may hear you a little better or worse."));
     }
     else
     {
-        snr_->SetLabel(shift_.isAuto() ? "No S/N reports yet: Auto holds the chosen gear"
-                                       : "No S/N reports yet");
-        snr_->SetToolTip("data2g-host reports an S/N with each burst it hears from a station "
-                         "(since Data2G PR #98). None has come in the last 15 minutes.");
+        snr_->SetLabel(shift_.isAuto() ? _("No S/N reports yet: Auto holds the chosen gear")
+                                       : _("No S/N reports yet"));
+        snr_->SetToolTip(_("data2g-host reports an S/N with each burst it hears from a station "
+                         "(since Data2G PR #98). None has come in the last 15 minutes."));
     }
 
     gears_->DeleteAllItems();
@@ -1052,18 +1055,18 @@ void GearshiftDialog::refresh()
     if (load_->Show(!shift_.hostThresholds()))
         load_->GetContainingSizer()->Layout();
     if (shift_.hostThresholds())
-        source_->SetLabel(wxString::Format("Thresholds from data2g-host (%d modes)",
+        source_->SetLabel(wxString::Format(_("Thresholds from data2g-host (%d modes)"),
                                            static_cast<int>(shift_.usable().modes().size())));
     else if (shift_.table().empty())
-        source_->SetLabel("No thresholds found");
+        source_->SetLabel(_("No thresholds found"));
     else if (sources.empty())
-        source_->SetLabel(wxString::Format("Thresholds for %d modes", count));
+        source_->SetLabel(wxString::Format(_("Thresholds for %d modes"), count));
     else
-        source_->SetLabel(wxString::Format("Thresholds from %s (%d modes)",
+        source_->SetLabel(wxString::Format(_("Thresholds from %s (%d modes)"),
                                            wxJoin(sources, ';', '\0'), count));
-    source_->SetToolTip(shift_.hostThresholds() ? wxString("From data2g-host's MODES list")
+    source_->SetToolTip(shift_.hostThresholds() ? wxString(_("From data2g-host's MODES list"))
                         : sources.empty()
-                            ? "Looked in " + wxJoin(data2gSearchFolders(), ',', '\0')
+                            ? wxString::Format(_("Looked in %s"), wxJoin(data2gSearchFolders(), ',', '\0'))
                             : wxJoin(sources, '\n', '\0'));
 
     map_->Refresh();
@@ -1080,8 +1083,8 @@ void GearshiftDialog::onGearSelected(wxListEvent& event)
 
 void GearshiftDialog::loadFile()
 {
-    wxFileDialog picker(this, "Load Data2G thresholds", wxEmptyString, "mode_thresholds.json",
-                        "JSON files (*.json)|*.json|All files|*",
+    wxFileDialog picker(this, _("Load Data2G thresholds"), wxEmptyString, "mode_thresholds.json",
+                        _("JSON files (*.json)|*.json|All files|*"),
                         wxFD_OPEN | wxFD_FILE_MUST_EXIST);
     if (picker.ShowModal() != wxID_OK)
         return;
@@ -1089,7 +1092,7 @@ void GearshiftDialog::loadFile()
     wxString error;
     if (!loadThresholds(picker.GetPath(), check, error))
     {
-        wxMessageBox(error, "Thresholds not loaded", wxOK | wxICON_WARNING, this);
+        wxMessageBox(error, _("Thresholds not loaded"), wxOK | wxICON_WARNING, this);
         return;
     }
     // The picked file goes on top of a Data2G checkout's, if one was found.

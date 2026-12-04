@@ -1,3 +1,4 @@
+#include "Language.h"
 #include "ReactionChips.h"
 
 #include <cstddef>
@@ -61,7 +62,7 @@ wxMenu* reactionMenu(int firstId, uint8_t current, bool canTakeBack, std::functi
             menu->AppendSeparator();
             words = true;
         }
-        menu->AppendCheckItem(id, wxString::FromUTF8(e.shown) + "   " + wxString::FromUTF8(e.name));
+        menu->AppendCheckItem(id, wxString::FromUTF8(e.shown) + "   " + wxGetTranslation(e.name));
         if (e.code == current) menu->Check(id, true);
         id++;
     }
@@ -69,7 +70,7 @@ wxMenu* reactionMenu(int firstId, uint8_t current, bool canTakeBack, std::functi
     if (canTakeBack)
     {
         menu->AppendSeparator();
-        menu->Append(takeBack, "Take back mine (not sent yet)");
+        menu->Append(takeBack, _("Take back mine (not sent yet)"));
     }
     menu->Bind(
         wxEVT_MENU,
@@ -91,7 +92,7 @@ std::string reactionNote(const std::string& from, uint8_t code, const std::strin
 {
     const ReactionEntry* e = reactionEntry(code);
     std::string what = reactionShown(code);
-    if (e != nullptr && !e->word) what += std::string(" (") + e->name + ")";
+    if (e != nullptr && !e->word) what += " (" + tr(e->name) + ")";
     std::string quoted = line;
     // Cut short between UTF-8 characters.
     if (line.size() > 40)
@@ -100,5 +101,5 @@ std::string reactionNote(const std::string& from, uint8_t code, const std::strin
         while (at > 0 && ((uint8_t)line[at] & 0xC0) == 0x80) at--;
         quoted = line.substr(0, at) + "...";
     }
-    return from + " reacted " + what + " to your line: " + quoted;
+    return subst(tr("{0} reacted {1} to your line: {2}"), {from, what, quoted});
 }

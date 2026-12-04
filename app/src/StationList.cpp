@@ -1,3 +1,4 @@
+#include "Language.h"
 #include "StationList.h"
 
 #include <algorithm>
@@ -180,7 +181,7 @@ StationList::StationList(wxWindow* parent, const Stations& stations)
     auto* empty = new wxPanel(book_);
     followThemeBackground(empty, wxSYS_COLOUR_LISTBOX);
     auto* hint = new wxStaticText(empty, wxID_ANY,
-                                  "No stations heard yet. They appear here as their broadcasts are heard.",
+                                  _("No stations heard yet. They appear here as their broadcasts are heard."),
                                   wxDefaultPosition, wxDefaultSize, wxALIGN_CENTRE_HORIZONTAL);
     followThemeText(hint, secondaryText);
     hint->Wrap(FromDIP(180));
@@ -308,7 +309,7 @@ wxString StationList::tooltip(long row) const
     const Station* s = stationAt((size_t)row);
     if (s == nullptr) return wxString();
     std::string tip = stations_.status(*s, nowMs_).how;
-    if (s->dialHz != 0) tip += "\nLast heard " + ragtime::radio::dialPhrase(s->dialHz);
+    if (s->dialHz != 0) tip += "\n" + subst(tr("Last heard {0}"), {ragtime::radio::dialPhrase(s->dialHz)});
     if (!s->software.empty()) tip += "\n" + s->software;
     if (belled(s->call) && bellTip_) tip += "\n" + bellTip_(s->call);
     return utf8(tip);
@@ -367,7 +368,7 @@ void StationList::appendColumnItems(wxMenu& menu) const
 {
     for (Column c : ALL_COLUMNS)
     {
-        wxMenuItem* item = menu.AppendCheckItem(ID_COLUMN_FIRST + (int)c, columnLabel(c));
+        wxMenuItem* item = menu.AppendCheckItem(ID_COLUMN_FIRST + (int)c, wxString::FromUTF8(columnLabel(c)));
         item->Check(std::find(columns_.begin(), columns_.end(), c) != columns_.end());
         // The call names the row, so it always shows.
         item->Enable(c != Column::Call);
@@ -403,7 +404,7 @@ void StationList::rebuildColumns()
         int align = c == Column::Distance || c == Column::Bearing || c == Column::Snr || c == Column::Frequency
                         ? wxLIST_FORMAT_RIGHT
                         : wxLIST_FORMAT_LEFT;
-        table_->AppendColumn(columnLabel(c), (wxListColumnFormat)align, FromDIP(width));
+        table_->AppendColumn(wxString::FromUTF8(columnLabel(c)), (wxListColumnFormat)align, FromDIP(width));
     }
     for (size_t i = 0; i < columns_.size(); i++)
     {

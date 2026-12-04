@@ -75,6 +75,19 @@ fi
 PLUGIN_ARGS+=(--library "$SOTTO_DIR/libsotto.so.0")
 mkdir -p AppDir/usr/share/doc/ragtime/licences
 cp "$SOTTO_DIR"/licences/*.txt AppDir/usr/share/doc/ragtime/licences/
+# The translations (po/) in usr/share/locale, where Ragtime looks from
+# usr/bin, with the system wxWidgets' own catalogs for those languages
+# (wx3.2-i18n) when they are installed.
+if [ -d "$BUILD_DIR/app/locale" ]; then
+    for dir in "$BUILD_DIR"/app/locale/*/; do
+        lang=$(basename "$dir")
+        mkdir -p "AppDir/usr/share/locale/$lang/LC_MESSAGES"
+        cp "$dir"LC_MESSAGES/*.mo "AppDir/usr/share/locale/$lang/LC_MESSAGES/"
+        for wxmo in /usr/share/locale/"$lang"/LC_MESSAGES/wxstd*.mo; do
+            if [ -f "$wxmo" ]; then cp "$wxmo" "AppDir/usr/share/locale/$lang/LC_MESSAGES/"; fi
+        done
+    done
+fi
 # Hamlib is built into ragtime (LGPL-2.1).
 if [ -f "$BUILD_DIR/_deps/hamlib/src/hamlib_build/COPYING.LIB" ]; then
     cp "$BUILD_DIR/_deps/hamlib/src/hamlib_build/COPYING.LIB" AppDir/usr/share/doc/ragtime/licences/hamlib.txt

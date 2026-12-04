@@ -71,4 +71,12 @@ if(APPLE AND wxVERSION VERSION_LESS 3.2.10)
                         "Update RAGTIME_WX_SOURCE or use the pinned fetched source.")
 endif()
 
+# wxWidgets' own translations (OK, Cancel, the file dialogs), compiled
+# beside Ragtime's by po/Translations.cmake.
+if(RAGTIME_WX_SOURCE)
+    set(RAGTIME_WX_PO_DIR "${RAGTIME_WX_SOURCE}/locale")
+else()
+    set(RAGTIME_WX_PO_DIR "${wxwidgets_SOURCE_DIR}/locale")
+endif()
+
 set(RAGTIME_WX_LIBS wx::aui wx::html wx::net wx::core wx::base)

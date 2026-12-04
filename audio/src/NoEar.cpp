@@ -1,6 +1,7 @@
 // EarAudio's stand-in where it has nothing to listen through: builds with
 // -DRAGTIME_PIPEWIRE=OFF on platforms without a native backend.
 #include "ragtime/audio/EarAudio.h"
+#include "ragtime/Translate.h"
 
 namespace ragtime
 {
@@ -23,7 +24,7 @@ public:
     EarStatus status() const override
     {
         EarStatus s;
-        s.problem = "The Ear listens through PipeWire on Linux and WASAPI on Windows; this build has neither";
+        s.problem = tr("The Ear listens through PipeWire on Linux and WASAPI on Windows; this build has neither");
         return s;
     }
 };

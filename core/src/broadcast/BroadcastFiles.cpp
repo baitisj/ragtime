@@ -1,4 +1,5 @@
 #include "ragtime/broadcast/BroadcastFiles.h"
+#include "ragtime/Translate.h"
 
 #include <algorithm>
 #include <cctype>
@@ -61,9 +62,12 @@ size_t pieceLength(uint64_t size, uint16_t pieceBytes, uint16_t index)
     return (size_t)std::min<uint64_t>(pieceBytes, size - start);
 }
 
-std::string countText(size_t n, const char* one, const char* many)
+// "Sending repairs..." from "sending repairs...": the first letter up,
+// in UTF-8 only where it is ASCII (a translation's "envoi" too).
+std::string capitalFirst(std::string text)
 {
-    return std::to_string(n) + " " + (n == 1 ? one : many);
+    if (!text.empty() && text[0] >= 'a' && text[0] <= 'z') text[0] = (char)(text[0] - 'a' + 'A');
+    return text;
 }
 
 std::string clockText(uint64_t ms)
@@ -99,34 +103,34 @@ bool BroadcastFile::live() const
     }
 }
 
-const char* stateLabel(BroadcastFile::State state)
+std::string stateLabel(BroadcastFile::State state)
 {
     switch (state)
     {
         case State::Sending:
-            return "Sending";
+            return tr("Sending");
         case State::Repairing:
-            return "Repairing";
+            return tr("Repairing");
         case State::Sent:
-            return "Sent";
+            return tr("Sent");
         case State::Cancelled:
-            return "Cancelled";
+            return tr("Cancelled");
         case State::Heard:
-            return "Heard";
+            return tr("Heard");
         case State::Receiving:
-            return "Receiving";
+            return tr("Receiving");
         case State::Ignored:
-            return "Ignored";
+            return tr("Ignored");
         case State::Saved:
-            return "Saved";
+            return tr("Saved");
         case State::Incomplete:
-            return "Incomplete";
+            return tr("Incomplete");
         case State::Failed:
-            return "Failed";
+            return tr("Failed");
         case State::Expired:
-            return "Expired";
+            return tr("Expired");
     }
-    return "";
+    return std::string();
 }
 
 std::string callsText(const std::vector<std::string>& calls)
@@ -135,10 +139,12 @@ std::string callsText(const std::vector<std::string>& calls)
     std::string text;
     for (size_t i = 0; i < calls.size() && i < named; i++)
     {
-        if (i > 0) text += calls.size() == 2 ? " and " : ", ";
-        text += calls[i];
+        if (i > 0 && calls.size() == 2) return subst(tr("{0} and {1}"), {text, calls[i]});
+        text += (i > 0 ? ", " : "") + calls[i];
     }
-    if (calls.size() > named) text += " and " + std::to_string(calls.size() - named) + " more";
+    if (calls.size() > named)
+        text = subst(trn("{0} and {1} more", "{0} and {1} more", (unsigned long)(calls.size() - named)),
+                     {text, std::to_string(calls.size() - named)});
     return text;
 }
 
@@ -146,14 +152,20 @@ std::string repairText(const BroadcastFile& f)
 {
     if (f.roundPieces > 0)
     {
-        std::string to = f.repairingFor.empty() ? std::string() : " to " + callsText(f.repairingFor);
-        return "sending repairs" + to + ", " + std::to_string(f.roundSent) + " of "
-               + countText(f.roundPieces, "piece", "pieces");
+        const std::string of =
+            subst(trn("{0} of {1} piece", "{0} of {1} pieces", (unsigned long)f.roundPieces),
+                  {std::to_string(f.roundSent), std::to_string(f.roundPieces)});
+        return f.repairingFor.empty() ? subst(tr("sending repairs, {0}"), {of})
+                                      : subst(tr("sending repairs to {0}, {1}"), {callsText(f.repairingFor), of});
     }
-    std::string text = !f.askedBy.empty() ? callsText(f.askedBy) + " asked"
-                       : f.askers != 0    ? countText(f.askers, "station", "stations") + " asked"
-                                          : std::string("no requests yet");
-    if (f.repairPieces > 0) text += ", " + countText(f.repairPieces, "repair piece", "repair pieces") + " sent";
+    std::string text =
+        !f.askedBy.empty() ? subst(tr("{0} asked"), {callsText(f.askedBy)})
+        : f.askers != 0
+            ? subst(trn("{0} station asked", "{0} stations asked", (unsigned long)f.askers), {std::to_string(f.askers)})
+            : tr("no requests yet");
+    if (f.repairPieces > 0)
+        text += ", " + subst(trn("{0} repair piece sent", "{0} repair pieces sent", (unsigned long)f.repairPieces),
+                             {std::to_string(f.repairPieces)});
     return text;
 }
 
@@ -274,45 +286,45 @@ uint64_t BroadcastFiles::send(const std::string& path, const std::string& mode, 
     std::string name = cutName(files::utf8FromPath(p.filename()), protocol::MAX_FILE_NAME);
     if (call.empty())
     {
-        error = "Set your callsign first";
+        error = tr("Set your callsign first");
         return 0;
     }
     std::error_code ec;
     uint64_t size = std::filesystem::file_size(p, ec);
     if (ec || size == 0)
     {
-        error = name + " is empty or can't be read";
+        error = subst(tr("{0} is empty or can't be read"), {name});
         return 0;
     }
     if (size > MAX_FILE_BYTES)
     {
-        error = name + " is " + files::groupedNumber(size) + " bytes; a file over HF can be 300 KB at most";
+        error = subst(tr("{0} is {1} bytes; a file over HF can be 300 KB at most"), {name, files::groupedNumber(size)});
         return 0;
     }
     std::ifstream in(p, std::ios::binary);
     std::vector<uint8_t> content((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     if (!in.good() && !in.eof())
     {
-        error = name + " can't be read";
+        error = subst(tr("{0} can't be read"), {name});
         return 0;
     }
     if (content.size() != size)
     {
-        error = name + " changed while it was read";
+        error = subst(tr("{0} changed while it was read"), {name});
         return 0;
     }
 
     FileEstimate est = estimate(size, name, mode);
     if (est.airSeconds > REFUSE_AIR_SECONDS)
     {
-        error = name + " would take " + std::to_string((int)(est.airSeconds / 60)) + " min on the air in this gear; "
-                + "a broadcast file may take two hours at most";
+        error = subst(tr("{0} would take {1} min on the air in this gear; a broadcast file may take two hours at most"),
+                      {name, std::to_string((int)(est.airSeconds / 60))});
         return 0;
     }
     uint16_t pieces = pieceCountFor(size, (uint16_t)est.pieceBytes);
     if (pieces == 0)
     {
-        error = name + " needs too many pieces in this mode";
+        error = subst(tr("{0} needs too many pieces in this mode"), {name});
         return 0;
     }
 
@@ -493,12 +505,12 @@ bool BroadcastFiles::reopen(uint64_t id, uint64_t untilMs, uint64_t nowMs, std::
     Outgoing* out = findOutgoing(id);
     if (out == nullptr || (out->file.state != State::Sent && out->file.state != State::Cancelled))
     {
-        error = "It isn't a finished broadcast of ours";
+        error = tr("It isn't a finished broadcast of ours");
         return false;
     }
     if (!seals_.sealOf(out->file.seq, nowMs).sealed)
     {
-        error = "Its seal is over 2 hours old, or from before Ragtime last started: broadcast it again instead";
+        error = tr("Its seal is over 2 hours old, or from before Ragtime last started: broadcast it again instead");
         return false;
     }
     const protocol::FileAnnounce* a = out->announce.as<protocol::FileAnnounce>();
@@ -506,17 +518,17 @@ bool BroadcastFiles::reopen(uint64_t id, uint64_t untilMs, uint64_t nowMs, std::
     std::vector<uint8_t> content((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     if (!in.is_open() || (!in.good() && !in.eof()))
     {
-        error = out->file.name + " can't be read";
+        error = subst(tr("{0} can't be read"), {out->file.name});
         return false;
     }
     if (a == nullptr || content.size() != out->file.size || protocol::digestOf(content) != a->digest)
     {
-        error = out->file.name + " has changed since it went: broadcast it again instead";
+        error = subst(tr("{0} has changed since it went: broadcast it again instead"), {out->file.name});
         return false;
     }
     if (!seals_.reopen(out->file.seq, untilMs, nowMs))
     {
-        error = "Its seal is no longer held: broadcast it again instead";
+        error = tr("Its seal is no longer held: broadcast it again instead");
         return false;
     }
     out->content = std::move(content);
@@ -768,7 +780,7 @@ void BroadcastFiles::heardAnnounce(const protocol::Record& record, uint64_t nowM
     if (a->size > MAX_FILE_BYTES)
     {
         emit(Event::Type::Announced, in->file.id);
-        finishIncoming(*in, State::Failed, nowMs, "over 300 KB");
+        finishIncoming(*in, State::Failed, nowMs, tr("over 300 KB"));
         return;
     }
     // A picture or a voice message small enough shows as it comes; other
@@ -902,7 +914,7 @@ void BroadcastFiles::tryComplete(Incoming& in, uint64_t nowMs)
         // Something in it is wrong: all of it again, once.
         clearPieces(in);
         in.digestFailures++;
-        if (in.digestFailures >= 2) finishIncoming(in, State::Failed, nowMs, "its digest didn't match");
+        if (in.digestFailures >= 2) finishIncoming(in, State::Failed, nowMs, tr("its digest didn't match"));
         changed();
         return;
     }
@@ -933,7 +945,7 @@ bool BroadcastFiles::save(Incoming& in, std::string& error)
         target = files::freeSavePath(folder, in.file.name);
         if (target.empty())
         {
-            error = "no free name for it in " + files::utf8FromPath(folder);
+            error = subst(tr("no free name for it in {0}"), {files::utf8FromPath(folder)});
             return false;
         }
     }
@@ -942,7 +954,7 @@ bool BroadcastFiles::save(Incoming& in, std::string& error)
     out.close();
     if (!out)
     {
-        error = "it couldn't be written to " + files::utf8FromPath(target);
+        error = subst(tr("it couldn't be written to {0}"), {files::utf8FromPath(target)});
         return false;
     }
     in.file.path = files::utf8FromPath(target);
@@ -1003,7 +1015,7 @@ bool BroadcastFiles::receive(uint64_t id, const std::string& path, uint64_t nowM
     Incoming* in = findIncoming(id);
     if (in == nullptr || !in->announced || !in->file.live())
     {
-        error = "It is no longer here";
+        error = tr("It is no longer here");
         return false;
     }
     if (!path.empty())
@@ -1013,7 +1025,7 @@ bool BroadcastFiles::receive(uint64_t id, const std::string& path, uint64_t nowM
     }
     else if (in->file.path.empty())
     {
-        error = "Nowhere to save it";
+        error = tr("Nowhere to save it");
         return false;
     }
     in->file.state = State::Receiving;
@@ -1244,7 +1256,8 @@ void BroadcastFiles::tick(uint64_t nowMs)
         else if (in.file.state == State::Incomplete && nowMs >= in.file.expiresAtMs)
         {
             finishIncoming(in, State::Failed, nowMs,
-                           std::to_string(in.file.held) + " of " + std::to_string(in.file.pieces) + " pieces came");
+                           subst(trn("{0} of {1} piece came", "{0} of {1} pieces came", (unsigned long)in.file.pieces),
+                                 {std::to_string(in.file.held), std::to_string(in.file.pieces)}));
         }
         else if (in.file.state == State::Heard && in.announced && nowMs >= in.file.startedMs + KEEP_MS)
         {
@@ -1614,7 +1627,8 @@ std::vector<files::FileRow> BroadcastFiles::rows(uint64_t nowMs) const
         row.handed = sent;
         if (f.state == State::Sending)
         {
-            row.state = "Sending, " + std::to_string(f.held) + " of " + countText(f.pieces, "piece", "pieces");
+            row.state = subst(trn("Sending, {0} of {1} piece", "Sending, {0} of {1} pieces", (unsigned long)f.pieces),
+                              {std::to_string(f.held), std::to_string(f.pieces)});
             row.look = Look::Moving;
             row.bytesPerSecond = out.rate.rate();
             row.finishAtMs = out.rate.finishAtMs(f.size, nowMs);
@@ -1625,16 +1639,17 @@ std::vector<files::FileRow> BroadcastFiles::rows(uint64_t nowMs) const
             // repair pieces went out with nothing on the screen saying so).
             std::string repairs = repairText(f);
             if (!f.sealed)
-                row.state = "Sealing";
+                row.state = tr("Sealing");
             else if (f.roundPieces > 0)
-                row.state = "Sending repairs" + repairs.substr(std::string("sending repairs").size());
+                row.state = capitalFirst(repairs);
             else
-                row.state = "Repairing, " + repairs;
+                row.state = subst(tr("Repairing, {0}"), {repairs});
             if (f.stopped)
-                row.state = "Stopped at " + std::to_string(f.held) + " of " + std::to_string(f.pieces) + ", "
-                            + (!f.sealed ? std::string("sealing")
-                               : f.askedBy.empty() && f.askers == 0 && f.repairPieces == 0 ? std::string("repairs open")
-                                                                                            : repairs);
+                row.state = subst(tr("Stopped at {0} of {1}, {2}"),
+                                  {std::to_string(f.held), std::to_string(f.pieces),
+                                   !f.sealed ? tr("sealing")
+                                   : f.askedBy.empty() && f.askers == 0 && f.repairPieces == 0 ? tr("repairs open")
+                                                                                                : repairs});
             row.look = f.roundPieces > 0 ? Look::Moving : Look::Repairing;
             row.expiresAtMs = f.repairsUntilMs;
         }
@@ -1654,35 +1669,37 @@ std::vector<files::FileRow> BroadcastFiles::rows(uint64_t nowMs) const
         size_t missing = have < f.pieces ? (size_t)f.pieces - have : 0;
         if (f.state == State::Heard)
         {
-            row.state = "Heard: Receive or Reject";
+            row.state = tr("Heard: Receive or Reject");
             row.look = Look::Waiting;
             row.expiresAtMs = f.expiresAtMs;
         }
         else if (f.state == State::Incomplete)
         {
-            row.state = std::string(f.stopped ? "Stopped, " : "Part kept, ") + std::to_string(in.pieces.size()) + " of "
-                        + countText(f.pieces, "piece", "pieces");
+            const std::string of = subst(trn("{0} of {1} piece", "{0} of {1} pieces", (unsigned long)f.pieces),
+                                         {std::to_string(in.pieces.size()), std::to_string(f.pieces)});
+            row.state = subst(f.stopped ? tr("Stopped, {0}") : tr("Part kept, {0}"), {of});
             if (f.refusal)
-                row.state = "Not repaired: " + f.from + " " + refusalText(*f.refusal) + ", "
-                            + std::to_string(in.pieces.size()) + " of " + countText(f.pieces, "piece", "pieces")
-                            + " kept";
+                row.state = subst(tr("Not repaired: {0}, {1} kept"), {refusalLine(*f.refusal, f.from), of});
             row.look = Look::Kept;
             row.expiresAtMs = f.expiresAtMs;
         }
         else if (f.sealed && missing > 0)
         {
-            row.state = (f.asking ? "Asking for " : "Repairing, ") + countText(missing, "piece", "pieces")
-                        + (f.asking ? "" : " missing");
+            const std::string n = std::to_string(missing);
+            row.state = f.asking ? subst(trn("Asking for {0} piece", "Asking for {0} pieces", (unsigned long)missing), {n})
+                                 : subst(trn("Repairing, {0} piece missing", "Repairing, {0} pieces missing",
+                                             (unsigned long)missing),
+                                         {n});
             row.look = Look::Repairing;
         }
         else if (nowMs >= in.file.lastMs + STALLED_MS)
         {
-            row.state = "Stalled " + clockText(nowMs - in.file.lastMs);
+            row.state = subst(tr("Stalled {0}"), {clockText(nowMs - in.file.lastMs)});
             row.look = Look::Stalled;
         }
         else
         {
-            row.state = "Receiving";
+            row.state = tr("Receiving");
             row.look = Look::Moving;
             row.bytesPerSecond = in.rate.rate();
             row.finishAtMs = in.rate.finishAtMs(f.size, nowMs);

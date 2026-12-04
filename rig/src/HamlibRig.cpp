@@ -1,4 +1,5 @@
 #include "ragtime/rig/HamlibRig.h"
+#include "ragtime/Translate.h"
 
 #include <algorithm>
 #include <chrono>
@@ -55,26 +56,26 @@ std::string errorText(int code)
 {
     switch (code < 0 ? -code : code)
     {
-    case RIG_EINVAL: return "a setting Hamlib won't take";
-    case RIG_ECONF: return "the port settings are wrong (Hamlib: invalid configuration)";
-    case RIG_ENOMEM: return "out of memory";
-    case RIG_ENIMPL: return "Hamlib can't do that with this rig yet";
-    case RIG_ETIMEOUT: return "the rig didn't answer (is it on, and at that speed?)";
-    case RIG_EIO: return "the port couldn't be opened or used";
-    case RIG_EINTERNAL: return "Hamlib's internal error";
-    case RIG_EPROTO: return "the rig's answer made no sense (protocol error)";
-    case RIG_ERJCTED: return "the rig refused the command";
-    case RIG_ETRUNC: return "the rig took the command, cut short";
-    case RIG_ENAVAIL: return "this rig can't do that";
-    case RIG_ENTARGET: return "the rig can't address that VFO";
-    case RIG_BUSERROR: return "an error on the CI-V bus";
-    case RIG_BUSBUSY: return "a collision on the CI-V bus";
-    case RIG_EVFO: return "an invalid VFO";
-    case RIG_EDOM: return "a value out of range";
-    case RIG_EPOWER: return "the rig is switched off";
+    case RIG_EINVAL: return tr("a setting Hamlib won't take");
+    case RIG_ECONF: return tr("the port settings are wrong (Hamlib: invalid configuration)");
+    case RIG_ENOMEM: return tr("out of memory");
+    case RIG_ENIMPL: return tr("Hamlib can't do that with this rig yet");
+    case RIG_ETIMEOUT: return tr("the rig didn't answer (is it on, and at that speed?)");
+    case RIG_EIO: return tr("the port couldn't be opened or used");
+    case RIG_EINTERNAL: return tr("Hamlib's internal error");
+    case RIG_EPROTO: return tr("the rig's answer made no sense (protocol error)");
+    case RIG_ERJCTED: return tr("the rig refused the command");
+    case RIG_ETRUNC: return tr("the rig took the command, cut short");
+    case RIG_ENAVAIL: return tr("this rig can't do that");
+    case RIG_ENTARGET: return tr("the rig can't address that VFO");
+    case RIG_BUSERROR: return tr("an error on the CI-V bus");
+    case RIG_BUSBUSY: return tr("a collision on the CI-V bus");
+    case RIG_EVFO: return tr("an invalid VFO");
+    case RIG_EDOM: return tr("a value out of range");
+    case RIG_EPOWER: return tr("the rig is switched off");
     default: break;
     }
-    return "Hamlib error " + std::to_string(code);
+    return subst(tr("Hamlib error {0}"), {std::to_string(code)});
 }
 
 const char* statusWord(enum rig_status_e status)
@@ -183,11 +184,11 @@ RIG* openRig(const radio::RigSettings& settings, std::string& why)
     }
     if (rig == nullptr)
     {
-        why = settings.model == 0 ? std::string("No rig picked")
-                                  : "Hamlib has no rig model " + std::to_string(settings.model);
+        why = settings.model == 0 ? tr("No rig picked")
+                                  : subst(tr("Hamlib has no rig model {0}"), {std::to_string(settings.model)});
         return nullptr;
     }
-    std::string name = std::string(caps->model_name != nullptr ? caps->model_name : "the rig");
+    std::string name = caps->model_name != nullptr ? std::string(caps->model_name) : tr("the rig");
     std::string problem;
     auto conf = radio::hamlibConf(settings, portType(caps), problem);
     if (!problem.empty())
@@ -201,14 +202,14 @@ RIG* openRig(const radio::RigSettings& settings, std::string& why)
         auto token = rig_token_lookup(rig, word.c_str());
         if (token == RIG_CONF_END)
         {
-            why = "Hamlib's " + name + " has no setting \"" + word + "\"";
+            why = subst(tr("Hamlib's {0} has no setting \"{1}\""), {name, word});
             rig_cleanup(rig);
             return nullptr;
         }
         int r = rig_set_conf(rig, token, value.c_str());
         if (r != RIG_OK)
         {
-            why = "Hamlib refused " + word + "=" + value + ": " + errorText(r);
+            why = subst(tr("Hamlib refused {0}: {1}"), {word + "=" + value, errorText(r)});
             rig_cleanup(rig);
             return nullptr;
         }
@@ -220,8 +221,9 @@ RIG* openRig(const radio::RigSettings& settings, std::string& why)
     int r = rig_open(rig);
     if (r != RIG_OK)
     {
-        why = "Couldn't open the " + name + (settings.port.empty() ? std::string() : " on " + settings.port) + ": "
-              + errorText(r) + adviceAfter(settings);
+        why = (settings.port.empty() ? subst(tr("Couldn't open the {0}: {1}"), {name, errorText(r)})
+                                     : subst(tr("Couldn't open the {0} on {1}: {2}"), {name, settings.port, errorText(r)}))
+              + adviceAfter(settings);
         rig_cleanup(rig);
         return nullptr;
     }
@@ -371,9 +373,9 @@ std::string flexAdvice(int model, const std::string& port)
     if (model >= SMARTSDR_A && model <= SMARTSDR_H)
     {
         char slice = (char)('A' + (model - SMARTSDR_A));
-        return std::string("SmartSDR Slice ") + slice + " reads slice " + slice +
-               ": is it open on the radio, and is the address the radio's own (not 127.0.0.1; "
-               "Hamlib always uses port 4992)?";
+        return subst(tr("SmartSDR Slice {0} reads slice {0}: is it open on the radio, and is the address the radio's "
+                        "own (not 127.0.0.1; Hamlib always uses port 4992)?"),
+                     {std::string(1, slice)});
     }
     if (model != FLEX_6XXX || !endsWith(port, ":4992")) return "";
     bool slices = false;
@@ -382,13 +384,14 @@ std::string flexAdvice(int model, const std::string& port)
         std::lock_guard<std::mutex> lock(hamlibMutex());
         slices = rig_get_caps((rig_model_t)SMARTSDR_A) != nullptr;
     }
-    std::string advice = "4992 is the radio's own SmartSDR port, and Hamlib's FlexRadio 6xxx doesn't speak "
-                         "it (it speaks SmartSDR CAT): ";
     if (slices)
-        return advice + "for 4992 pick FlexRadio SmartSDR Slice A (or your slice's letter), "
-                        "or keep 6xxx and give it a SmartSDR CAT port";
-    return advice + "keep 6xxx and give it a SmartSDR CAT port (" + hamlibVersion() +
-           " has no SmartSDR Slice models; they came in Hamlib 4.6)";
+        return tr("4992 is the radio's own SmartSDR port, and Hamlib's FlexRadio 6xxx doesn't speak it (it speaks "
+                  "SmartSDR CAT): for 4992 pick FlexRadio SmartSDR Slice A (or your slice's letter), or keep 6xxx and "
+                  "give it a SmartSDR CAT port");
+    return subst(tr("4992 is the radio's own SmartSDR port, and Hamlib's FlexRadio 6xxx doesn't speak it (it speaks "
+                    "SmartSDR CAT): keep 6xxx and give it a SmartSDR CAT port ({0} has no SmartSDR Slice models; they "
+                    "came in Hamlib 4.6)"),
+                 {hamlibVersion()});
 }
 
 std::string hamlibVersion()
@@ -605,7 +608,7 @@ HamlibRig::Status HamlibRig::status() const
     {
         uint64_t now = nowMs();
         int seconds = shared_->retryAtMs > now ? (int)((shared_->retryAtMs - now + 999) / 1000) : 0;
-        s.problem += seconds > 0 ? "; trying again in " + std::to_string(seconds) + " s" : "; trying again";
+        s.problem += seconds > 0 ? subst(tr("; trying again in {0} s"), {std::to_string(seconds)}) : tr("; trying again");
     }
     return s;
 }
@@ -670,22 +673,23 @@ void HamlibRig::run()
         power.f = -1;
         if (rig_has_get_level(rig, RIG_LEVEL_RFPOWER) != 0
             && rig_get_level(rig, RIG_VFO_CURR, RIG_LEVEL_RFPOWER, &power) == RIG_OK && power.f >= 0)
-            std::snprintf(was, sizeof was, " (it was %d%%)", (int)std::lround(power.f * 100));
+            std::snprintf(was, sizeof was, "%d%%", (int)std::lround(power.f * 100));
         char ratio[32];
         std::snprintf(ratio, sizeof ratio, "SWR %.1f", swr);
-        std::string text = ratio + (r == RIG_OK ? std::string(": Ragtime unkeyed the rig")
-                                                : ": unkeying failed (" + errorText(r) + ")");
+        std::string text = r == RIG_OK ? subst(tr("{0}: Ragtime unkeyed the rig"), {ratio})
+                                       : subst(tr("{0}: unkeying failed ({1})"), {ratio, errorText(r)});
         if (rig_has_set_level(rig, RIG_LEVEL_RFPOWER) == 0)
         {
-            text += "; this rig can't have its power set through Hamlib";
+            text += tr("; this rig can't have its power set through Hamlib");
         }
         else
         {
             value_t zero;
             zero.f = 0.0f;
             int p = rig_set_level(rig, RIG_VFO_CURR, RIG_LEVEL_RFPOWER, zero);
-            text += p == RIG_OK ? std::string(" and set its power to 0") + was
-                                : "; setting its power to 0 failed (" + errorText(p) + ")";
+            text += p == RIG_OK ? (was[0] != 0 ? subst(tr(" and set its power to 0 (it was {0})"), {was})
+                                               : tr(" and set its power to 0"))
+                                : subst(tr("; setting its power to 0 failed ({0})"), {errorText(p)});
         }
         shared->update([&](Status& s) {
             s.keyed = false;
@@ -720,7 +724,7 @@ void HamlibRig::run()
             value_t value;
             value.f = (float)*v;
             int k = rig_set_level(rig, RIG_VFO_CURR, level, value);
-            if (k != RIG_OK && problem.empty()) problem = std::string("Setting ") + name + " failed: " + errorText(k);
+            if (k != RIG_OK && problem.empty()) problem = subst(tr("Setting {0} failed: {1}"), {name, errorText(k)});
         };
         knob(RIG_LEVEL_PBT_IN, f.pbtIn, "PBT_IN");
         knob(RIG_LEVEL_PBT_OUT, f.pbtOut, "PBT_OUT");
@@ -746,7 +750,7 @@ void HamlibRig::run()
                 if (k == RIG_OK)
                     ifWritten = hz;
                 else if (problem.empty())
-                    problem = "Setting IF SHIFT failed: " + errorText(k);
+                    problem = subst(tr("Setting IF SHIFT failed: {0}"), {errorText(k)});
             }
         }
         // The manual notch: moved before it goes on, off before it moves.
@@ -757,7 +761,7 @@ void HamlibRig::run()
                 (was != 0) == on)
                 return;
             int n = rig_set_func(rig, RIG_VFO_CURR, RIG_FUNC_MN, on ? 1 : 0);
-            if (n != RIG_OK && problem.empty()) problem = "Setting the notch failed: " + errorText(n);
+            if (n != RIG_OK && problem.empty()) problem = subst(tr("Setting the notch failed: {0}"), {errorText(n)});
         };
         notch(false);
         knob(RIG_LEVEL_NOTCHF_RAW, f.notchRaw, "NOTCHF_RAW");
@@ -770,7 +774,7 @@ void HamlibRig::run()
             {
                 int k = writeNotchWidth(rig, notchWidth, *f.notchWidth);
                 if (k != RIG_OK && problem.empty())
-                    problem = std::string("Setting ") + notchWidth.conf->name + " failed: " + errorText(k);
+                    problem = subst(tr("Setting {0} failed: {1}"), {std::string(notchWidth.conf->name), errorText(k)});
             }
         }
         // A Yaesu's or a Kenwood's notch, in Hz (an FT-891 has no
@@ -849,8 +853,9 @@ void HamlibRig::run()
             // The operator picked it on the dial: set, then read back at
             // once.
             int r = rig_set_freq(rig, RIG_VFO_CURR, (freq_t)*tune);
-            std::string problem = r == RIG_OK ? std::string() : "Tuning to " + std::to_string(*tune) +
-                                                                    " Hz failed: " + errorText(r);
+            std::string problem = r == RIG_OK ? std::string()
+                                              : subst(tr("Tuning to {0} Hz failed: {1}"),
+                                                      {std::to_string(*tune), errorText(r)});
             shared->update([&](Status& s) {
                 s.tunes++;
                 s.tuneProblem = problem;
@@ -977,7 +982,7 @@ void HamlibRig::run()
             }
             else
             {
-                std::string why = std::string(want ? "Keying" : "Unkeying") + " failed: " + errorText(r);
+                std::string why = subst(want ? tr("Keying failed: {0}") : tr("Unkeying failed: {0}"), {errorText(r)});
                 if (keyed || want) rig_set_ptt(rig, RIG_VFO_CURR, RIG_PTT_OFF);
                 {
                     std::lock_guard<std::mutex> lock(shared->mutex);
@@ -1038,14 +1043,14 @@ void HamlibRig::run()
             else
             {
                 // Answered with 0 Hz: SmartSDR's, for a slice that isn't open.
-                std::string what = (r == RIG_OK ? std::string("the rig gave no frequency") : errorText(r)) +
+                std::string what = (r == RIG_OK ? tr("the rig gave no frequency") : errorText(r)) +
                                    adviceAfter(settings);
                 if (++readFailures >= 3)
                 {
-                    failed("The rig stopped answering: " + what);
+                    failed(subst(tr("The rig stopped answering: {0}"), {what}));
                     continue;
                 }
-                shared->update([&](Status& s) { s.problem = "Reading the dial failed: " + what; });
+                shared->update([&](Status& s) { s.problem = subst(tr("Reading the dial failed: {0}"), {what}); });
             }
         }
         else if (!tx && readsStrength && now >= nextStrength && now >= unkeyedMs + radio::NoiseFloor::SETTLE_MS)

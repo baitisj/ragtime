@@ -85,6 +85,9 @@ public:
     ~SettingsDialog() override;
 
     StationPrefs prefs() const;
+    // Saves the language picked, if it changed: true then, for a word
+    // that it takes effect at the next start.
+    bool saveLanguage() const;
     // How spotting is going, for the Spotting tab: "Sent 12 stations,
     // the last at 16:04Z; the next in 3 minutes."
     void setSpotStatus(const std::string& status);
@@ -123,6 +126,7 @@ private:
     // Station.
     wxTextCtrl* callsign_ = nullptr;
     wxTextCtrl* locator_ = nullptr;
+    wxChoice* language_ = nullptr;
     wxTextCtrl* host_ = nullptr;
     wxSpinCtrl* kissPort_ = nullptr;
     wxSpinCtrl* commandPort_ = nullptr;

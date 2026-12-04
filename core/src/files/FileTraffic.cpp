@@ -1,4 +1,5 @@
 #include "ragtime/files/FileTraffic.h"
+#include "ragtime/Translate.h"
 
 #include <algorithm>
 #include <cmath>
@@ -261,7 +262,7 @@ void FileTraffic::collect(uint64_t nowMs)
         f.result = resultOf(t.state);
         f.reason = t.error;
         if (t.state == State::FailedThere && f.reason.empty())
-            f.reason = t.outgoing ? t.peer + " couldn't save it" : t.peer + " couldn't read it";
+            f.reason = subst(t.outgoing ? tr("{0} couldn't save it") : tr("{0} couldn't read it"), {t.peer});
         if (t.outgoing || t.state == State::Saved) f.path = t.path;
         f.picture = t.picture;
         f.voice = t.voice;
@@ -323,11 +324,11 @@ std::string FileTraffic::stateText(const FileTransfer& t, uint64_t nowMs, FileRo
     switch (t.state)
     {
         case State::Waiting:
-            return up_ && t.peer == peer_ && (takes_ || !greeted_) ? "Queued" : "Waiting for a session with " + t.peer;
+            return up_ && t.peer == peer_ && (takes_ || !greeted_) ? tr("Queued") : subst(tr("Waiting for a session with {0}"), {t.peer});
         case State::Offered:
-            return "Waiting for answer";
+            return tr("Waiting for answer");
         case State::Asking:
-            return "Waiting for your answer";
+            return tr("Waiting for your answer");
         case State::Sending:
         case State::Receiving:
         {
@@ -337,10 +338,10 @@ std::string FileTraffic::stateText(const FileTransfer& t, uint64_t nowMs, FileRo
             if (moved != 0 && nowMs >= moved + STALL_MS)
             {
                 look = FileRow::Look::Stalled;
-                return "Stalled " + session::clockLength(nowMs - moved);
+                return subst(tr("Stalled {0}"), {session::clockLength(nowMs - moved)});
             }
             // QRL: the link is busy with this file (Jeff's word for it).
-            if (t.outgoing && t.done >= t.size) return "QRL, " + t.peer + " is checking it";
+            if (t.outgoing && t.done >= t.size) return subst(tr("QRL, {0} is checking it"), {t.peer});
             return "QRL";
         }
         default:

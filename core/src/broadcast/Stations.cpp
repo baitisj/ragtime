@@ -1,4 +1,5 @@
 #include "ragtime/broadcast/Stations.h"
+#include "ragtime/Translate.h"
 
 #include <algorithm>
 #include <cmath>
@@ -22,17 +23,17 @@ struct ColumnName
 };
 
 constexpr ColumnName COLUMN_NAMES[COLUMN_COUNT] = {
-    {Column::Call, "Call", "call"},
-    {Column::Status, "Status", "status"},
-    {Column::Heard, "Heard", "heard"},
-    {Column::Locator, "Locator", "locator"},
-    {Column::Distance, "Distance", "distance"},
-    {Column::Bearing, "Bearing", "bearing"},
-    {Column::Key, "Key", "key"},
-    {Column::Services, "Services", "services"},
+    {Column::Call, RT_N_("Call"), "call"},
+    {Column::Status, RT_N_("Status"), "status"},
+    {Column::Heard, RT_N_("Heard"), "heard"},
+    {Column::Locator, RT_N_("Locator"), "locator"},
+    {Column::Distance, RT_N_("Distance"), "distance"},
+    {Column::Bearing, RT_N_("Bearing"), "bearing"},
+    {Column::Key, RT_N_("Key"), "key"},
+    {Column::Services, RT_N_("Services"), "services"},
     {Column::Snr, "SNR", "snr"},
-    {Column::Band, "Band", "band"},
-    {Column::Frequency, "Frequency", "frequency"},
+    {Column::Band, RT_N_("Band"), "band"},
+    {Column::Frequency, RT_N_("Frequency"), "frequency"},
 };
 
 const char* const DOT_FILLED = "\xe2\x97\x8f";  // ●
@@ -44,15 +45,15 @@ int statusRank(const StatusView& view)
     if (view.word == "QRV") return 0;
     if (view.word.compare(0, 4, "QRL ") == 0 || view.word == "QRL") return 1;
     if (view.word.compare(0, 4, "QRL?") == 0) return 2;
-    if (view.word == "No sessions") return 3;
+    if (view.word == tr("No sessions")) return 3;
     return 4;
 }
 
 } // namespace
 
-const char* columnLabel(Column column)
+std::string columnLabel(Column column)
 {
-    return COLUMN_NAMES[(int)column].label;
+    return tr(COLUMN_NAMES[(int)column].label);
 }
 
 const char* columnKey(Column column)
@@ -81,18 +82,18 @@ std::vector<Column> defaultColumns()
 std::string heardAgo(uint64_t thenMs, uint64_t nowMs)
 {
     uint64_t s = nowMs > thenMs ? (nowMs - thenMs) / 1000 : 0;
-    if (s < 10) return "just now";
-    if (s < 60) return std::to_string(s) + " s ago";
+    if (s < 10) return tr("just now");
+    if (s < 60) return subst(tr("{0} s ago"), {std::to_string(s)});
     uint64_t min = s / 60;
-    if (min < 60) return std::to_string(min) + " min ago";
+    if (min < 60) return subst(tr("{0} min ago"), {std::to_string(min)});
     uint64_t h = min / 60;
     if (h < 48)
     {
         std::string out = std::to_string(h) + " h";
         if (h < 10 && min % 60 != 0) out += " " + std::to_string(min % 60) + " min";
-        return out + " ago";
+        return subst(tr("{0} ago"), {out});
     }
-    return std::to_string(h / 24) + " days ago";
+    return subst(trn("{0} day ago", "{0} days ago", (unsigned long)(h / 24)), {std::to_string(h / 24)});
 }
 
 //-------------------------------------------------------------------------
@@ -281,8 +282,8 @@ StatusView Stations::status(const Station& s, uint64_t nowMs) const
     {
         // "QSO w/" and the other end's call, ours here, as on every row in
         // a session (Jeff, 2026-10-23).
-        view.word = partnerConnected_ ? (me_.empty() ? std::string("QSO") : "QSO w/ " + me_) : "Calling";
-        view.how = partnerConnected_ ? "Our own session with " + s.call : "We're calling " + s.call;
+        view.word = partnerConnected_ ? (me_.empty() ? std::string("QSO") : "QSO w/ " + me_) : tr("Calling");
+        view.how = subst(partnerConnected_ ? tr("Our own session with {0}") : tr("We're calling {0}"), {s.call});
         return view;
     }
     std::string ago = s.statusHeard ? heardAgo(s.statusMs, nowMs) : std::string();
@@ -294,7 +295,7 @@ StatusView Stations::status(const Station& s, uint64_t nowMs) const
     if (oursOver)
     {
         view.word = "QRV";
-        view.how = "Its QRL " + ago + " named us, but our session with " + s.call + " has ended";
+        view.how = subst(tr("Its QRL {0} named us, but our session with {1} has ended"), {ago, s.call});
         return view;
     }
     if (s.statusHeard && s.state == State::Qrl)
@@ -302,14 +303,14 @@ StatusView Stations::status(const Station& s, uint64_t nowMs) const
         if (nowMs > s.statusMs && nowMs - s.statusMs > QRL_STALE_MS)
         {
             uint64_t min = (nowMs - s.statusMs) / 60000;
-            view.word = "QRL? " + std::to_string(min) + " min ago";
+            view.word = "QRL? " + subst(tr("{0} min ago"), {std::to_string(min)});
             view.filled = false;
-            view.how = "From " + s.call + "'s QRL " + ago + ", nothing since: probably free again";
+            view.how = subst(tr("From {0}'s QRL {1}, nothing since: probably free again"), {s.call, ago});
         }
         else
         {
             view.word = s.partner.empty() ? "QRL" : "QSO w/ " + s.partner;
-            view.how = "From " + s.call + "'s QRL, " + ago;
+            view.how = subst(tr("From {0}'s QRL, {1}"), {s.call, ago});
         }
         return view;
     }
@@ -317,23 +318,26 @@ StatusView Stations::status(const Station& s, uint64_t nowMs) const
     {
         view.word = "QRT";
         view.filled = false;
-        view.how = "From " + s.call + "'s QRT, " + ago;
+        view.how = subst(tr("From {0}'s QRT, {1}"), {s.call, ago});
         return view;
     }
     if (s.helloHeard && !s.acceptsSessions)
     {
-        view.word = "No sessions";
+        view.word = tr("No sessions");
         view.filled = false;
-        view.how = s.call + (s.handMs != 0 ? "'s Hand" : "'s check-in") + " says it isn't taking sessions";
+        view.how = subst(s.handMs != 0 ? tr("{0}'s Hand says it isn't taking sessions")
+                                       : tr("{0}'s check-in says it isn't taking sessions"),
+                         {s.call});
         return view;
     }
     view.word = "QRV";
     if (s.statusHeard && s.state == State::Qrv)
-        view.how = "From " + s.call + "'s QRV, " + ago;
+        view.how = subst(tr("From {0}'s QRV, {1}"), {s.call, ago});
     else
-        view.how = (s.handMs != 0 && s.handMs >= s.lastHeardMs ? "Checked in by Hand to our roll call "
-                                                                : "Heard on the D2G group ")
-                   + heardAgo(s.lastHeardMs, nowMs) + ", with no QRL since";
+        view.how = subst(s.handMs != 0 && s.handMs >= s.lastHeardMs
+                             ? tr("Checked in by Hand to our roll call {0}, with no QRL since")
+                             : tr("Heard on the D2G group {0}, with no QRL since"),
+                         {heardAgo(s.lastHeardMs, nowMs)});
     return view;
 }
 
@@ -381,7 +385,7 @@ std::string Stations::cell(const Station& s, Column column, uint64_t nowMs) cons
         case Column::Key:
             return std::string();
         case Column::Services:
-            return s.automatic ? "automatic" : std::string();
+            return s.automatic ? tr("automatic") : std::string();
         case Column::Snr:
             return s.snrDb ? gearbox::formatDb(*s.snrDb) : std::string();
         case Column::Band:
@@ -394,7 +398,7 @@ std::string Stations::cell(const Station& s, Column column, uint64_t nowMs) cons
 
 std::string Stations::whereLine(const Station& s) const
 {
-    if (s.locator.empty()) return "no locator";
+    if (s.locator.empty()) return tr("no locator");
     std::string out = s.locator;
     std::optional<double> km = distanceKm(s);
     if (km) out += " \xc2\xb7 " + globus::withThousands(std::lround(*km)) + " km";

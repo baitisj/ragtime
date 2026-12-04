@@ -1,4 +1,5 @@
 #include "ragtime/files/FileRows.h"
+#include "ragtime/Translate.h"
 
 #include <algorithm>
 #include <cmath>
@@ -20,8 +21,6 @@ namespace
 
 // The first line of the log, and its version.
 const char* const HEADER = "ragtime-files 1";
-
-const char* const MONTHS[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
 
 // Tabs, newlines and backslashes inside a field, so a line splits on tabs.
 std::string escape(const std::string& text)
@@ -181,7 +180,7 @@ std::string monthDay(uint64_t atMs, long utcOffsetS)
     long long year = 0;
     unsigned month = 1, day = 1;
     civil(localDay(atMs, utcOffsetS), year, month, day);
-    return std::string(MONTHS[(month - 1) % 12]) + " " + std::to_string(day);
+    return shortMonth(month) + " " + std::to_string(day);
 }
 
 } // namespace
@@ -193,23 +192,23 @@ std::string resultLabel(const FinishedFile& file)
     switch (file.result)
     {
         case R::Saved:
-            return file.enough > 0 ? "Saved, stopped at " + share : std::string("Saved");
+            return file.enough > 0 ? subst(tr("Saved, stopped at {0}"), {share}) : tr("Saved");
         case R::Sent:
-            return file.enough > 0 ? "Sent: " + file.peer + " had enough at " + share : std::string("Sent");
+            return file.enough > 0 ? subst(tr("Sent: {0} had enough at {1}"), {file.peer, share}) : tr("Sent");
         case R::Declined:
-            return file.outgoing ? "Declined by " + file.peer : "Declined";
+            return file.outgoing ? subst(tr("Declined by {0}"), {file.peer}) : tr("Declined");
         case R::Cancelled:
-            return "Cancelled";
+            return tr("Cancelled");
         case R::CancelledThere:
-            return "Cancelled by " + file.peer;
+            return subst(tr("Cancelled by {0}"), {file.peer});
         case R::Expired:
-            return "Expired, no answer";
+            return tr("Expired, no answer");
         case R::NotTaken:
-            return "Not taken: " + file.peer + " takes no files";
+            return subst(tr("Not taken: {0} takes no files"), {file.peer});
         case R::Failed:
-            return file.reason.empty() ? std::string("Failed") : "Failed: " + file.reason;
+            return file.reason.empty() ? tr("Failed") : subst(tr("Failed: {0}"), {file.reason});
     }
-    return "Failed";
+    return tr("Failed");
 }
 
 bool checkedWhole(const FinishedFile& file)
@@ -221,12 +220,12 @@ bool checkedWhole(const FinishedFile& file)
 std::string partStateText(const KeptPart& part)
 {
     if (part.outgoing && part.handed > part.bytes)
-        return "Stopping, " + sizeText(part.handed - part.bytes) + " still going out";
-    std::string text = part.outgoing ? "Part sent" : "Part kept";
+        return subst(tr("Stopping, {0} still going out"), {sizeText(part.handed - part.bytes)});
+    std::string text = part.outgoing ? tr("Part sent") : tr("Part kept");
     if (!part.hasEnding) return text;
     std::string how = resultLabel(part.ending);
     if (!how.empty() && how[0] >= 'A' && how[0] <= 'Z') how[0] = (char)(how[0] - 'A' + 'a');
-    return text + ", " + how;
+    return subst(tr("{0}, {1}"), {text, how});
 }
 
 std::string bpsText(const FinishedFile& file)
@@ -460,12 +459,12 @@ std::string sizeText(uint64_t bytes)
         std::snprintf(buffer, sizeof(buffer), "%.1f KB", (double)bytes / 1024.0);
         return buffer;
     }
-    return groupedNumber(bytes) + (bytes == 1 ? " byte" : " bytes");
+    return subst(trn("{0} byte", "{0} bytes", (unsigned long)bytes), {groupedNumber(bytes)});
 }
 
 std::string progressText(uint64_t done, uint64_t size)
 {
-    return groupedNumber(done) + " of " + groupedNumber(size);
+    return subst(tr("{0} of {1}"), {groupedNumber(done), groupedNumber(size)});
 }
 
 std::string rateText(double bytesPerSecond)
@@ -485,8 +484,8 @@ std::string finishText(uint64_t finishAtMs, uint64_t nowMs, long utcOffsetS)
 {
     if (finishAtMs == 0) return std::string();
     uint64_t left = finishAtMs > nowMs ? finishAtMs - nowMs : 0;
-    if (left >= 24ull * 3600 * 1000) return "ETA " + monthDay(finishAtMs, utcOffsetS);
-    return "ETA " + session::clockTime(finishAtMs, utcOffsetS);
+    if (left >= 24ull * 3600 * 1000) return subst(tr("ETA {0}"), {monthDay(finishAtMs, utcOffsetS)});
+    return subst(tr("ETA {0}"), {session::clockTime(finishAtMs, utcOffsetS)});
 }
 
 std::string stateText(const FileRow& row, uint64_t nowMs, long utcOffsetS)
@@ -505,7 +504,8 @@ std::string expiryText(uint64_t atMs, uint64_t nowMs, long utcOffsetS)
     if (localDay(atMs, utcOffsetS) == localDay(nowMs, utcOffsetS))
         return session::clockTime(atMs, utcOffsetS) + " (" + session::sessionLength(left) + ")";
     uint64_t days = left / (24ull * 3600 * 1000);
-    std::string in = days >= 1 ? std::to_string(days) + (days == 1 ? " day" : " days") : session::sessionLength(left);
+    std::string in = days >= 1 ? subst(trn("{0} day", "{0} days", (unsigned long)days), {std::to_string(days)})
+                               : session::sessionLength(left);
     return monthDay(atMs, utcOffsetS) + " (" + in + ")";
 }
 

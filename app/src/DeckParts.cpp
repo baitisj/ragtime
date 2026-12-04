@@ -13,6 +13,7 @@
 #include <wx/tglbtn.h>
 #include <wx/sizer.h>
 
+#include "Language.h"
 #include "Theme.h"
 
 using namespace ragtime;
@@ -756,7 +757,11 @@ void ReductionBar::setReduction(double db)
 namespace
 {
 const char* const REDUCTION_TOP = "20 dB";
-const char* const REDUCTION_MID = "target 3\xE2\x80\x93" "6";
+// "target 3-6", with an en dash.
+wxString reductionMid()
+{
+    return wxString::Format(_("target %s"), wxString::FromUTF8("3\xE2\x80\x93" "6"));
+}
 } // namespace
 
 wxSize ReductionBar::textNeeds() const
@@ -765,7 +770,7 @@ wxSize ReductionBar::textNeeds() const
     // between them; under the bar and the bracket.
     const wxFont font = deckart::readoutFont(this, 6.8);
     const int ends = std::max(deckart::textSize(this, font, "0").x, deckart::textSize(this, font, REDUCTION_TOP).x);
-    const int mid = deckart::textSize(this, font, wxString::FromUTF8(REDUCTION_MID)).x;
+    const int mid = deckart::textSize(this, font, reductionMid()).x;
     return wxSize(mid + 2 * (ends + FromDIP(10)), FromDIP(18) + FromDIP(7) + deckart::lineHeight(this, font));
 }
 
@@ -800,7 +805,7 @@ void ReductionBar::paint(wxGraphicsContext& gc, const wxSize& size)
     gc.GetTextExtent(top, &tw, &th);
     gc.DrawText(top, size.x - tw, ty);
     gc.SetFont(deckart::readoutFont(this, 6.8), c.green);
-    wxString mid = wxString::FromUTF8(REDUCTION_MID);
+    wxString mid = reductionMid();
     gc.GetTextExtent(mid, &tw, &th);
     gc.DrawText(mid, (size.x - tw) / 2, ty);
 }
@@ -850,10 +855,11 @@ void PitchScope::paint(wxGraphicsContext& gc, const wxSize& size)
         gc.StrokeLine(l + w * i / 4.0, t, l + w * i / 4.0, t + h);
     }
     gc.SetFont(deckart::readoutFont(this, 6.5), label);
-    gc.DrawText("pitch", l + 2, t);
+    gc.DrawText(_("pitch"), l + 2, t);
     double tw = 0, th = 0;
-    gc.GetTextExtent("now", &tw, &th);
-    gc.DrawText("now", l + w - tw - 2, t + h - th);
+    const wxString now = _("now");
+    gc.GetTextExtent(now, &tw, &th);
+    gc.DrawText(now, l + w - tw - 2, t + h - th);
 
     // The trace: one segment a frame, joined while voiced.
     const double lo = std::log(SCOPE_LOW_HZ), hi = std::log(SCOPE_HIGH_HZ);
@@ -922,8 +928,8 @@ void AirtimeBar::paint(wxGraphicsContext& gc, const wxSize& size)
     // scale where they don't run into them.
     gc.SetFont(deckart::readoutFont(this, 6.8), c.dimInk);
     double ty = barH + FromDIP(2);
-    wxString max = wxString::FromUTF8(ragtime::deck::clockText(bar_.maxSeconds)) + " max";
-    if (bar_.maxSeconds < 60) max = wxString::Format("%g s max", std::round(bar_.maxSeconds));
+    wxString max = wxString::Format(_("%s max"), wxString::FromUTF8(ragtime::deck::clockText(bar_.maxSeconds)));
+    if (bar_.maxSeconds < 60) max = wxString::Format(_("%g s max"), std::round(bar_.maxSeconds));
     double mw = 0, mh = 0;
     gc.GetTextExtent(max, &mw, &mh);
     const double maxX = std::max(0.0, std::min(size.x - mw, mark - mw / 2));
@@ -1015,7 +1021,7 @@ wxSize TalkButton::textNeeds() const
     const wxFont caption = deckart::captionFont(this, 9.5);
     const int th = deckart::lineHeight(this, caption);
     const int clock = deckart::textSize(this, deckart::readoutFont(this, 12.0), "00:00").x;
-    const int words = std::max(deckart::captionTextWidth(this, caption, "TO TALK", dip(1.4)), clock);
+    const int words = std::max(deckart::captionTextWidth(this, caption, _("TO TALK"), dip(1.4)), clock);
     const double r = std::max(words / 1.6, 3.6 * th / 2.0);
     const int side = (int)std::ceil(2 * (r + FromDIP(8)));
     return wxSize(side, side);
@@ -1042,10 +1048,11 @@ void TalkButton::paint(wxGraphicsContext& gc, const wxSize& size)
     wxColour ink = rgb(0xfbefd6);
     gc.SetFont(deckart::captionFont(this, 9.5), ink);
     double tw = 0, th = 0;
-    gc.GetTextExtent("PUSH", &tw, &th);
+    const wxString push = _("PUSH");
+    gc.GetTextExtent(push, &tw, &th);
     double y = cy - th * (clock_.empty() ? 1.0 : 1.55);
-    deckart::drawCaption(gc, "PUSH", cx, y, dip(1.4));
-    deckart::drawCaption(gc, "TO TALK", cx, y + th, dip(1.4));
+    deckart::drawCaption(gc, push, cx, y, dip(1.4));
+    deckart::drawCaption(gc, _("TO TALK"), cx, y + th, dip(1.4));
     if (!clock_.empty())
     {
         gc.SetFont(deckart::readoutFont(this, 12.0), ink);

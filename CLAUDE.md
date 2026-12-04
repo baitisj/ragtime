@@ -377,6 +377,32 @@ into the APK, so rebuild it after changing them.
   to 4, 8 or 12 kHz, or Auto fits it past the filter's high edge
   (`ear::AutoSpan`; FM and AM start at 8 kHz, and on FM the Ear draws
   and sets no filter).
+- Translations (2026-12-04, Jeff's ask: French): the app speaks the
+  system's language, or the one in Settings > Station > Language
+  (`/Window/Language`, from the next start; `app/src/Language`). Catalogs
+  are gettext's in `po/` (`LINGUAS`, `fr.po`, the template
+  `ragtime.pot`), compiled by `po/Translations.cmake` into
+  `locale/<lang>/LC_MESSAGES/ragtime.mo` beside the program (share/locale
+  in the AppImage, `Resources/<lang>.lproj` on the Mac) with
+  wxWidgets' own `wxstd.mo`; Ragtime's catalog is searched first.
+  Only translations change: the C locale stays, so numbers parse and print
+  as before; on GTK `LC_MESSAGES` alone follows the language, for GTK's
+  own buttons. In the app `_()` (ASCII), `wtr()` (UTF-8 literals) and
+  `wxPLURAL`; in core `tr`, `trn` and `subst` with `{0}` places (French
+  moves them), `RT_N_` for tables translated where shown, `colon()` for a
+  joined ": " (French spaces it), `shortMonth`, and `dateText` for `%b`.
+  Never translated: what goes on the air (Q-codes, "Please send ... again",
+  roll-call and seal records), the flight recorder's notes and burst
+  labels as recorded, config keys, plugin logs and reports. After
+  changing strings, `cmake --build build --target ragtime_po_update`
+  regenerates the template and merges it into each `.po`; translate the
+  new and fuzzy entries and keep `msgfmt --check` clean. French terms:
+  Diffusion (Broadcast), rapport (gear), boîte de vitesses, appel (roll
+  call), annonce, Main (Hand), sceau, réparation, salve (burst), morceau
+  (piece), radio (rig), cadran (dial), Oreille (Ear), Trafic récent,
+  extensions (plugins), S/B; ragchew, Globus, Telautograph, D2G, locator
+  and Q-codes stay as they are. Every dialog still fits 1366x768 in
+  French.
 - Spelling (2026-11-30, Spud's ask through Jeff: the system's own
   checker when installed): `text::SpellCheck` (core,
   `core/src/text/Spelling`) picks the words worth looking up (nothing
@@ -789,6 +815,7 @@ into the APK, so rebuild it after changing them.
 | `cmake/` | CMake helpers. `ragtime_warnings(<target>)` gives every target `-Wall -Wextra` and, with `RAGTIME_WERROR` (on by default), `-Werror`; `Toolchain-mingw64.cmake` (the Windows cross build), `BuildWxWidgets.cmake` (wxWidgets 3.2.9, 3.2.11 on the Mac, cloned and built statically with `-DRAGTIME_BUILD_WX=ON`), `BuildHamlib.cmake` (Hamlib 4.7.2, as Data2G's packages carry, cloned and built statically with autotools, `-DRAGTIME_BUILD_HAMLIB=ON`, for the AppImage, Windows and the Mac; its poll thread, on by default since 4.6, is turned off when the rig opens), `BuildImageLibs.cmake` (OpenJPEG 2.5.3, libwebp 1.4.0, libde265 1.0.15 and libheif 1.18.2 cloned and built statically, `-DRAGTIME_BUILD_IMAGE_LIBS=ON`), `EmbedFile.cmake` (the window icon built in), `BuildSotto.cmake` (libsotto built when configuring, if missing), `FetchOpenJpeg.cmake` (OpenJPEG 2.5.3 alone, cloned and built in, `-DRAGTIME_FETCH_OPENJPEG=ON`: JPEG 2000 with no WebP or HEIF, as the Android app builds its pictures) |
 | `packaging/` | Release recipes: `linux/make-appimage.sh` (with `ragtime.desktop`), `windows/make-zip.sh` (with the zip's `README.txt`), `macos/make-zip.sh` (on a Mac; the bundle's CMake, `Info.plist.in`, the icon, `check-bundle.py`, `entitlements.plist` and `build-sotto.sh` for the dylibs are beside it; Developer ID signing and notarization with `MACOS_SIGN_IDENTITY` and `MACOS_NOTARY_PROFILE`). All write to `dist/`, named by `release-name.sh`. `sotto.sh` pins sotto's commit and `build-sotto.sh` builds libsotto (needing only libm; its licences, sotto's and KISS FFT's, go beside it) |
 | `docs/` | The specs and how-tos: the protocol, Data2G, the gearshift, seals, Cool-chic, the flight recorder, the Mac and Android. Change them in the same PR as the code they describe. `docs/images/readme/` holds the README's screenshots, taken on the bench (`ragtime_fake_air`) at 1366×768 and squeezed with `pngquant`; retake one when its screen changes much |
+| `po/` | The translations: `LINGUAS` (the languages), `fr.po` (French), `ragtime.pot` (the template, from `ragtime_pot`) and `Translations.cmake` (compiling them, and the `ragtime_pot` and `ragtime_po_update` targets) |
 
 The version is `project(ragtime VERSION ...)` in the top-level
 `CMakeLists.txt`; core gets it from the generated `ragtime/Version.h`.
@@ -797,7 +824,8 @@ The version is `project(ragtime VERSION ...)` in the top-level
 
 Ubuntu 24.04 needs `build-essential cmake pkg-config libwxgtk3.2-dev
 libgtk-3-dev libhamlib-dev libpipewire-0.3-dev libopenjp2-7-dev
-libwebp-dev libheif-dev libheif-plugin-libde265 git` (GTK for the ham phrase
+libwebp-dev libheif-dev libheif-plugin-libde265 gettext git` (gettext's
+msgfmt for the translations, or English only; GTK for the ham phrase
 highlight in the entry lines, `PhraseHighlight`; Hamlib for Settings >
 Rig, or `-DRAGTIME_HAMLIB=OFF` to build without it; PipeWire's headers
 for the Ear, or `-DRAGTIME_PIPEWIRE=OFF`. The Ear loads libpipewire when

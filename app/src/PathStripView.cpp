@@ -1,3 +1,4 @@
+#include "Language.h"
 #include "PathStripView.h"
 
 #include <algorithm>
@@ -90,7 +91,7 @@ int PathStripView::labelWidth() const
 {
     wxClientDC dc(const_cast<PathStripView*>(this));
     dc.SetFont(GetFont());
-    return dc.GetTextExtent("Dial ?").x + FromDIP(6);
+    return dc.GetTextExtent(_("Dial ?")).x + FromDIP(6);
 }
 
 int PathStripView::rowHeight() const
@@ -125,7 +126,7 @@ void PathStripView::onPaint()
 
     if (strip_.bands.empty())
     {
-        dc.DrawText(wxString::Format("Not in the path log for the last %u days", (unsigned)strip_.days), 0, 0);
+        dc.DrawText(wxString::Format(_("Not in the path log for the last %u days"), (unsigned)strip_.days), 0, 0);
         return;
     }
 
@@ -138,7 +139,7 @@ void PathStripView::onPaint()
     int y = 0;
     for (const BandRow& band : strip_.bands)
     {
-        wxString label = band.band.empty() ? wxString("Dial ?") : utf8(band.band);
+        wxString label = band.band.empty() ? _("Dial ?") : utf8(band.band);
         dc.SetTextForeground(ink);
         dc.DrawText(label, 0, y + (row - dc.GetCharHeight()) / 2);
         dc.SetPen(*wxTRANSPARENT_PEN);
@@ -200,21 +201,23 @@ void PathStripView::onMotion(const wxPoint& at)
         {
             const BandRow& b = strip_.bands[band];
             const HourCell& c = b.hours[hour];
-            std::string text = (b.band.empty() ? std::string("Band not known") : b.band) + ", " + hourText(hour)
+            std::string text = (b.band.empty() ? std::string(tr("Band not known")) : b.band) + ", " + hourText(hour)
                                + "\xE2\x80\x93" + hourText(hour + 1) + "Z";
             if (showsLocal())
                 text += " (" + localText(hour, true) + "\xE2\x80\x93" + localText(hour + 1, true) + " " + localZone_
                         + ")";
-            text += ": ";
+            text += colon();
             if (c.bursts == 0)
             {
-                text += "not heard";
+                text += tr("not heard");
             }
             else
             {
-                text += std::to_string(c.bursts) + (c.bursts == 1 ? " burst" : " bursts") + " on "
-                        + std::to_string(c.days) + (c.days == 1 ? " day" : " days");
-                if (c.medianDb) text += ", median " + ragtime::gearbox::formatDb(*c.medianDb);
+                const std::string bursts =
+                    subst(trn("{0} burst", "{0} bursts", (unsigned long)c.bursts), {std::to_string(c.bursts)});
+                const std::string days = subst(trn("{0} day", "{0} days", (unsigned long)c.days), {std::to_string(c.days)});
+                text += subst(tr("{0} on {1}"), {bursts, days});
+                if (c.medianDb) text += subst(tr(", median {0}"), {ragtime::gearbox::formatDb(*c.medianDb)});
             }
             tip = utf8(text);
         }

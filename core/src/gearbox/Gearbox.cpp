@@ -1,4 +1,5 @@
 #include "ragtime/gearbox/Gearbox.h"
+#include "ragtime/Translate.h"
 
 #include <algorithm>
 #include <cmath>
@@ -244,7 +245,7 @@ std::string formatDb(double dB)
 
 std::string gearLabel(const Gear& gear)
 {
-    return "Gear " + (gear.name.empty() ? gear.mode : gear.name);
+    return subst(tr("Gear {0}"), {gear.name.empty() ? gear.mode : gear.name});
 }
 
 void PathSnr::record(double dB)

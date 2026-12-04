@@ -1,3 +1,4 @@
+#include "Language.h"
 #include "WatchDialog.h"
 
 #include <wx/button.h>
@@ -20,16 +21,16 @@ std::string callIn(const wxTextCtrl* entry)
 } // namespace
 
 WatchDialog::WatchDialog(wxWindow* parent, const std::vector<std::string>& calls)
-    : wxDialog(parent, wxID_ANY, "Watch list")
+    : wxDialog(parent, wxID_ANY, _("Watch list"))
 {
     auto* intro = new wxStaticText(this, wxID_ANY,
-                                   "A bell on each of these stations, heard before or not: a notification when "
-                                   "one is heard on D2G after half an hour or more of quiet, or sends QRV.");
+                                   _("A bell on each of these stations, heard before or not: a notification when "
+                                   "one is heard on D2G after half an hour or more of quiet, or sends QRV."));
     intro->Wrap(FromDIP(360));
 
     entry_ = new wxTextCtrl(this, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxTE_PROCESS_ENTER);
     entry_->SetHint("KC2G");
-    add_ = new wxButton(this, wxID_ADD, "Add");
+    add_ = new wxButton(this, wxID_ADD, _("Add"));
     auto* addRow = new wxBoxSizer(wxHORIZONTAL);
     addRow->Add(entry_, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
     addRow->Add(add_, 0, wxALIGN_CENTER_VERTICAL);
@@ -37,7 +38,7 @@ WatchDialog::WatchDialog(wxWindow* parent, const std::vector<std::string>& calls
     list_ = new wxListBox(this, wxID_ANY, wxDefaultPosition, wxSize(-1, FromDIP(180)), 0, nullptr,
                           wxLB_SINGLE | wxLB_SORT);
     for (const std::string& call : calls) list_->Append(wxString::FromUTF8(call));
-    remove_ = new wxButton(this, wxID_REMOVE, "Remove");
+    remove_ = new wxButton(this, wxID_REMOVE, _("Remove"));
 
     auto* sizer = new wxBoxSizer(wxVERTICAL);
     sizer->Add(intro, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 12);

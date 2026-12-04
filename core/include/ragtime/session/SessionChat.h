@@ -55,6 +55,7 @@
 #include "ragtime/history/History.h"
 #include "ragtime/link/HostLink.h"
 #include "ragtime/protocol/Reactions.h"
+#include "ragtime/Translate.h"
 #include "ragtime/protocol/Records.h"
 #include "ragtime/protocol/Stream.h"
 #include "ragtime/session/StreamLog.h"
@@ -175,7 +176,7 @@ struct Message
 };
 
 // "Queued", "Sent", "Delivered", "Not delivered"; "" for one heard.
-const char* stateLabel(Message::State state);
+std::string stateLabel(Message::State state);
 
 // What else rides in a session beside its messages: session files
 // (package G). Records SessionChat doesn't take itself go to it, and it
@@ -494,7 +495,7 @@ public:
         // 2026-11-14). Empty otherwise.
         std::string hint;
     };
-    static constexpr const char* LOST_HINT = "Session lost; try Broadcast";
+    static constexpr const char* LOST_HINT = RT_N_("Session lost; try Broadcast");
     // utcOffsetS turns the clock times into local time.
     Strip strip(uint64_t nowMs, long utcOffsetS = 0) const;
 

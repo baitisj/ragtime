@@ -15,6 +15,7 @@
 #include "../Theme.h"
 #include "ragtime/globus/Globe.h"
 #include "ragtime/globus/Sun.h"
+#include "../Language.h"
 
 namespace
 {
@@ -38,7 +39,7 @@ GlobusPanel::GlobusPanel(wxWindow* parent, wxWindowID id)
     followThemeBackground(this, wxSYS_COLOUR_WINDOW);
     toggle_ = new GlobusToggle(this);
     time_ = new wxStaticText(this, wxID_ANY, "");
-    time_->SetToolTip("The time the globe is lit for, in UTC and your local time");
+    time_->SetToolTip(_("The time the globe is lit for, in UTC and your local time"));
     view_ = new GlobusView(this);
     caption_ = new wxStaticText(this, wxID_ANY, "", wxDefaultPosition, wxDefaultSize,
                                 wxALIGN_CENTRE_HORIZONTAL | wxST_NO_AUTORESIZE);
@@ -181,7 +182,7 @@ void GlobusPanel::updateCaption()
     std::string text = ragtime::globus::caption(home_, callsign_, locator_, current_);
     if (ragtime::globus::tidyLocator(home_).empty() && callsign_.empty())
     {
-        text = "Set your locator to see the paths";
+        text = tr("Set your locator to see the paths");
     }
     captionText_ = text;
     captionWidth_ = -1;

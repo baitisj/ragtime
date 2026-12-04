@@ -20,6 +20,7 @@
 
 #include "HostConnection.h"
 #include "ragtime/radio/Bands.h"
+#include "Language.h"
 
 using namespace ragtime;
 
@@ -122,7 +123,7 @@ void DialMenu::load(bool force)
     std::string text;
     if (!in.IsOpened())
     {
-        readProblem_ = "Ragtime can't read " + path_;
+        readProblem_ = subst(tr("Ragtime can't read {0}"), {path_});
         return;
     }
     char buffer[4096];
@@ -156,13 +157,15 @@ std::optional<uint64_t> DialMenu::pending(std::optional<uint64_t> dial)
 
 std::string DialMenu::tip() const
 {
-    std::string tip = "Click for your hot frequencies and tune the rig to one. Right-click to edit the list or type "
-                      "a frequency (Custom). Ctrl with the mouse wheel steps 1 kHz, Shift 10 kHz. A 500 or wide "
-                      "after a frequency in the list sets the 500 Hz switch when you pick it.\n"
-                      "The list: " + path_ + (fromFile_ ? "" : " (Ragtime's starting list until you edit it)");
+    std::string tip = tr("Click for your hot frequencies and tune the rig to one. Right-click to edit the list or type "
+                         "a frequency (Custom). Ctrl with the mouse wheel steps 1 kHz, Shift 10 kHz. A 500 or wide "
+                         "after a frequency in the list sets the 500 Hz switch when you pick it.")
+                      + "\n"
+                      + subst(fromFile_ ? tr("The list: {0}") : tr("The list: {0} (Ragtime's starting list until you edit it)"),
+                              {path_});
     if (!readProblem_.empty()) tip += "\n" + readProblem_;
-    for (size_t i = 0; i < list_.problems.size() && i < 5; i++) tip += "\nSkipped, " + list_.problems[i];
-    if (list_.problems.size() > 5) tip += "\n... and " + std::to_string(list_.problems.size() - 5) + " more";
+    for (size_t i = 0; i < list_.problems.size() && i < 5; i++) tip += "\n" + subst(tr("Skipped, {0}"), {list_.problems[i]});
+    if (list_.problems.size() > 5) tip += "\n" + subst(tr("... and {0} more"), {std::to_string(list_.problems.size() - 5)});
     return tip;
 }
 
@@ -192,7 +195,7 @@ void DialMenu::showMenu(bool full)
     {
         if (!can)
         {
-            menu.Append(wxID_ANY, "The rig isn't answering: Ragtime can't tune it now")->Enable(false);
+            menu.Append(wxID_ANY, _("The rig isn't answering: Ragtime can't tune it now"))->Enable(false);
             menu.AppendSeparator();
         }
         int id = ID_FIRST;
@@ -210,11 +213,11 @@ void DialMenu::showMenu(bool full)
             text.Replace("&", "&&");
             menu.Append(id++, text)->Enable(can);
         }
-        if (list_.entries.empty()) menu.Append(wxID_ANY, "No frequencies in the list: Edit... to add some")->Enable(false);
+        if (list_.entries.empty()) menu.Append(wxID_ANY, _("No frequencies in the list: Edit... to add some"))->Enable(false);
         menu.AppendSeparator();
     }
-    menu.Append(ID_EDIT, wxString::FromUTF8("Edit\xe2\x80\xa6"));
-    menu.Append(ID_CUSTOM, wxString::FromUTF8("Custom\xe2\x80\xa6"))->Enable(can);
+    menu.Append(ID_EDIT, wxString::FromUTF8(tr("Edit\xe2\x80\xa6")));
+    menu.Append(ID_CUSTOM, wxString::FromUTF8(tr("Custom\xe2\x80\xa6")))->Enable(can);
     const int picked = button_->GetPopupMenuSelectionFromUser(menu, full ? wxPoint(0, button_->GetSize().y)
                                                                          : wxDefaultPosition);
     if (picked == ID_CUSTOM)
@@ -250,7 +253,7 @@ void DialMenu::custom()
     wxString value = base ? utf8(radio::formatMHz(*base)) : wxString();
     for (;;)
     {
-        wxTextEntryDialog ask(button_, "Tune the rig to (MHz, or say kHz or Hz):", "Custom frequency", value);
+        wxTextEntryDialog ask(button_, _("Tune the rig to (MHz, or say kHz or Hz):"), _("Custom frequency"), value);
         if (ask.ShowModal() != wxID_OK) return;
         value = ask.GetValue();
         if (std::optional<uint64_t> hz = radio::parseFrequency(std::string(value.utf8_str())))
@@ -258,9 +261,10 @@ void DialMenu::custom()
             tuneTo(*hz, "custom");
             return;
         }
-        wxMessageBox("\"" + value + "\" isn't a frequency Ragtime can tune to. Type it in MHz, such as 7.066, or "
-                     "say kHz or Hz, such as 7066 kHz.",
-                     "Custom frequency", wxOK | wxICON_WARNING, button_);
+        wxMessageBox(wxString::Format(_("\"%s\" isn't a frequency Ragtime can tune to. Type it in MHz, such as 7.066, or "
+                                        "say kHz or Hz, such as 7066 kHz."),
+                                      value),
+                     _("Custom frequency"), wxOK | wxICON_WARNING, button_);
     }
 }
 
@@ -305,14 +309,14 @@ bool DialMenu::ensureFile(std::string& why)
     if (file.FileExists()) return true;
     if (!wxFileName::DirExists(file.GetPath()) && !wxFileName::Mkdir(file.GetPath(), wxS_DIR_DEFAULT, wxPATH_MKDIR_FULL))
     {
-        why = "Ragtime couldn't make the folder " + std::string(file.GetPath().utf8_str());
+        why = subst(tr("Ragtime couldn't make the folder {0}"), {std::string(file.GetPath().utf8_str())});
         return false;
     }
     wxFFile out(file.GetFullPath(), "wb");
     const std::string seed = radio::HOT_FREQUENCIES_SEED;
     if (!out.IsOpened() || !out.Write(seed.data(), seed.size()) || !out.Close())
     {
-        why = "Ragtime couldn't write " + path_;
+        why = subst(tr("Ragtime couldn't write {0}"), {path_});
         return false;
     }
     load(true);
@@ -324,15 +328,15 @@ void DialMenu::edit()
     std::string why;
     if (!ensureFile(why))
     {
-        wxMessageBox(utf8(why), "Hot frequencies", wxOK | wxICON_WARNING, button_);
+        wxMessageBox(utf8(why), _("Hot frequencies"), wxOK | wxICON_WARNING, button_);
         return;
     }
     launches_ = radio::editorLaunches(desktop(), path_, env("EDITOR"), env("TERMINAL"), env("XDG_CURRENT_DESKTOP"),
                                       found("nano"));
     if (!launch(0))
-        wxMessageBox(utf8("Ragtime found no terminal or text editor to open the list with. It is a plain text file, "
-                          "one frequency in MHz per line:\n\n" + path_),
-                     "Hot frequencies", wxOK | wxICON_INFORMATION, button_);
+        wxMessageBox(utf8(tr("Ragtime found no terminal or text editor to open the list with. It is a plain text file, "
+                             "one frequency in MHz per line:") + "\n\n" + path_),
+                     _("Hot frequencies"), wxOK | wxICON_INFORMATION, button_);
 }
 
 bool DialMenu::launch(size_t from)

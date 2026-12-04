@@ -1,5 +1,6 @@
 // The deck's meters and push to talk: see Meters.h.
 #include "ragtime/deck/Meters.h"
+#include "ragtime/Translate.h"
 
 #include <algorithm>
 #include <cmath>
@@ -142,7 +143,7 @@ std::string clockText(double seconds)
 
 std::string AirBar::words() const
 {
-    return clockText(airSeconds) + " of air for " + clockText(speechSeconds) + " of speech";
+    return subst(tr("{0} of air for {1} of speech"), {clockText(airSeconds), clockText(speechSeconds)});
 }
 
 } // namespace deck

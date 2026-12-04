@@ -1,3 +1,4 @@
+#include "Language.h"
 #include "Thresholds.h"
 
 #include <string>
@@ -83,26 +84,26 @@ bool loadThresholds(const wxString& path, ragtime::gearbox::SubmodeTable& table,
     wxFile file;
     if (!wxFileName::FileExists(path) || !file.Open(path))
     {
-        error = "can't open " + path;
+        error = wxString::Format(_("can't open %s"), path);
         return false;
     }
     const wxFileOffset length = file.Length();
     if (length <= 0 || length > MAX_FILE_BYTES)
     {
-        error = path + " is empty or too big to be a thresholds file";
+        error = wxString::Format(_("%s is empty or too big to be a thresholds file"), path);
         return false;
     }
     std::string text(static_cast<std::size_t>(length), '\0');
     if (file.Read(&text[0], static_cast<std::size_t>(length)) != length)
     {
-        error = "can't read " + path;
+        error = wxString::Format(_("can't read %s"), path);
         return false;
     }
 
     std::string why;
     if (!table.parseJson(text, &why))
     {
-        error = wxFileName(path).GetFullName() + ": " + wxString::FromUTF8(why);
+        error = wxFileName(path).GetFullName() + wxString::FromUTF8(colon()) + wxString::FromUTF8(why);
         return false;
     }
     return true;

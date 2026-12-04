@@ -13,6 +13,7 @@ function(ragtime_test name)
 endfunction()
 
 ragtime_test(ragtime_version_test VersionTest.cpp)
+ragtime_test(ragtime_translate_test TranslateTest.cpp)
 ragtime_test(ragtime_android_client_test android/AndroidClientTest.cpp
     ${PROJECT_SOURCE_DIR}/platform/android/AndroidClient.cpp
     ${PROJECT_SOURCE_DIR}/platform/android/AndroidFiles.cpp

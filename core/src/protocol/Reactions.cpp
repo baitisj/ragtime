@@ -1,4 +1,5 @@
 #include "ragtime/protocol/Reactions.h"
+#include "ragtime/Translate.h"
 
 #include <algorithm>
 
@@ -11,26 +12,26 @@ const std::vector<ReactionEntry>& reactionPalette()
 {
     // Jeff, 2026-10-26: twelve emoji, then ham words shown as chips.
     static const std::vector<ReactionEntry> palette = {
-        {1, "\xF0\x9F\x91\x8D", "thumbs up", false},
-        {2, "\xE2\x9D\xA4\xEF\xB8\x8F", "heart", false},
-        {3, "\xF0\x9F\x98\x82", "laughing", false},
-        {4, "\xF0\x9F\x98\xAE", "wow", false},
-        {5, "\xF0\x9F\x98\xA2", "sad", false},
-        {6, "\xF0\x9F\x8E\x89", "hooray", false},
-        {7, "\xF0\x9F\x91\x8F", "applause", false},
-        {8, "\xF0\x9F\x99\x8F", "thanks", false},
-        {9, "\xF0\x9F\x91\x8B", "wave", false},
-        {10, "\xE2\x98\x95", "coffee", false},
-        {11, "\xF0\x9F\x93\xBB", "radio", false},
-        {12, "\xE2\x9A\xA1", "lightning", false},
-        {13, "73", "best regards", true},
-        {14, "88", "love and kisses", true},
-        {15, "RR", "roger, received", true},
-        {16, "QSL", "I confirm", true},
-        {17, "TU", "thank you", true},
-        {18, "FB", "fine business", true},
-        {19, "HI HI", "laughing, in CW", true},
-        {20, "QRZ?", "who is calling?", true},
+        {1, "\xF0\x9F\x91\x8D", RT_N_("thumbs up"), false},
+        {2, "\xE2\x9D\xA4\xEF\xB8\x8F", RT_N_("heart"), false},
+        {3, "\xF0\x9F\x98\x82", RT_N_("laughing"), false},
+        {4, "\xF0\x9F\x98\xAE", RT_N_("wow"), false},
+        {5, "\xF0\x9F\x98\xA2", RT_N_("sad"), false},
+        {6, "\xF0\x9F\x8E\x89", RT_N_("hooray"), false},
+        {7, "\xF0\x9F\x91\x8F", RT_N_("applause"), false},
+        {8, "\xF0\x9F\x99\x8F", RT_N_("thanks"), false},
+        {9, "\xF0\x9F\x91\x8B", RT_N_("wave"), false},
+        {10, "\xE2\x98\x95", RT_N_("coffee"), false},
+        {11, "\xF0\x9F\x93\xBB", RT_N_("radio"), false},
+        {12, "\xE2\x9A\xA1", RT_N_("lightning"), false},
+        {13, "73", RT_N_("best regards"), true},
+        {14, "88", RT_N_("love and kisses"), true},
+        {15, "RR", RT_N_("roger, received"), true},
+        {16, "QSL", RT_N_("I confirm"), true},
+        {17, "TU", RT_N_("thank you"), true},
+        {18, "FB", RT_N_("fine business"), true},
+        {19, "HI HI", RT_N_("laughing, in CW"), true},
+        {20, "QRZ?", RT_N_("who is calling?"), true},
     };
     return palette;
 }

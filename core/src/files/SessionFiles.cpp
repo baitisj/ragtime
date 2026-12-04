@@ -1,4 +1,5 @@
 // Offer, answer, data, saved, cancel and expiry for files in a session.
+#include "ragtime/Translate.h"
 // Ported from Glissando's Data2GFileTransfer; see the header.
 #include "ragtime/files/SessionFiles.h"
 
@@ -25,7 +26,7 @@ constexpr size_t FINISHED_KEPT = 64;
 
 const char* const FALLBACK_NAME = "received-file";
 
-const char* const NOT_ALLOWED = "Sending is not allowed here.";
+const char* const NOT_ALLOWED = RT_N_("Sending is not allowed here.");
 
 // The length of the UTF-8 sequence starting at text[at], or 0 when it is
 // not a whole, valid one.
@@ -311,12 +312,12 @@ uint64_t SessionFiles::offer(const std::string& peer, const std::string& path, u
 {
     if (peer.empty())
     {
-        error = "No station to send the file to.";
+        error = tr("No station to send the file to.");
         return 0;
     }
     if (inhibited_)
     {
-        error = NOT_ALLOWED;
+        error = tr(NOT_ALLOWED);
         return 0;
     }
 
@@ -324,24 +325,24 @@ uint64_t SessionFiles::offer(const std::string& peer, const std::string& path, u
     std::error_code ec;
     if (!std::filesystem::is_regular_file(file, ec))
     {
-        error = "\"" + path + "\" is not a file that can be sent.";
+        error = subst(tr("\"{0}\" is not a file that can be sent."), {path});
         return 0;
     }
     uint64_t size = std::filesystem::file_size(file, ec);
     if (ec)
     {
-        error = "\"" + path + "\" could not be read: " + ec.message();
+        error = subst(tr("\"{0}\" could not be read: {1}"), {path, ec.message()});
         return 0;
     }
     if (size > MAX_FILE_BYTES)
     {
-        error = "\"" + path + "\" is larger than the 300 KB Ragtime sends over HF.";
+        error = subst(tr("\"{0}\" is larger than the 300 KB Ragtime sends over HF."), {path});
         return 0;
     }
     protocol::Digest digest{};
     if (!fileDigest(file, size, digest))
     {
-        error = "\"" + path + "\" could not be read.";
+        error = subst(tr("\"{0}\" could not be read."), {path});
         return 0;
     }
 
@@ -614,13 +615,13 @@ bool SessionFiles::openPart(Entry& entry, const std::string& path, std::string& 
     std::filesystem::path part = freePart(path);
     if (part.empty())
     {
-        error = "No part file could be made beside \"" + path + "\".";
+        error = subst(tr("No part file could be made beside \"{0}\"."), {path});
         return false;
     }
     entry.out.open(part, std::ios::binary | std::ios::trunc);
     if (!entry.out)
     {
-        error = "\"" + utf8FromPath(part) + "\" could not be written.";
+        error = subst(tr("\"{0}\" could not be written."), {utf8FromPath(part)});
         return false;
     }
     entry.part = part;
@@ -646,13 +647,13 @@ bool SessionFiles::accept(uint64_t id, const std::string& path, std::string& err
     if (entry == nullptr || entry->transfer.outgoing || entry->transfer.state != FileTransfer::State::Asking)
     {
         error = entry != nullptr && entry->transfer.state == FileTransfer::State::Expired
-                    ? "The offer has expired."
-                    : "The offer is no longer open.";
+                    ? tr("The offer has expired.")
+                    : tr("The offer is no longer open.");
         return false;
     }
     if (inhibited_)
     {
-        error = NOT_ALLOWED;
+        error = tr(NOT_ALLOWED);
         return false;
     }
     for (const Entry& other : entries_)
@@ -661,7 +662,7 @@ bool SessionFiles::accept(uint64_t id, const std::string& path, std::string& err
         if (&other != entry && !o.outgoing && o.state == FileTransfer::State::Receiving && o.path == path)
         {
             // Left open, for another name.
-            error = "Another file is being saved as \"" + path + "\".";
+            error = subst(tr("Another file is being saved as \"{0}\"."), {path});
             return false;
         }
     }
@@ -763,7 +764,7 @@ bool SessionFiles::enough(uint64_t id)
         std::error_code ec;
         std::filesystem::remove(entry->part, ec);
         queueCancel(*entry, CancelReason::ReceiverFailed);
-        finish(*entry, FileTransfer::State::Failed, "\"" + utf8FromPath(entry->part) + "\" could not be written.");
+        finish(*entry, FileTransfer::State::Failed, subst(tr("\"{0}\" could not be written."), {utf8FromPath(entry->part)}));
         return true;
     }
     queueCancel(*entry, CancelReason::ReceiverHasEnough);
@@ -771,7 +772,7 @@ bool SessionFiles::enough(uint64_t id)
     {
         std::error_code ec;
         std::filesystem::remove(entry->part, ec);
-        finish(*entry, FileTransfer::State::Failed, "\"" + t.path + "\" could not be saved.");
+        finish(*entry, FileTransfer::State::Failed, subst(tr("\"{0}\" could not be saved."), {t.path}));
         return true;
     }
     t.enough = true;
@@ -864,7 +865,7 @@ std::vector<uint8_t> SessionFiles::takeRecords(const std::string& peer, protocol
         protocol::Record record = numbering.record(offer, time);
         if (!protocol::encodeRecord(record, out))
         {
-            finish(entry, FileTransfer::State::Failed, "\"" + t.name + "\" could not be offered.");
+            finish(entry, FileTransfer::State::Failed, subst(tr("\"{0}\" could not be offered."), {t.name}));
             continue;
         }
         entry.offer = record.header.seq;
@@ -904,7 +905,7 @@ bool SessionFiles::takePiece(const std::string& peer, protocol::Numbering& numbe
             cancel.offer = entry.offer;
             cancel.reason = (uint8_t)CancelReason::SenderFailed;
             protocol::encodeRecord(numbering.record(cancel, time), out);
-            finish(entry, FileTransfer::State::Failed, "\"" + t.path + "\" could not be read.");
+            finish(entry, FileTransfer::State::Failed, subst(tr("\"{0}\" could not be read."), {t.path}));
             return true;
         }
 
@@ -1028,7 +1029,7 @@ void SessionFiles::autoAccept(Entry& entry)
     std::filesystem::create_directories(folder, ec);
     std::filesystem::path chosen = freeSavePath(folder, entry.transfer.name);
     std::string path = utf8FromPath(chosen);
-    std::string error = "No free name for \"" + entry.transfer.name + "\" in \"" + into + "\".";
+    std::string error = subst(tr("No free name for \"{0}\" in \"{1}\"."), {entry.transfer.name, into});
     if (!chosen.empty() && openPart(entry, path, error))
     {
         entry.transfer.autoAccepted = true;
@@ -1076,12 +1077,12 @@ void SessionFiles::onRecord(const std::string& peer, const protocol::Record& rec
         {
             // It could not be answered: the far end hears so at once.
             queueCancel(entry, CancelReason::ReceiverFailed);
-            finish(entry, State::Failed, NOT_ALLOWED);
+            finish(entry, State::Failed, tr(NOT_ALLOWED));
         }
         else if (t.size > MAX_FILE_BYTES)
         {
             queueCancel(entry, CancelReason::ReceiverFailed);
-            finish(entry, State::Failed, peer + " offered more than the 300 KB Ragtime takes over HF.");
+            finish(entry, State::Failed, subst(tr("{0} offered more than the 300 KB Ragtime takes over HF."), {peer}));
         }
         else
         {
@@ -1103,7 +1104,7 @@ void SessionFiles::onRecord(const std::string& peer, const protocol::Record& rec
         if (from > t.size)
         {
             queueCancel(*entry, CancelReason::SenderFailed);
-            finish(*entry, State::Failed, t.peer + " asked to carry on past the end of the file.");
+            finish(*entry, State::Failed, subst(tr("{0} asked to carry on past the end of the file."), {t.peer}));
             return;
         }
         entry->in.open(pathFromUtf8(t.path), std::ios::binary);
@@ -1111,7 +1112,7 @@ void SessionFiles::onRecord(const std::string& peer, const protocol::Record& rec
         if (!entry->in)
         {
             queueCancel(*entry, CancelReason::SenderFailed);
-            finish(*entry, State::Failed, "\"" + t.path + "\" could not be opened.");
+            finish(*entry, State::Failed, subst(tr("\"{0}\" could not be opened."), {t.path}));
             return;
         }
         entry->written = from;
@@ -1210,7 +1211,7 @@ void SessionFiles::receive(Entry& entry, const protocol::FileData& data)
     {
         entry.spoiled = true;
         queueCancel(entry, CancelReason::ReceiverFailed);
-        finish(entry, FileTransfer::State::Failed, "\"" + utf8FromPath(entry.part) + "\" could not be written.");
+        finish(entry, FileTransfer::State::Failed, subst(tr("\"{0}\" could not be written."), {utf8FromPath(entry.part)}));
         return;
     }
     t.done += length;
@@ -1236,7 +1237,7 @@ void SessionFiles::completeReceive(Entry& entry)
         std::error_code ec;
         std::filesystem::remove(entry.part, ec);
         queueCancel(entry, CancelReason::ReceiverFailed);
-        finish(entry, FileTransfer::State::Failed, "\"" + t.name + "\" did not match what " + t.peer + " sent.");
+        finish(entry, FileTransfer::State::Failed, subst(tr("\"{0}\" did not match what {1} sent."), {t.name, t.peer}));
         return;
     }
 
@@ -1245,7 +1246,7 @@ void SessionFiles::completeReceive(Entry& entry)
         std::error_code ec;
         std::filesystem::remove(entry.part, ec);
         queueCancel(entry, CancelReason::ReceiverFailed);
-        finish(entry, FileTransfer::State::Failed, "\"" + t.path + "\" could not be saved.");
+        finish(entry, FileTransfer::State::Failed, subst(tr("\"{0}\" could not be saved."), {t.path}));
         return;
     }
 
@@ -1294,7 +1295,7 @@ void SessionFiles::notTaken(const std::string& peer)
     {
         if (entry.transfer.outgoing && entry.transfer.peer == peer && entry.transfer.state == FileTransfer::State::Waiting)
         {
-            finish(entry, FileTransfer::State::NotTaken, peer + "'s client takes no files.");
+            finish(entry, FileTransfer::State::NotTaken, subst(tr("{0}'s client takes no files."), {peer}));
         }
     }
 }
@@ -1309,7 +1310,7 @@ void SessionFiles::sessionEnded(const std::string& peer, uint64_t nowMs)
         if (t.peer == peer) entry.awaitingSaved = false;
         if (t.peer != peer || !t.live()) continue;
         if (t.state == FileTransfer::State::Waiting) entry.sinceMs = nowMs; // for the next session
-        else finish(entry, FileTransfer::State::Failed, "The session with " + peer + " ended.");
+        else finish(entry, FileTransfer::State::Failed, subst(tr("The session with {0} ended."), {peer}));
     }
     stopSent(peer);
 }
@@ -1390,7 +1391,7 @@ void SessionFiles::setInhibited(bool inhibited)
             entry.awaitingSaved = t.state == State::Sending && entry.written >= t.size;
             queueCancel(entry, t.outgoing ? CancelReason::SenderFailed : CancelReason::ReceiverFailed);
         }
-        finish(entry, State::Failed, NOT_ALLOWED);
+        finish(entry, State::Failed, tr(NOT_ALLOWED));
     }
 }
 

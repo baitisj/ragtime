@@ -58,6 +58,10 @@ modem. Current features include:
   Ubuntu, `hunspell-en-us`), the Windows spell checker, the Mac's own.
   Settings > Spelling turns it off, picks the language and edits your
   words. With no dictionary, nothing is underlined.
+- In English or French: Ragtime follows the system's language, or the
+  one picked in Settings > Station > Language (from its next start).
+  What goes on the air never changes with it: Q-codes, roll calls and
+  the rest stay as every station expects them.
 - Spotting (Settings > Spotting, off until ticked): the Data2G stations
   Ragtime hears are reported to [PSKReporter](https://pskreporter.info)
   as mode DATA2G, at the rig's dial, as WSJT-X and fldigi report theirs.
@@ -191,7 +195,7 @@ none.
 On Ubuntu 24.04:
 
     sudo apt-get install build-essential cmake pkg-config libwxgtk3.2-dev libgtk-3-dev libhamlib-dev libpipewire-0.3-dev \
-        libopenjp2-7-dev libwebp-dev libheif-dev libheif-plugin-libde265 git
+        libopenjp2-7-dev libwebp-dev libheif-dev libheif-plugin-libde265 gettext git
     cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
     cmake --build build -j$(nproc)
     ctest --test-dir build --output-on-failure
@@ -199,13 +203,13 @@ On Ubuntu 24.04:
 
 On Fedora 44:
 
-    sudo dnf install wxGTK-devel libde265-devel libheif-devel openjpeg-devel libwebp-devel pipewire-devel hamlib-devel
+    sudo dnf install wxGTK-devel libde265-devel libheif-devel openjpeg-devel libwebp-devel pipewire-devel hamlib-devel gettext
 
 On macOS 14.2 or newer, with the Xcode command-line tools and Homebrew
 (wxWidgets, Hamlib and the picture libraries are built from source, so
 the first build takes a while):
 
-    brew install cmake autoconf automake libtool
+    brew install cmake autoconf automake libtool gettext
     cmake -S . -B build-macos -DCMAKE_BUILD_TYPE=Release -DRAGTIME_BUILD_WX=ON \
         -DRAGTIME_BUILD_HAMLIB=ON -DRAGTIME_BUILD_IMAGE_LIBS=ON
     cmake --build build-macos --parallel
@@ -237,6 +241,8 @@ have them under their own names.
 | libheif, with its libde265 plugin | `libheif-dev libheif-plugin-libde265` | Pictures read from HEIF (phones' `.heic`) | `-DRAGTIME_HEIF=OFF` |
 | Enchant 2 or Hunspell, and a dictionary | `libenchant-2-2` or `libhunspell-1.7-0`, and `hunspell-en-us` | Spelling in the entry lines, loaded at run time: nothing is needed to build | Nothing is underlined |
 | git | `git` | Building libsotto for voice when configuring (below) | `-DRAGTIME_BUILD_SOTTO=OFF`, or a warning and no voice |
+| gettext | `gettext` | The French translation (`po/`), compiled when building | A warning, and English only |
+| wxWidgets' own translations | `wx3.2-i18n` | wxWidgets' own words in French, at run time (GTK's buttons come with the desktop's French) | Those stay in English |
 
 Warnings are errors by default. If a compiler we haven't tried stops
 the build on a warning, `-DRAGTIME_WERROR=OFF` lets it finish, and we'd

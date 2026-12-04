@@ -1,4 +1,5 @@
 #include "ragtime/ear/Graph.h"
+#include "ragtime/Translate.h"
 
 #include <algorithm>
 
@@ -110,7 +111,7 @@ HostSearch findHostCapture(const Graph& graph, std::optional<int> hostPid)
 
     if (captures.empty())
     {
-        search.why = "data2g-host isn't recording from a sound card";
+        search.why = tr("data2g-host isn't recording from a sound card");
         return search;
     }
     if (hostPid)
@@ -128,7 +129,7 @@ HostSearch findHostCapture(const Graph& graph, std::optional<int> hostPid)
             search.found = captures.front();
         else
         {
-            search.why = "several data2g-hosts are recording, and none is the one Ragtime talks to";
+            search.why = tr("several data2g-hosts are recording, and none is the one Ragtime talks to");
             return search;
         }
     }

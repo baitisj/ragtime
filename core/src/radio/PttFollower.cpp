@@ -1,4 +1,5 @@
 #include "ragtime/radio/PttFollower.h"
+#include "ragtime/Translate.h"
 
 namespace ragtime
 {
@@ -34,7 +35,7 @@ void PttFollower::hostLost()
     // A host that comes back starts unkeyed: no PTT OFF to wait for.
     held_ = false;
     if (!keyed_ || locked_) return;
-    why_ = "the connection to data2g-host dropped";
+    why_ = tr("the connection to data2g-host dropped");
     set(false);
 }
 
@@ -42,7 +43,7 @@ void PttFollower::rigFailed(const std::string& why)
 {
     if (!keyed_) return;
     held_ = true;
-    why_ = why.empty() ? std::string("the rig failed") : why;
+    why_ = why.empty() ? tr("the rig failed") : why;
     set(false);
 }
 
@@ -50,7 +51,7 @@ void PttFollower::tick(uint64_t nowMs)
 {
     if (!keyed_ || nowMs < keyedMs_ + MAX_KEYED_MS) return;
     held_ = true;
-    why_ = "data2g-host kept PTT on for " + std::to_string(MAX_KEYED_MS / 1000) + " s";
+    why_ = subst(tr("data2g-host kept PTT on for {0} s"), {std::to_string(MAX_KEYED_MS / 1000)});
     set(false);
 }
 
