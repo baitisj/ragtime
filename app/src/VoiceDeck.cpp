@@ -368,7 +368,7 @@ void VoiceDeck::buildPanel()
         stage("HIGH-PASS", highPass_, highPassLamp_, hp, _("Hum, thumps and pops out"),
               _("High-pass: 80, 100 or 150 Hz. Hum, desk thumps and breath pops carry energy sotto would spend "
               "bits on. Push it in to switch it in."));
-        highPass_->setFormatter([](double v, bool in) { return in ? wxString::Format("%.0f Hz", v) : wxString("Off"); });
+        highPass_->setFormatter([](double v, bool in) { return in ? wxString::Format("%.0f Hz", v) : _("Off"); });
         s->Add(new wxStaticLine(m), 0, wxEXPAND | wxTOP | wxBOTTOM, FromDIP(4));
         deck::KnobSpec nz = spec(0, 100, 1, 70, 5, 1, 25);
         nz.pushable = true;
@@ -379,7 +379,7 @@ void VoiceDeck::buildPanel()
               _("Noise reduction with RNNoise, and how much of it. sotto asks whether a voice's harmonics stand out "
               "from the noise, so a fan behind you turns vowels into hiss: cleaning first protects the voicing. "
               "Push it in to switch it in."));
-        noise_->setFormatter([](double v, bool in) { return in ? wxString::Format("%.0f %%", v) : wxString("Off"); });
+        noise_->setFormatter([](double v, bool in) { return in ? wxString::Format("%.0f %%", v) : _("Off"); });
         if (!haveNoise) noise_->Enable(false);
         atLeastWide(m, FromDIP(150));
         modules->Add(m, 0, wxEXPAND | wxRIGHT, FromDIP(6));
@@ -892,7 +892,7 @@ void VoiceDeck::showCodec()
         const voice::Codec& c = *voice::codecOf(codec);
         text = wxString::Format("%d", (int)codec) + DOT
                + (codec == voice::CODEC_SOTTO_V38 ? utf8(versionOf(sotto_.info().format)) : utf8(c.name))
-               + DOT + wxString::Format("%zu frames", f.size());
+               + DOT + wxString::Format(wxPLURAL("%zu frame", "%zu frames", f.size()), f.size());
         size_t bytes = recording ? f.size() * voice::FRAME_BYTES : lastSot_.size();
         if (bytes) text += DOT + wxString::Format("%.1f kB", bytes / 1000.0);
     }
@@ -912,7 +912,7 @@ void VoiceDeck::showLevelCheck(const voice::LevelReport& report, bool have)
         signedDb(report.activeDb) + "  target " + signedDb(settings_.targetDb));
     set(checkLoudest_, checkLoudestText_, report.loudest,
         signedDb(report.loudestDb) + "  " + (report.clippedSamples ? wxString("clipped!") : "under " + signedDb(-7.0)));
-    set(checkNoise_, checkNoiseText_, report.noise, wxString::Format("%.0f dB below voice", report.marginDb));
+    set(checkNoise_, checkNoiseText_, report.noise, wxString::Format(_("%.0f dB below voice"), report.marginDb));
 }
 
 void VoiceDeck::showClipLamps()

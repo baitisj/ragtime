@@ -138,9 +138,9 @@ PluginsDialog::PluginsDialog(wxWindow* parent, PluginHost& host)
 
     auto* row2 = new wxBoxSizer(wxHORIZONTAL);
     unrestricted_ = new wxCheckBox(this, wxID_ANY, _("Unrestrict airtime"));
-    unrestricted_->SetToolTip("No airtime budget and no wait between bursts nobody asked for: it may key as often "
-                              "and as long as it likes. Pausing, the operator being away and the other holds "
-                              "still hold it. Off by default");
+    unrestricted_->SetToolTip(_("No airtime budget and no wait between bursts nobody asked for: it may key as often "
+                                "and as long as it likes. Pausing, the operator being away and the other holds "
+                                "still hold it. Off by default"));
     locator_ = new wxCheckBox(this, wxID_ANY, _("May set the reporting locator"));
     locator_->SetToolTip(_("A plugin that asks for it may give the locator Ragtime's PSKReporter reports go with, as "
                          "one listening through a remote receiver does. It lasts while the plugin runs and is never "

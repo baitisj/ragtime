@@ -87,7 +87,7 @@ template <size_t N>
 wxChoice* numberChoice(wxWindow* parent, const int (&values)[N], int value)
 {
     auto* choice = new wxChoice(parent, wxID_ANY);
-    for (int v : values) choice->Append(v == 0 ? wxString("Rig's own") : wxString::Format("%d", v));
+    for (int v : values) choice->Append(v == 0 ? _("Rig's own") : wxString::Format("%d", v));
     choice->SetSelection(indexOf(values, value));
     return choice;
 }
@@ -507,8 +507,8 @@ wxWindow* SettingsDialog::rigPage(wxNotebook* book, const StationPrefs& prefs)
     baud_ = numberChoice(box, BAUDS, r.baud);
     dataBits_ = numberChoice(box, DATA_BITS, r.dataBits);
     stopBits_ = numberChoice(box, STOP_BITS, r.stopBits);
-    parity_ = wordChoice(box, {"Rig's own", _("None"), _("Odd"), _("Even"), _("Mark"), _("Space")}, indexOf(PARITIES, r.parity));
-    handshake_ = wordChoice(box, {"Rig's own", _("None"), "XON/XOFF", _("Hardware")}, indexOf(HANDSHAKES, r.handshake));
+    parity_ = wordChoice(box, {_("Rig's own"), _("None"), _("Odd"), _("Even"), _("Mark"), _("Space")}, indexOf(PARITIES, r.parity));
+    handshake_ = wordChoice(box, {_("Rig's own"), _("None"), "XON/XOFF", _("Hardware")}, indexOf(HANDSHAKES, r.handshake));
     dtr_ = wordChoice(box, {_("Left alone"), _("On"), _("Off")}, indexOf(LINES, r.dtr));
     rts_ = wordChoice(box, {_("Left alone"), _("On"), _("Off")}, indexOf(LINES, r.rts));
     dtr_->SetToolTip(_("Held on or off while the rig is open: some CAT interfaces draw their power from it"));

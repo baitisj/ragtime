@@ -486,7 +486,7 @@ void PictureDialog::remake()
     }
     else
     {
-        sizeText_->SetLabel(codec() == COOLCHIC && cancelled_ && most > 0 ? wxString("Stopped") : wxString());
+        sizeText_->SetLabel(codec() == COOLCHIC && cancelled_ && most > 0 ? _("Stopped") : wxString());
         if (gear_.mode.valid() && most == 0)
         {
             // Too slow: the picture torn, its left third all that would
@@ -529,8 +529,8 @@ bool PictureDialog::makeJpeg2000(uint64_t most)
     }
     picture::Image decoded;
     if (decodePicture(coded_.bytes.data(), coded_.bytes.size(), decoded, error)) whole_ = toWxImage(decoded);
-    air_->SetLabel(wxString::Format("%s in %d quality layer%s: %s", utf8(bytesText(coded_.bytes.size())),
-                                    coded_.layers, coded_.layers == 1 ? "" : "s", onTheAir(coded_.bytes.size())));
+    air_->SetLabel(wxString::Format(wxPLURAL("%s in %d quality layer: %s", "%s in %d quality layers: %s", coded_.layers),
+                                    utf8(bytesText(coded_.bytes.size())), coded_.layers, onTheAir(coded_.bytes.size())));
     air_->SetForegroundColour(GetForegroundColour());
     return true;
 }
@@ -547,7 +547,7 @@ bool PictureDialog::makeCoolChic(uint64_t most)
             std::string error;
             picture::Image decoded;
             if (decodePicture(coded_.bytes.data(), coded_.bytes.size(), decoded, error)) whole_ = toWxImage(decoded);
-            air_->SetLabel(wxString::Format("%s, fitted in %s: %s", utf8(bytesText(coded_.bytes.size())),
+            air_->SetLabel(wxString::Format(_("%s, fitted in %s: %s"), utf8(bytesText(coded_.bytes.size())),
                                             utf8(secondsText(fit.seconds)), onTheAir(coded_.bytes.size())));
             air_->SetForegroundColour(GetForegroundColour());
             return true;
@@ -633,12 +633,12 @@ void PictureDialog::showFitting(double done)
 {
     arrival_->setEncoding(done);
     // How far, and a guess at how long is left once it has got going.
-    wxString words = wxString::Format("Encoding: %d%%", (int)std::floor(done * 100.0));
+    wxString words = wxString::Format(_("Encoding: %d%%"), (int)std::floor(done * 100.0));
     const double elapsed = (double)((uint64_t)wxGetLocalTimeMillis().GetValue() - fitStartMs_) / 1000.0;
     if (done > 0.03 && elapsed > 5.0)
-        words += ", about " + utf8(secondsText(elapsed * (1.0 - done) / done)) + " left";
+        words += wxString::Format(_(", about %s left"), utf8(secondsText(elapsed * (1.0 - done) / done)));
     sizeText_->SetLabel(words);
-    if (stop_->GetLabel() != "Cancel")
+    if (stop_->GetLabel() != _("Cancel"))
     {
         stop_->SetLabel(_("Cancel"));
         stop_->SetToolTip(_("Stop Cool-chic fitting the picture (it asks first)"));

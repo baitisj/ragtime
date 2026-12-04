@@ -309,7 +309,7 @@ wxString StationList::tooltip(long row) const
     const Station* s = stationAt((size_t)row);
     if (s == nullptr) return wxString();
     std::string tip = stations_.status(*s, nowMs_).how;
-    if (s->dialHz != 0) tip += "\nLast heard " + ragtime::radio::dialPhrase(s->dialHz);
+    if (s->dialHz != 0) tip += "\n" + subst(tr("Last heard {0}"), {ragtime::radio::dialPhrase(s->dialHz)});
     if (!s->software.empty()) tip += "\n" + s->software;
     if (belled(s->call) && bellTip_) tip += "\n" + bellTip_(s->call);
     return utf8(tip);

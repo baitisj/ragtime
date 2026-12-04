@@ -132,7 +132,7 @@ public:
         {
             bool folded = std::find(owner_->folded_.begin(), owner_->folded_.end(), SearchPage::placeKey(h))
                           != owner_->folded_.end();
-            wxString title = h.place == Place::Broadcast ? wxString("Broadcast") : ragchewTitle(h);
+            wxString title = h.place == Place::Broadcast ? _("Broadcast") : ragchewTitle(h);
             wxString after;
             if (h.place == Place::Ragchew && h.endedMs > h.beganMs && h.beganMs != 0)
                 after << wxString::FromUTF8(" \xc2\xb7 ") << lasted(h.beganMs, h.endedMs);
@@ -580,7 +580,7 @@ void SearchPage::showStatus()
     else if (!finished_ || worker_.joinable())
         line = wxString::Format(_("Searching... %s of %s logs read"), count(filesDone_), count(filesTotal_));
     else if (hits_.empty())
-        line = filesTotal_ == 0 ? wxString("Nothing kept to search yet.")
+        line = filesTotal_ == 0 ? _("Nothing kept to search yet.")
                                 : wxString(_("No line has all of those words. Try fewer words, or widen From and When."));
     else
     {

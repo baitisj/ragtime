@@ -49,11 +49,29 @@ constexpr int BADGE_ROOM = SEAL_BADGE_PX + 4;
 // "14:32" today, "22 Oct 14:32" on another day (from the log).
 wxString clock(uint64_t ms);
 
+// A broadcast file's line, the sender in bold: "<b>W1AW</b> broadcasts a
+// picture: shack.jp2". past: one from the log, gone by.
+wxString fileLineHtml(bool ours, bool past, const std::string& from, bool voice, bool picture, const wxString& what)
+{
+    wxString format;
+    if (ours)
+        format = voice ? _("<b>You</b> broadcast a voice message: %s")
+                 : picture ? _("<b>You</b> broadcast a picture: %s")
+                           : _("<b>You</b> broadcast a file: %s");
+    else if (past)
+        format = voice ? _("<b>%s</b> broadcast a voice message: %s")
+                 : picture ? _("<b>%s</b> broadcast a picture: %s")
+                           : _("<b>%s</b> broadcast a file: %s");
+    else
+        format = voice ? _("<b>%s</b> broadcasts a voice message: %s")
+                 : picture ? _("<b>%s</b> broadcasts a picture: %s")
+                           : _("<b>%s</b> broadcasts a file: %s");
+    return ours ? wxString::Format(format, what) : wxString::Format(format, htmlEscape(from), what);
+}
+
 std::string joinCalls(const std::vector<std::string>& calls)
 {
-    std::string out;
-    for (size_t i = 0; i < calls.size(); i++) out += (i == 0 ? "" : i + 1 == calls.size() ? " and " : ", ") + calls[i];
-    return out;
+    return listOf(calls);
 }
 
 // An @message of ours whose station sent its Ack.
@@ -107,38 +125,45 @@ wxString badgeFor(const Message& m, ragtime::broadcast::Seals::Mark mark, const 
 std::string sealLine(const Message& m, const ragtime::broadcast::Seals::ItemMark& mark)
 {
     using Mark = ragtime::broadcast::Seals::Mark;
+    // The seal's time, " 16:04", or nothing.
     std::string at = mark.sealedMs == 0 ? std::string() : " " + std::string(clock(mark.sealedMs).utf8_str());
-    std::string acked = acknowledged(m) ? "Acknowledged by " + m.to : std::string();
-    std::string ack = awaitingAck(m) ? "Sent; no ack from " + m.to + " yet" : acked;
+    std::string acked = acknowledged(m) ? subst(tr("Acknowledged by {0}"), {m.to}) : std::string();
+    std::string ack = awaitingAck(m) ? subst(tr("Sent; no ack from {0} yet"), {m.to}) : acked;
     switch (mark.mark)
     {
         case Mark::Awaiting:
             // Jeff, 2026-10-24: "Not yet verified by seal" while seals are
             // on; with them off (Mark::None) the words just leave it out.
-            return (ack.empty() ? std::string(tr("Sent")) : ack)
-                   + ". Not yet verified by seal (it goes after a minute's quiet)";
+            return subst(tr("{0}. Not yet verified by seal (it goes after a minute's quiet)"),
+                         {ack.empty() ? tr("Sent") : ack});
         case Mark::Sealed:
-            if (!m.ours) return "Sealed: " + m.from + "'s seal lists it, and it matches";
-            if (!acked.empty()) return acked + ", and sealed" + at;
+            if (!m.ours) return subst(tr("Sealed: {0}'s seal lists it, and it matches"), {m.from});
+            if (!acked.empty()) return subst(tr("{0}, and sealed{1}"), {acked, at});
             if (!mark.sentAgainFor.empty())
-                return "Sealed" + at + ", and sent again for " + joinCalls(mark.sentAgainFor)
-                       + (mark.sentAgainFor.size() == 1 ? ", who hasn't" : ", who haven't")
-                       + " asked for a repair since, though silence doesn't prove they have it";
-            return "Sealed" + at + ". No one has asked for a repair yet, though silence doesn't prove they all have it";
+                return subst(trn("Sealed{0}, and sent again for {1}, who hasn't asked for a repair since, though "
+                                 "silence doesn't prove they have it",
+                                 "Sealed{0}, and sent again for {1}, who haven't asked for a repair since, though "
+                                 "silence doesn't prove they have it",
+                                 mark.sentAgainFor.size()),
+                             {at, joinCalls(mark.sentAgainFor)});
+            return subst(tr("Sealed{0}. No one has asked for a repair yet, though silence doesn't prove they all have it"),
+                         {at});
         case Mark::Repairing:
-            return "Repairing: " + (mark.wanting.empty() ? std::string(tr("asked for")) : joinCalls(mark.wanting) + " asked for it")
-                   + ", and it goes again";
+            return mark.wanting.empty() ? tr("Repairing: asked for, and it goes again")
+                                        : subst(tr("Repairing: {0} asked for it, and it goes again"),
+                                                {joinCalls(mark.wanting)});
         case Mark::Held:
-            if (!acked.empty() && mark.holders.empty()) return acked + ", and sealed" + at;
-            return (acked.empty() ? std::string() : acked + "; ") + "Held by " + joinCalls(mark.holders)
-                   + ": a repair request under its seal" + at + " didn't ask for it";
+            if (!acked.empty() && mark.holders.empty()) return subst(tr("{0}, and sealed{1}"), {acked, at});
+            return (acked.empty() ? std::string() : acked + "; ")
+                   + subst(tr("Held by {0}: a repair request under its seal{1} didn't ask for it"),
+                           {joinCalls(mark.holders), at});
         case Mark::Mismatch:
-            return "Doesn't match " + m.from + "'s seal: a good copy is asked for";
+            return subst(tr("Doesn't match {0}'s seal: a good copy is asked for"), {m.from});
         case Mark::None:
             break;
     }
     if (!ack.empty()) return ack;
-    if (m.ours && !m.past && m.state == Message::State::Sent) return "Sent";
+    if (m.ours && !m.past && m.state == Message::State::Sent) return tr("Sent");
     return std::string();
 }
 
@@ -149,7 +174,7 @@ std::string statusLine(const Message& m, const ragtime::broadcast::Seals::ItemMa
 {
     if (m.ours)
     {
-        std::string closed = m.past ? " (before Ragtime last closed)" : "";
+        std::string closed = m.past ? tr(" (before Ragtime last closed)") : std::string();
         switch (m.state)
         {
             case State::Queued:
@@ -159,17 +184,18 @@ std::string statusLine(const Message& m, const ragtime::broadcast::Seals::ItemMa
             case State::Held:
                 return tr("Held: in the modem's send queue; held until our session goes idle");
             case State::NotSent:
-                return "Not sent: the modem dropped it, the link to it closed, or two minutes passed" + closed
-                       + ". Right click to re-send";
+                return subst(tr("Not sent: the modem dropped it, the link to it closed, or two minutes passed{0}. "
+                                "Right click to re-send"),
+                             {closed});
             case State::Cancelled:
-                return "Cancelled: taken back before it went" + closed;
+                return tr("Cancelled: taken back before it went") + closed;
             case State::Sent:
             case State::Acknowledged:
             case State::Heard:
                 break;
         }
         if (m.past)
-            return (m.state == State::Acknowledged ? "Acknowledged by " + m.to : std::string("Sent")) + closed;
+            return (m.state == State::Acknowledged ? subst(tr("Acknowledged by {0}"), {m.to}) : tr("Sent")) + closed;
     }
     return mark == nullptr ? std::string() : sealLine(m, *mark);
 }
@@ -400,7 +426,7 @@ private:
         wxString html;
         html << "<table width=\"100%\" cellspacing=\"0\" cellpadding=\"2\"><tr>"
              << "<td width=\"50%\" valign=\"middle\"><hr></td>"
-             << "<td nowrap valign=\"middle\"><font size=\"-1\"" << font << ">Ragtime closed " << clock(m.atMs)
+             << "<td nowrap valign=\"middle\"><font size=\"-1\"" << font << ">" << wxString::Format(_("Ragtime closed %s"), clock(m.atMs))
              << "</font></td>"
              << "<td width=\"50%\" valign=\"middle\"><hr></td>"
              << "</tr></table>";
@@ -480,14 +506,12 @@ private:
     wxString pastFileItem(const Message& m, bool picked) const
     {
         wxString font = picked ? wxString() : " color=\"" + htmlColour(secondaryText()) + "\"";
-        wxString who = m.ours ? wxString(_("You broadcast")) : htmlEscape(m.from) + " broadcast";
         wxString html;
         html << "<table width=\"100%\" cellspacing=\"0\" cellpadding=\"2\"><tr>"
              << "<td width=\"" << BADGE_ROOM << "\"></td>"
              << "<td valign=\"top\" nowrap><font" << font << ">" << clock(m.atMs) << "</font></td>"
-             << "<td valign=\"top\" width=\"100%\"><font" << font << "><b>" << who << "</b>"
-             << (m.voice ? " a voice message: " : m.picture ? " a picture: " : " a file: ") << htmlEscape(m.text)
-             << "</font>";
+             << "<td valign=\"top\" width=\"100%\"><font" << font << ">"
+             << fileLineHtml(m.ours, true, m.from, m.voice, m.picture, htmlEscape(m.text)) << "</font>";
         // A picture or a voice message kept, under its line from its file,
         // as Ragtime showed it before it closed.
         if (m.picture && !m.path.empty() && owner_->pastPictureHtml_)
@@ -524,7 +548,6 @@ private:
             if (!links.empty()) links << " &middot; ";
             links << htmlLink(htmlEscape(action.first), htmlEscape(action.second), picked);
         }
-        wxString who = m.ours ? wxString(_("You broadcast")) : htmlEscape(m.from) + " broadcasts";
         // Its seal's badge, as a chat line's (its announce is the item the
         // seal lists); none until a seal says something, as the card's
         // state says how it goes.
@@ -536,8 +559,8 @@ private:
              << "<td width=\"" << BADGE_ROOM << "\" valign=\"top\">" << badge << "</td>"
              << "<td valign=\"top\" nowrap><font" << colour(secondaryText()) << ">" << clock(m.atMs)
              << "</font></td>"
-             << "<td valign=\"top\" width=\"100%\"><b>" << who << "</b>"
-             << (card.voice ? " a voice message: " : card.picture ? " a picture: " : " a file: ") << htmlEscape(card.what);
+             << "<td valign=\"top\" width=\"100%\">"
+             << fileLineHtml(m.ours, false, m.from, card.voice, card.picture, htmlEscape(card.what));
         // A voice message's card, filling as it comes.
         if (card.voice && owner_->voiceHtml_)
         {
@@ -738,13 +761,14 @@ BroadcastPage::BroadcastPage(wxWindow* parent, const BroadcastChat& chat)
             }
             else
             {
-                tip = wxDateTime((time_t)m->time).FormatISOCombined(' ') + wxString::Format(", item %u", m->seq);
+                tip = wxDateTime((time_t)m->time).FormatISOCombined(' ') + wxString::Format(_(", item %u"), m->seq);
                 if (!m->mode.empty()) tip += ", " + wxString::FromUTF8(nameMode_ ? nameMode_(m->mode) : m->mode);
                 if (m->edited && !m->firstText.empty())
-                    tip += "\nEdited before its seal. " + wxString(m->ours ? "First sent as: " : "First heard as: ")
-                           + wxString::FromUTF8(m->firstText);
+                    tip += "\n" + wxString::Format(m->ours ? _("Edited before its seal. First sent as: %s")
+                                                            : _("Edited before its seal. First heard as: %s"),
+                                                    wxString::FromUTF8(m->firstText));
                 else if (m->edited)
-                    tip += _("\nEdited before its seal, before we heard it");
+                    tip += "\n" + _("Edited before its seal, before we heard it");
             }
         }
         if (m != nullptr && m->kind == Message::Kind::File && !m->past && sealMark_
@@ -1005,7 +1029,7 @@ void BroadcastPage::showMenu(int row)
         menu.Enable(ID_SEAL_LINE, false);
         menu.AppendSeparator();
     }
-    if (!m->ours) menu.Append(ID_REPLY, "Reply to " + wxString::FromUTF8(from));
+    if (!m->ours) menu.Append(ID_REPLY, wxString::Format(_("Reply to %s"), wxString::FromUTF8(from)));
     if (chat_.canReact(*m))
     {
         uint8_t current = m->myWaiting != 0 ? m->myWaiting : m->myReaction;
@@ -1024,7 +1048,7 @@ void BroadcastPage::showMenu(int row)
         menu.Append(ID_EDIT, _("Edit (once it has gone)"));
         menu.Enable(ID_EDIT, false);
     }
-    if (m->ours && m->state == State::Queued) menu.Append(ID_CANCEL, "Cancel");
+    if (m->ours && m->state == State::Queued) menu.Append(ID_CANCEL, _("Cancel"));
     if (chat_.canResend(*m)) menu.Append(ID_RESEND, "Re-send");
     if (menu.GetMenuItemCount() > 0) menu.AppendSeparator();
     menu.Append(ID_COPY, _("Copy text"));
@@ -1103,10 +1127,10 @@ void BroadcastPage::showPingMenu(const Message& m)
     std::string why = whyNoPing_ ? whyNoPing_(call) : std::string(tr("not here"));
 
     wxMenu menu;
-    if (m.ours && m.state == State::Queued) menu.Append(ID_CANCEL, "Cancel");
+    if (m.ours && m.state == State::Queued) menu.Append(ID_CANCEL, _("Cancel"));
     // Never again by itself: the operator's to ask (Jeff's proposal,
     // 2026-10-22).
-    wxString again = (m.ours ? "Ping " : "Ping back ") + wxString::FromUTF8(call) + (m.ours ? " again" : "");
+    wxString again = wxString::Format(m.ours ? _("Ping %s again") : _("Ping back %s"), wxString::FromUTF8(call));
     if (!why.empty()) again += " (" + wxString::FromUTF8(why) + ")";
     menu.Append(ID_RESEND, again);
     menu.Enable(ID_RESEND, why.empty());
@@ -1131,7 +1155,7 @@ void BroadcastPage::showRollCallMenu(const Message& m)
     std::string why = whyNoRollCall_ ? whyNoRollCall_() : std::string(tr("not here"));
 
     wxMenu menu;
-    if (m.state == State::Queued) menu.Append(ID_CANCEL, "Cancel");
+    if (m.state == State::Queued) menu.Append(ID_CANCEL, _("Cancel"));
     wxString again = m.ours ? _("Request roll call again") : _("Request roll call");
     if (!why.empty()) again += " (" + wxString::FromUTF8(why) + ")";
     menu.Append(ID_RESEND, again);

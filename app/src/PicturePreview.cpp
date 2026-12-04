@@ -35,7 +35,7 @@ std::string sizeText(long long bytes)
 {
     char text[32];
     if (bytes < 1000)
-        std::snprintf(text, sizeof text, "%lld bytes", bytes);
+        std::snprintf(text, sizeof text, "%lld %s", bytes, tr("bytes").c_str());
     else if (bytes < 1000 * 1000)
         std::snprintf(text, sizeof text, "%.0f kB", bytes / 1000.0);
     else

@@ -736,7 +736,7 @@ void EarFilterBar::show(uint64_t nowMs, const ear::EdgeFinder&)
                                       ? ear::notchChangeText(*edit_.before(), *edit_.pending(), notchModel_)
                                       : std::string();
         if (!notch.empty())
-            text = utf8(edges.empty() || edges == "No change" ? notch : edges + ", " + notch);
+            text = utf8(edges.empty() || edges == tr("No change") ? notch : edges + ", " + notch);
         else if (!edges.empty())
             text = utf8(edges);
         else
@@ -780,7 +780,7 @@ void EarFilterBar::show(uint64_t nowMs, const ear::EdgeFinder&)
     }
     else if (!rig_.canSet)
     {
-        text = rig_.via == "rigctld" ? "rigctld isn't answering, so the filter can't be set"
+        text = rig_.via == "rigctld" ? _("rigctld isn't answering, so the filter can't be set")
                                      : _("The rig isn't open, so its filter can't be set");
     }
     else if (!f)
