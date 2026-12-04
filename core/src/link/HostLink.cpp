@@ -356,6 +356,9 @@ void HostLink::tick(uint64_t nowMs)
         setBurst(*burst, BurstState::NotSent);
         bursts_.pop_front();
     }
+    // A window whose HAND END never came (the host restarted under us)
+    // doesn't keep the next one waiting for ever.
+    if (window_ && window_->open && nowMs >= window_->openMs + WINDOW_STALE_MS) window_.reset();
     pump(nowMs);
 }
 
@@ -1008,6 +1011,9 @@ void HostLink::pump(uint64_t nowMs)
     Burst* burst = current();
     if (burst == nullptr || burst->state != BurstState::Queued || modeAsked_ || listenAsked_) return;
     if (!commandUp_ || groupPort_ < 0 || paused_) return;
+    // Another station's Hand window, heard: nothing of ours starts over
+    // the Hands answering it (Spud's roll calls, 2026-12-04).
+    if (nowMs < handsHoldMs_) return;
     if (!mayGo(*burst, nowMs))
     {
         // A burst that doesn't yield goes ahead of those waiting, which
@@ -1037,6 +1043,9 @@ void HostLink::pump(uint64_t nowMs)
     }
     if (burst->listen)
     {
+        // One window at a time at the host: until our last one's HAND END
+        // it answers WRONG, and the burst would go with nobody listening.
+        if (window_) return;
         // The window is armed before the burst can go: the KISS port may
         // send it at once, and the two ports are separate sockets.
         assignTags(*burst);
@@ -1076,6 +1085,12 @@ bool HostLink::canListen(double delayS, int tag, const std::vector<int>& channel
     // One window at a time, as the host has.
     return !listenAsked_
            && std::none_of(bursts_.begin(), bursts_.end(), [](const Burst& b) { return b.listen.has_value(); });
+}
+
+bool HostLink::windowQueued() const
+{
+    return listenAsked_
+           || std::any_of(bursts_.begin(), bursts_.end(), [](const Burst& b) { return b.listen.has_value(); });
 }
 
 bool HostLink::windowBusy() const

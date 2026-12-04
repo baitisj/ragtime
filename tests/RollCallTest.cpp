@@ -5,6 +5,7 @@
 // SEND and HAND LISTEN, and lands the Hands in the window (two in one
 // channel collide). No sockets.
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
@@ -744,10 +745,17 @@ void testOneHandAtATime()
     CHECK(a.chat.checkIn("", now));
     settle(all);
     CHECK(b.hand.has_value() && b.hand->tag == protocol::rollCallTag("W1AW", rollRow(a)->round));
+    // C heard A's call, so its own waits until A's Hands are over rather
+    // than going over them (Spud's report, 2026-12-04); then B answers it.
     CHECK(c.chat.checkIn("", now));
     settle(all);
     CHECK(b.hand && b.hand->tag == protocol::rollCallTag("W1AW", rollRow(a)->round));
-    CHECK(!b.notes.empty() && b.notes.back().find("one at a time") != std::string::npos);
+    CHECK(rollRow(c) != nullptr && rollRow(c)->roll == Message::Roll::Calling);
+    CHECK(!c.window || !c.window->open);
+    raiseHands(all);
+    CHECK(hasHand(rollRow(a), "KC2G"));
+    settle(all);
+    CHECK(b.hand && b.hand->tag == protocol::rollCallTag("G4XYZ", rollRow(c)->round));
 }
 
 void testNotInARagchew()
@@ -769,6 +777,73 @@ void testNotInARagchew()
     CHECK(a.chat.checkIn("", now));
     settle(all);
     CHECK(!b.hand);
+}
+
+// A station that heard a roll call and isn't answering it holds its own
+// bursts, chat too, until the Hands are over (Spud's report, 2026-12-04:
+// a line went over the squeals and net control heard none).
+void testChatWaitsForHands()
+{
+    End a("W1AW", "FN31", 9.0);
+    End b("KC2G", "FN20", -6.0);
+    End c("K7MHI", "CN85", -3.0);
+    BroadcastChat::Settings quiet = c.chat.settings();
+    quiet.answerRollCalls = false;
+    c.chat.setSettings(quiet, now);
+    std::vector<End*> all{&a, &b, &c};
+    up(all);
+    for (End* e : all)
+    {
+        CHECK(!e->chat.send("Evening all", "", now).empty());
+        settle(all);
+    }
+    CHECK(a.chat.checkIn("", now));
+    settle(all);
+    CHECK(b.hand.has_value() && !c.hand.has_value());
+    CHECK(a.window.has_value() && a.window->open);
+    uint64_t opened = a.window ? a.window->openMs : now;
+    uint64_t slotEnds = opened + (uint64_t)std::ceil((3.0 + link::HAND_SECONDS + link::HAND_SEARCH_S) * 1000.0);
+    CHECK(!c.chat.send("Anyone on?", "", now).empty());
+    while (now + 500 <= slotEnds + 900)
+    {
+        now += 500;
+        step(all);
+    }
+    raiseHands(all, false);
+    CHECK(hasHand(rollRow(a), "KC2G"));
+    bool cKeyed = false;
+    for (const Keyed& k : keyed)
+    {
+        if (k.by != &c || k.atMs <= opened) continue;
+        CHECK(k.atMs >= slotEnds);
+        cKeyed = true;
+    }
+    CHECK(cKeyed);      // and its line went once they were over
+}
+
+// No roll call from a ragchew: Data2G keeps the session's bursts going
+// through a Hand window, ours and the partner's (Spud's report,
+// 2026-12-04). A check-in there is a plain Hello, and the note says why.
+void testNoRollCallFromARagchew()
+{
+    End a("W1AW", "FN31", 9.0);
+    End b("KC2G", "FN20", -6.0);
+    std::vector<End*> all{&a, &b};
+    up(all);
+    CHECK(!b.chat.send("Evening all", "", now).empty());
+    settle(all);
+    CHECK(a.chat.canCallRoll());
+    CHECK(a.link.call("JA1RT", now));
+    settle(all);
+    a.say("CONNECTED W1AW JA1RT 2300\r");
+    settle(all);
+    CHECK(a.link.sessionState() == HostLink::SessionState::Connected);
+    CHECK(a.chat.whyNoRollCall().find("ragchew") != std::string::npos);
+    size_t before = a.lines.size();
+    CHECK(a.chat.checkIn("", now));
+    settle(all);
+    for (size_t i = before; i < a.lines.size(); i++) CHECK(a.lines[i].compare(0, 11, "HAND LISTEN") != 0);
+    CHECK(rollRow(a) == nullptr);
 }
 
 // The host gives an armed window up after 30 s while the check-in waits
@@ -1320,6 +1395,8 @@ int main()
     testHashedCall();
     testOneHandAtATime();
     testNotInARagchew();
+    testChatWaitsForHands();
+    testNoRollCallFromARagchew();
     testWindowArmedAgain();
     testWindowThatNeverOpened();
     testRepairHandPayload();

@@ -550,7 +550,13 @@ into the APK, so rebuild it after changing them.
   `HostLink::YIELD_GAP_MS`), so the far end's answer has the channel, a
   Hands one too; and every yielding burst counts the gap from PTT OFF as
   well as Sent and waits a random 0 to 2 slots of `YIELD_SLOT_MS` more,
-  so two stations that collided don't collide again in step.
+  so two stations that collided don't collide again in step. Since
+  2026-12-04 (Spud's roll calls: no Hands heard) a Hand window heard
+  holds every burst of ours till it ends (`HostLink::holdForHands`, from
+  `Seals::heardHandWindow`, a plugin's window too), a burst with a
+  window waits for our last window's HAND END (the host refuses two),
+  and no window opens from a ragchew (Data2G keeps session bursts going
+  through one).
   A notice line's plugin name is a link while that plugin is on (Jeff,
   2026-11-30): a click shows its tab and sends `notice.opened` with the
   record's bytes (`plugin::Notice`, kept on the chat's Note row), so

@@ -375,8 +375,18 @@ design is in Data2G's `docs/hand-burst.md`, the commands in `docs/arq.md`
   a station that didn't open the window can hear the Hands in it.
   Ragtime doesn't use it yet.
 - **Holds.** While a Hand waits or a window is open the host starts no
-  CQ, broadcast, ID or KISS burst of its own; session bursts still go.
-  So broadcasts queue behind a round, for at most about 42 s.
+  CQ, broadcast, ID or KISS burst of its own; session bursts still go
+  (`Engine::process` at d4d2db5: `session_->poll` ignores `hand_hold_`).
+  So broadcasts queue behind a round, for at most about 42 s, and a
+  window opened from a ragchew is keyed over by the session's own
+  bursts, ours and the partner's: Ragtime opens none then (no roll call,
+  no SealRound, no plugin window). A second `HAND LISTEN` while the
+  first window still owes its `HAND END` is WRONG (`Engine::hand_listen`:
+  "a Hand window is already waiting"), so `HostLink` holds a burst with a
+  window until the window before it has ended. Nothing holds a host for
+  another station's window, which it can't see: Ragtime holds its own
+  bursts for one it heard (`HostLink::holdForHands`), but a burst
+  already handed to the host goes when the host likes.
 - **Numbers** are strict: digits only, and the delay digits and a point
   (`link::handDelayText`), never an exponent or a comma.
 - **Does this host do Hands?** No command says. A host from before the

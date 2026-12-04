@@ -207,6 +207,10 @@ public:
     // than the second or so a host takes to hear another station key.
     static constexpr uint64_t YIELD_SLOT_MS = 1500;
     static constexpr int YIELD_SLOTS = 3;
+    // A window of ours open this long with no HAND END from the host (the
+    // longest window, its decoding, and room) is taken as over.
+    static constexpr uint64_t WINDOW_STALE_MS =
+        (uint64_t)((HAND_DELAY_MAX_S + HAND_SECONDS + HAND_SEARCH_S + HAND_DECODE_MAX_S + 10.0) * 1000.0);
     // KISS P, sent as the ports connect: a burst of ours that waited on
     // BUSY (a reply typed while another station's burst was on air) takes
     // each 1 s slot after it with probability (P + 1) / 256. data2g-host's
@@ -318,6 +322,12 @@ public:
     // How many slots a yielding burst's extra wait is drawn from
     // (YIELD_SLOTS; 1: none), for tests that count the gap exactly.
     void setYieldSlots(int slots) { yieldSlots_ = std::max(1, slots); }
+    // Another station's Hand window, heard (a roll call, a seal round, a
+    // plugin's): none of our bursts starts before untilMs, chat included,
+    // so ours doesn't run over the Hands answering it. Keeps the later of
+    // this and the hold before it.
+    void holdForHands(uint64_t untilMs) { handsHoldMs_ = std::max(handsHoldMs_, untilMs); }
+    uint64_t handsHold() const { return handsHoldMs_; }
 
     // Pause sending: queued bursts stay queued. One the host has goes on.
     void setPaused(bool paused, uint64_t nowMs);
@@ -348,13 +358,17 @@ public:
     // HandArmed on OK, else Refused and the burst goes without a window.
     // The decoded Hands come as HandHeard, then HandEnd. False if the
     // burst isn't queued, another window is pending, or the numbers are
-    // bad. While a window is open the host sends no broadcasts.
+    // bad. While a window is open the host sends no broadcasts. The host
+    // takes one window at a time, so a burst with one waits for the HAND
+    // END of our window before it (which the host would refuse it for).
     bool handListen(uint64_t burstId, double delayS, int tag, const std::vector<int>& channels, uint64_t nowMs);
     // Whether a window over these numbers could be armed now.
     bool canListen(double delayS, int tag, const std::vector<int>& channels) const;
     // A window of ours is asked for, armed or open (canListen() turns true
     // again once its burst has gone, while the window is still open).
     bool windowBusy() const;
+    // A window of ours waits to be armed: asked for, or on a queued burst.
+    bool windowQueued() const;
     // HAND CANCEL: stops our waiting Hand and any window (a burst waiting
     // on its window's OK goes without one). Always OK at the host.
     bool handCancel(uint64_t nowMs);
@@ -545,6 +559,7 @@ private:
     int yieldSlots_ = YIELD_SLOTS;
     uint32_t spreadSeed_ = 0;           // for spreadMs; 0: not seeded yet
     uint64_t yieldHoldMs_ = 0;          // yielding bursts wait until then
+    uint64_t handsHoldMs_ = 0;          // every burst waits until then: a Hand window heard
 
     SessionState session_ = SessionState::None;
     std::string peer_;

@@ -863,6 +863,9 @@ std::optional<protocol::Record> Seals::sealRoundRecord(const Making& m, uint64_t
     // window after it, so stations lacking something say so by Hand
     // (docs/PROTOCOL.md, "Repairs by Hand").
     if (m.seals.size() != 1 || handRound_ || !link_.handsSeen() || link_.handChannels() <= 0) return std::nullopt;
+    // Not from a ragchew: its bursts, ours and the partner's, don't stop
+    // for Hands, and run over them.
+    if (link_.sessionState() != link::HostLink::SessionState::None) return std::nullopt;
     // One window at a time: a plugin's may be open.
     if (chat_.pluginWindowOpen()) return std::nullopt;
     protocol::SealRound round;
@@ -1861,6 +1864,11 @@ void Seals::onRecord(const protocol::Record& record, uint64_t nowMs)
     {
         heardHandWindow(roll->delayTenths, nowMs);
     }
+    else if (const protocol::App* app = record.as<protocol::App>(); app != nullptr && app->hands)
+    {
+        // A plugin's window (never sealed, so never an item).
+        heardHandWindow(app->hands->delayTenths, nowMs);
+    }
     else if (record.as<protocol::ItemParity>() != nullptr)
     {
         heardItemParity(from, record, nowMs);
@@ -1916,6 +1924,8 @@ void Seals::heardHandWindow(uint8_t delayTenths, uint64_t nowMs)
     // after that.
     uint64_t end = nowMs + (uint64_t)std::ceil((delayTenths / 10.0 + link::HAND_SECONDS + link::HAND_SEARCH_S) * 1000.0);
     handsQuietUntilMs_ = std::max(handsQuietUntilMs_, end);
+    // Nothing of ours, chat included, runs over the Hands answering it.
+    link_.holdForHands(end);
 }
 
 uint64_t Seals::askSpreadMs() const

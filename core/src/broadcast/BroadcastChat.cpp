@@ -526,6 +526,12 @@ std::string BroadcastChat::whyNoRollCall() const
     if (!link_.handsSeen()) return "data2g-host hasn't shown it does Hands yet (Data2G PR #146)";
     if (link_.handChannels() <= 0) return "no Hand channels";
     if (pluginWindowOpen()) return "a plugin's Hand window is open";
+    // Data2G keeps a ragchew's bursts going through a Hand window, ours
+    // and the partner's, and they run over the Hands (Spud's roll calls,
+    // 2026-12-04).
+    if (link_.sessionState() != link::HostLink::SessionState::None)
+        return "you're in a ragchew, whose bursts don't stop for Hands: leave it first";
+    if (link_.windowQueued()) return "a seal's Hand window is waiting to go";
     for (const Message& m : messages_)
     {
         if (m.kind == Message::Kind::RollCall && m.ours
