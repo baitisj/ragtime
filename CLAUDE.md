@@ -686,7 +686,13 @@ into the APK, so rebuild it after changing them.
   a WebSDR it listens through: held in `PluginHost` only, never saved,
   gone when the plugin stops or Ragtime closes, said in the Broadcast
   tab; nothing on the air changes, and `spot::Spotter` sends a spot
-  with the locator it was heard at.
+  with the locator it was heard at. Since 2026-12-04 (Tyler's people, through
+  Jeff) `transport`'s budget also gives `limit_s`, `used_s` (counted
+  unrestricted too), `next_refill_s`, `full_refill_s` and
+  `override_remaining_s` (the prompted window's 10 s; null while
+  unrestricted), sent again only when a spend comes or goes or the
+  override ends, not as the clocks count; and a send waiting out the
+  30 s gap is `queued` `throttle`, told apart from `budget`.
 - KISS without extensions (2026-11-29, issue #171, Jeff's ask; the
   name in docs and the window, `PlainKiss` in code): a KISS modem that
   isn't Data2G (Mercury, read from its source) answers `BCAST OPEN` with

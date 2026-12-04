@@ -36,7 +36,8 @@ LOCATOR_WORDS = "A locator has 4 or 6 characters, such as CN85 or CN85pm."
 # confirmed.
 LAMPS = {"fresh": "#2ca02c", "missing": "#e8a317", "unconfirmed": "#a0a0a0"}
 
-_WHY = {"channel": "the next burst", "budget": "airtime budget", "held": "sending held",
+_WHY = {"channel": "the next burst", "budget": "airtime budget", "throttle": "the gap between bursts",
+        "held": "sending held",
         "session": "after a file", "accepted": "handed to Ragtime", "sending": "handed to Ragtime"}
 
 

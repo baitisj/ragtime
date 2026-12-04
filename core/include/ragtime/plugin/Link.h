@@ -372,7 +372,9 @@ private:
     uint64_t request(const std::string& method, const json::Value& params);
     void flushChanges();
     void updateRoom();
-    json::Value transportValue(uint64_t nowMs) const;
+    // forChange: the clocks left out, what ends them put in, to tell a
+    // change by.
+    json::Value transportValue(uint64_t nowMs, bool forChange = false) const;
     json::Value maxDataValue() const;
 
     Manifest manifest_;
@@ -403,7 +405,7 @@ private:
     Theme theme_;
     Conditions conditions_;
     std::string mode_;
-    std::string lastTransport_;     // the last transport written, to send it only on a change
+    std::string lastTransport_;     // the last transport's change key, to send it only on a change
 
     uint64_t nextRequest_ = 1;
     std::map<uint64_t, std::string> pending_;   // our requests waiting: id, method

@@ -378,6 +378,26 @@ class ReportLocator(unittest.TestCase):
         fake.set_unrestricted(True)
         fake.pump()
         self.assertTrue(plugin.transport.unrestricted)
+        self.assertIsNone(plugin.transport.override_remaining_s)   # no end
+
+    def test_budget_clocks_and_throttle(self):
+        fake, plugin = started(auto=False)
+        t = plugin.transport
+        self.assertEqual((t.limit_s, t.used_s, t.next_refill_s, t.full_refill_s, t.override_remaining_s),
+                         (60.0, 0.0, 0.0, 0.0, 0.0))
+        fake.set_budget(seconds_left=48.0, used_s=12.0, next_refill_s=530.5, full_refill_s=590.0,
+                        override_remaining_s=7.5)
+        fake.pump()
+        t = plugin.transport
+        self.assertEqual((t.seconds_left, t.used_s, t.next_refill_s, t.full_refill_s, t.override_remaining_s),
+                         (48.0, 12.0, 530.5, 590.0, 7.5))
+        with self.assertRaises(TypeError):
+            fake.set_budget(nonsense=1)
+        # The gap between unasked bursts, told apart from the budget.
+        fake.wait_next("throttle", 29.0)
+        out = plugin.send(b"\x01")
+        fake.pump()
+        self.assertEqual((out.state, out.why, out.after_s), ("queued", "throttle", 29.0))
 
     def test_tidy_locator(self):
         self.assertEqual(globus.tidy_locator("cn85PM"), "CN85pm")

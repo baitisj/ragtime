@@ -44,7 +44,7 @@ A first exchange, plugin lines marked `>`, Ragtime's `<`:
 
     > {"jsonrpc":"2.0","id":1,"method":"hello","params":{"api":1,"app":1,"name":"Radio Arcade","version":"0.9.0","max_data":224}}
     < {"jsonrpc":"2.0","id":1,"result":{"api":1,"ragtime":"0.5.0","call":"AG7EW","locator":"CN85pm","max_data":{"broadcast":224,"session":224}}}
-    < {"jsonrpc":"2.0","method":"transport","params":{"host":"up","broadcast":{"ready":true,"mode":"n10-r1/2"},"session":{"up":false},"budget":{"seconds_left":60.0,"window_s":600}}}
+    < {"jsonrpc":"2.0","method":"transport","params":{"host":"up","broadcast":{"ready":true,"mode":"n10-r1/2"},"session":{"up":false},"budget":{"seconds_left":60.0,"limit_s":60.0,"used_s":0.0,"window_s":600,"next_refill_s":0.0,"full_refill_s":0.0,"override_remaining_s":0.0}}}
     > {"jsonrpc":"2.0","id":2,"method":"send","params":{"path":"broadcast","to":"K7ABC","data":"AQIDBAUGBwgJ","notice":"invites K7ABC to tic-tac-toe","start":true}}
     < {"jsonrpc":"2.0","id":2,"result":{"id":17,"state":"accepted"}}
     < {"jsonrpc":"2.0","method":"send.state","params":{"id":17,"state":"queued","why":"channel"}}
@@ -139,7 +139,7 @@ forward through these and never back:
 | State | Meaning |
 | --- | --- |
 | `accepted` | Ragtime took it: it fits, its path and `to` make sense, and the plugin may send. Only in `send`'s result |
-| `queued` | It waits its turn. `why` says for what: `channel` (the next burst, or the host is busy with another station), `budget` (the plugin's airtime budget, below; `after_s` says when there is room), `session` (the ragchew's stream is busy with a file; the message goes in ahead of more file bytes) or `held` (sending is held: `held` says why). It may come again with another `why` |
+| `queued` | It waits its turn. `why` says for what: `channel` (the next burst, or the host is busy with another station), `budget` (the plugin's airtime budget, below; `after_s` says when there is room), `throttle` (the 30 s gap between bursts nobody just asked for, below; `after_s` says when it ends), `session` (the ragchew's stream is busy with a file; the message goes in ahead of more file bytes) or `held` (sending is held: `held` says why). It may come again with another `why` |
 | `transmitted` | It went on the air. On D2G: data2g-host has sent the burst carrying it (the burst's ACKMODE answer, PROTOCOL.md "Broadcast"). In a ragchew: the host has read it from the stream, so it will go in the next burst. `time` says when, and `made` is the time in the record's header, which the far end's `message` gives as `time`: a plugin that orders things by when they were sent uses it, so every station agrees |
 | `sealed` | Sent sealed, on D2G only: the seal listing it has gone, so a station that missed it can ask for it. It comes after `transmitted`, a minute or so later, and not at all if the seal never goes |
 | `delivered` | In a ragchew only: the far end's host has acknowledged it (data2g-host's `BUFFER` count, PROTOCOL.md "Sessions"). Nothing on D2G is ever delivered: nobody acknowledges a broadcast |
@@ -251,10 +251,34 @@ transmitting it can miss the start of the far end's.
 
 What several plugins let go at once shares one burst, and a message
 with `ride_s` shares a chat line's (below); otherwise an App record
-goes in a burst of its own. `transport`'s `budget` says how many
-seconds are left. A message over
+goes in a burst of its own. A message over
 the budget waits (`queued`, `why: "budget"`) rather than being
-rejected, unless 8 are waiting.
+rejected, unless 8 are waiting, and one waiting out the gap between
+unasked bursts says `why: "throttle"`. When both hold it, `why` names
+the one that ends later, and `after_s` is when it can go.
+
+`transport`'s `budget` says how the budget stands, for a plugin that
+shows it or plans its sends by it:
+
+- `limit_s` is the whole budget (60 s), and `used_s` the airtime spent
+  in the window, so `used_s` / `limit_s` fills a progress bar. Both
+  count while Unrestrict airtime is ticked, so `used_s` may then pass
+  `limit_s`; `seconds_left` is what may still go.
+- `next_refill_s` is how long until the oldest send in the window falls
+  out of it and its airtime comes back, and `full_refill_s` until the
+  newest does and the whole budget is back. Both are 0 with nothing
+  spent.
+- `override_remaining_s` is how long sends still go with no gap: the 10 s
+  after the operator used the plugin, or after a message sent to us by
+  name with the operator present (above). It is 0 when the gap applies,
+  and null while Unrestrict airtime is ticked, an override with no end.
+  Ragtime has no timed override of the budget itself.
+
+The three clocks are as they stood when `transport` was written, and
+`transport` doesn't come again as they count down, only when what they
+count to happens: a send's airtime comes back, or the override ends. A
+plugin that shows them counts them down itself from when the
+notification came. `transport.get` gives them as they stand now.
 
 ### Riding along
 
@@ -446,7 +470,12 @@ the same object at any time.
 | `session.ready` | boolean | A message sent in it now would go |
 | `session.held` | string, optional | Why it wouldn't |
 | `budget.seconds_left` | number | Airtime this plugin may still use on D2G in the window |
+| `budget.limit_s` | number | The whole budget in the window, in seconds, unrestricted or not |
+| `budget.used_s` | number | Airtime this plugin has spent on D2G in the window, unrestricted or not |
 | `budget.window_s` | number | The window, in seconds |
+| `budget.next_refill_s` | number | Seconds until the oldest send in the window falls out of it and some airtime comes back; 0 when nothing is spent |
+| `budget.full_refill_s` | number | Seconds until the whole budget is back; 0 when nothing is spent |
+| `budget.override_remaining_s` | number or null | Seconds sends still skip the gap between unasked bursts (The airtime budget, above); 0 when they don't, null while unrestricted |
 | `budget.unrestricted` | boolean, optional | `true` while the operator has ticked Unrestrict airtime for this plugin (The airtime budget, above); missing otherwise |
 | `budget.bytes_per_s` | number, optional | Bytes a second on D2G at the gear in use, from the mode's airtime: what a plugin can weigh a long send by (Telautograph answers a request by itself under 10 s of it). A burst's own cost is on top, so a short send takes longer than this says. Missing when no mode is known |
 
@@ -1211,7 +1240,7 @@ The handlers, each a decorator (several may share one event):
 | --- | --- | --- |
 | `on_ready` | | `hello` is answered: the plugin may send |
 | `on_message` | a `Message`: `path`, `sender`, `to`, `for_me`, `data` (bytes), `notice`, `start`, `sealed`, `repaired`, `time`, `heard`, `snr`, `locator`, and `hands`, a `HandsWindow` (`round`, `delay_s`, `channels`, `can_raise`, `raise_within_s`, `why`) or None | `message` |
-| `on_transport` | a `Transport`: `host_up`, `broadcast_ready`, `broadcast_held`, `mode`, `session_up`, `partner`, `session_ready`, `session_held`, `seconds_left`, `window_s`, `bytes_per_s`, `unrestricted`, and `ready(path)`, `held(path)` | `transport` |
+| `on_transport` | a `Transport`: `host_up`, `broadcast_ready`, `broadcast_held`, `mode`, `session_up`, `partner`, `session_ready`, `session_held`, `seconds_left`, `limit_s`, `used_s`, `window_s`, `bytes_per_s`, `unrestricted`, `next_refill_s`, `full_refill_s`, `override_remaining_s` (each None from a Ragtime without it), and `ready(path)`, `held(path)` | `transport` |
 | `on_session` | `state`, `partner`, the params | `session` |
 | `on_menu` | `item`, `call`, `source` | `menu.invoked` |
 | `on_window_raise` | | `window.raise`: show the plugin's tab, opening it if need be |
@@ -1349,6 +1378,9 @@ with `invoke_menu`, `raise_window`, `click_card(id, button)` (`""`,
 the default, for the picture), `open_notice(data, sender, notice,
 to, path, time, ours)`, `hear`, `start_session`,
 `end_session`, `hold` and `release`, `set_host`, `reject_next`,
+`wait_next(why, after_s)` (the next send is told `queued` for `budget`
+or `throttle` first), `set_budget(**fields)` (`transport`'s budget
+fields, such as `used_s` or `next_refill_s`),
 `set_station`, `set_room`, `set_seals`, `set_gear(bytes_per_s)` (the
 gear changes: `budget.bytes_per_s`, 20 at first), `set_theme(dark,
 **colours)` (the operator switches light or dark; `paint` then asks in

@@ -559,7 +559,7 @@ void testOutboxBudget()
     quiet.submit(bytes(1), c, t + 1000);
     CHECK(quiet.release(c, t + 1000).empty());
     ch = quiet.takeChanges();
-    CHECK(!ch.empty() && ch.back().why == QueuedWhy::Budget && ch.back().afterS >= 29.0);
+    CHECK(!ch.empty() && ch.back().why == QueuedWhy::Throttle && ch.back().afterS >= 29.0);
     CHECK_EQ(quiet.release(c, t + limits.unpromptedGapMs).size(), (size_t)1);
     // One the operator just asked for goes at once.
     quiet.operatorActive(t + 31000);
@@ -694,6 +694,80 @@ Manifest tictactoe()
     m.app = 4;
     m.run = {"python3"};
     return m;
+}
+
+// What transport's budget tells: used, the refill clocks, the override
+// left; and a queued message told budget from throttle.
+void testOutboxBudgetClocks()
+{
+    Limits limits;
+    limits.seconds = 10.0;
+    Conditions c = up();
+    Outbox box(limits);
+    box.setAirtime([](size_t) { return 3.0; });
+    box.operatorActive(0);
+    // The operator just acted: sends skip the gap for 10 s.
+    CHECK_EQ(box.promptedLeftMs(4000), (uint64_t)6000);
+    CHECK_EQ(box.promptedLeftMs(10000), (uint64_t)0);
+    CHECK_EQ(box.nextRefillMs(0), (uint64_t)0);
+    CHECK_EQ(box.fullRefillMs(0), (uint64_t)0);
+    box.submit(bytes(1), c, 1000);
+    CHECK_EQ(box.release(c, 1000).size(), (size_t)1);
+    box.submit(bytes(1), c, 61000);
+    CHECK_EQ(box.release(c, 61000).size(), (size_t)1);
+    CHECK(std::fabs(box.secondsUsed(70000) - 6.0) < 1e-9);
+    CHECK_EQ(box.spends(70000), (size_t)2);
+    CHECK_EQ(box.nextRefillMs(70000), (uint64_t)(1000 + limits.windowMs - 70000));
+    CHECK_EQ(box.fullRefillMs(70000), (uint64_t)(61000 + limits.windowMs - 70000));
+    uint64_t later = 1000 + limits.windowMs;
+    CHECK(std::fabs(box.secondsUsed(later) - 3.0) < 1e-9);
+    CHECK_EQ(box.nextRefillMs(later), (uint64_t)60000);
+    CHECK_EQ(box.fullRefillMs(later), (uint64_t)60000);
+    later = 61000 + limits.windowMs;
+    CHECK(box.secondsUsed(later) < 1e-9 && box.spends(later) == 0);
+    CHECK(box.nextRefillMs(later) == 0 && box.fullRefillMs(later) == 0);
+
+    // Room in the budget, but an unasked burst just went: throttle.
+    box.operatorActive(later - 20000);      // present, nothing just asked for
+    box.submit(bytes(1), c, later);
+    CHECK_EQ(box.release(c, later).size(), (size_t)1);
+    box.submit(bytes(1), c, later + 1000);
+    CHECK(box.release(c, later + 1000).empty());
+    std::vector<Change> ch = box.takeChanges();
+    CHECK(!ch.empty() && ch.back().why == QueuedWhy::Throttle && std::fabs(ch.back().afterS - 29.0) < 1e-9);
+    CHECK_EQ(box.release(c, later + limits.unpromptedGapMs).size(), (size_t)1);
+
+    // The budget ending later than the gap: budget.
+    Limits small = limits;
+    small.seconds = 4.0;
+    Outbox tight(small);
+    tight.setAirtime([](size_t) { return 3.0; });
+    tight.operatorActive(0);
+    tight.submit(bytes(1), c, 100000);
+    CHECK_EQ(tight.release(c, 100000).size(), (size_t)1);
+    tight.submit(bytes(1), c, 101000);
+    CHECK(tight.release(c, 101000).empty());
+    ch = tight.takeChanges();
+    CHECK(!ch.empty() && ch.back().why == QueuedWhy::Budget && ch.back().afterS > 500.0);
+
+    // An answer to a message sent to us by name, operator present.
+    Outbox game(limits);
+    game.operatorActive(0);
+    game.heardForMe(200000, true);
+    CHECK_EQ(game.promptedLeftMs(203000), (uint64_t)7000);
+    // The operator away: no override.
+    game.heardForMe(limits.presentMs + 1000, true);
+    CHECK_EQ(game.promptedLeftMs(limits.presentMs + 2000), (uint64_t)0);
+
+    // Unrestricted, what it spends is still used, past the budget.
+    Outbox loose(limits);
+    loose.setAirtime([](size_t) { return 4.0; });
+    loose.setUnrestricted(true);
+    loose.operatorActive(0);
+    for (int i = 0; i < 4; i++) loose.submit(bytes(1), c, 60000);
+    CHECK_EQ(loose.release(c, 60000).size(), (size_t)4);
+    CHECK(std::fabs(loose.secondsUsed(60000) - 16.0) < 1e-9);
+    CHECK(std::fabs(loose.secondsLeft(60000) - limits.seconds) < 1e-9);
 }
 
 // Unrestrict airtime (Settings > Plugins): no budget and no gap between
@@ -1072,6 +1146,78 @@ void testLinkReportLocator()
     CHECK(t != nullptr && t->objectAt("params")->objectAt("budget")->boolAt("unrestricted"));
 }
 
+// transport's budget clocks: sent with what is now, and transport goes
+// again when a spend comes or goes or the override ends, never as the
+// clocks count down.
+void testLinkBudgetClocks()
+{
+    Plugin p;
+    Link link(tictactoe(), p.callbacks());
+    link.setStation({"AG7EW", "CN85pm"});
+    link.setConditions(up(), "", 0);
+    link.onLine(R"({"jsonrpc":"2.0","id":1,"method":"hello","params":{"api":1,"app":4}})", 0);
+    auto transports = [&p]() {
+        size_t n = 0;
+        for (const json::Value& v : p.got)
+        {
+            const std::string* m = v.stringAt("method");
+            if (m != nullptr && *m == "transport") n++;
+        }
+        return n;
+    };
+    auto budget = [&p]() {
+        const json::Value* t = p.method("transport");
+        return t != nullptr ? t->objectAt("params")->objectAt("budget") : nullptr;
+    };
+    const json::Value* b = budget();
+    CHECK(b != nullptr && *b->numberAt("limit_s") == 60.0 && *b->numberAt("used_s") == 0.0);
+    CHECK(b != nullptr && *b->numberAt("next_refill_s") == 0.0 && *b->numberAt("full_refill_s") == 0.0);
+    CHECK(b != nullptr && *b->numberAt("override_remaining_s") == 0.0);
+
+    // The operator acts: the override starts.
+    link.menuInvoked("new", "K7ABC", "stations", 100);
+    link.setConditions(up(), "", 200);
+    b = budget();
+    CHECK(b != nullptr && *b->numberAt("override_remaining_s") > 9.0 && *b->numberAt("override_remaining_s") <= 10.0);
+    link.onLine(R"({"jsonrpc":"2.0","id":2,"method":"send","params":{"path":"broadcast","data":"AQID"}})", 300);
+    CHECK_EQ(link.release(300).size(), (size_t)1);
+    link.setConditions(up(), "", 400);
+    b = budget();
+    double used = b != nullptr ? *b->numberAt("used_s") : 0.0;
+    CHECK(used > 0.0);
+    CHECK(b != nullptr && std::fabs(*b->numberAt("seconds_left") - (60.0 - used)) < 0.11);
+    CHECK(b != nullptr && std::fabs(*b->numberAt("next_refill_s") - 599.9) < 1e-9);
+    CHECK(b != nullptr && std::fabs(*b->numberAt("full_refill_s") - 599.9) < 1e-9);
+    size_t n = transports();
+    // Counting down is not news.
+    for (uint64_t ms = 1000; ms < 10000; ms += 1000) link.setConditions(up(), "", ms);
+    CHECK_EQ(transports(), n);
+    // The override ends: news.
+    link.setConditions(up(), "", 10200);
+    CHECK_EQ(transports(), n + 1);
+    b = budget();
+    CHECK(b != nullptr && *b->numberAt("override_remaining_s") == 0.0);
+    CHECK(b != nullptr && std::fabs(*b->numberAt("next_refill_s") - 590.1) < 1e-9);
+    for (uint64_t ms = 11000; ms < 600000; ms += 7000) link.setConditions(up(), "", ms);
+    CHECK_EQ(transports(), n + 1);
+    // The spend falls out of the window: news.
+    link.setConditions(up(), "", 600300);
+    CHECK_EQ(transports(), n + 2);
+    b = budget();
+    CHECK(b != nullptr && *b->numberAt("used_s") == 0.0 && *b->numberAt("next_refill_s") == 0.0);
+    // transport.get has the clocks too.
+    link.onLine(R"({"jsonrpc":"2.0","id":3,"method":"transport.get"})", 600400);
+    const json::Value* got = p.answer(3) ? p.answer(3)->objectAt("result") : nullptr;
+    CHECK(got != nullptr && got->objectAt("budget")->numberAt("full_refill_s").has_value());
+
+    // Unrestricted, the override has no end: null.
+    link.setUnrestricted(true);
+    link.setConditions(up(), "", 600500);
+    b = budget();
+    CHECK(b != nullptr && b->member("override_remaining_s") != nullptr && b->member("override_remaining_s")->isNull());
+    CHECK(b != nullptr && *b->boolAt("unrestricted"));
+}
+
 void testLinkCards()
 {
     Plugin p;
@@ -1164,10 +1310,12 @@ int main()
     testOutboxHolds();
     testOutboxBudget();
     testOutboxUnrestricted();
+    testOutboxBudgetClocks();
     testLinkHello();
     testLinkSendAndHear();
     testLinkOtherCalls();
     testLinkCards();
     testLinkReportLocator();
+    testLinkBudgetClocks();
     return ragtime_test::finish();
 }

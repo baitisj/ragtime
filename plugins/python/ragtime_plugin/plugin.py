@@ -242,10 +242,19 @@ class Transport:
         self.session_ready = bool(s.get("ready", False))
         self.session_held = s.get("held")
         self.seconds_left = budget.get("seconds_left")
+        self.limit_s = budget.get("limit_s")           # the whole budget, unrestricted or not
+        self.used_s = budget.get("used_s")             # spent in the window, unrestricted or not
         self.window_s = budget.get("window_s")
         self.bytes_per_s = budget.get("bytes_per_s")   # at the gear in use; None when unknown
         # The operator ticked Unrestrict airtime: no budget holds it.
         self.unrestricted = bool(budget.get("unrestricted", False))
+        # The clocks, as they stood when this came: transport comes again
+        # when what they count down to happens, not as they count.
+        self.next_refill_s = budget.get("next_refill_s")   # some airtime back
+        self.full_refill_s = budget.get("full_refill_s")   # the whole budget back
+        # Sends skip the gap between unasked bursts this much longer; None
+        # while unrestricted (no end), and from a Ragtime before 1.10.
+        self.override_remaining_s = budget.get("override_remaining_s")
 
     def ready(self, path):
         """Would a message on `path` ("broadcast" or "session") go now?"""

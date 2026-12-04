@@ -182,7 +182,12 @@ class FakeRagtime:
         self.partner = None
         self.partner_has_app = None
         self.seconds_left = 60.0
+        self.limit_s = 60.0
+        self.used_s = 0.0
         self.window_s = 600
+        self.next_refill_s = 0.0
+        self.full_refill_s = 0.0
+        self.override_remaining_s = 0.0
         self.bytes_per_s = 20.0     # a slow gear's
         self.seals = seals
         self.hands = hands
@@ -230,6 +235,7 @@ class FakeRagtime:
         self._next_id = 1
         self._next_request = 1
         self._reject_next = None
+        self._wait_next = None
 
     # --- The wire, as the plugin sees it ----------------------------------
 
@@ -466,6 +472,11 @@ class FakeRagtime:
         state = {"id": s.id, "state": "queued", "why": "held" if held else "channel"}
         if held:
             state["held"] = held
+        elif self._wait_next is not None:
+            state["why"], after_s = self._wait_next
+            self._wait_next = None
+            if after_s:
+                state["after_s"] = after_s
         s.state = "queued"
         self.notify("send.state", state)
 
@@ -1109,8 +1120,10 @@ class FakeRagtime:
                 s["held"] = self.held["session"]
         else:
             s["ready"] = False
-        budget = {"seconds_left": self.seconds_left, "window_s": self.window_s,
-                  "bytes_per_s": self.bytes_per_s}
+        budget = {"seconds_left": self.seconds_left, "limit_s": self.limit_s, "used_s": self.used_s,
+                  "window_s": self.window_s, "bytes_per_s": self.bytes_per_s,
+                  "next_refill_s": self.next_refill_s, "full_refill_s": self.full_refill_s,
+                  "override_remaining_s": None if self.unrestricted else self.override_remaining_s}
         if self.unrestricted:
             budget["unrestricted"] = True
         return {
@@ -1166,6 +1179,22 @@ class FakeRagtime:
     def reject_next(self, reason="budget", retry="after", after_s=30.0):
         """The next send is rejected, whatever it is."""
         self._reject_next = (reason, retry, after_s if retry == "after" else None)
+
+    def wait_next(self, why="throttle", after_s=29.0):
+        """The next send is told queued for `why` ("budget" or "throttle"),
+        with `after_s`, before it goes as any other."""
+        self._wait_next = (why, after_s)
+
+    def set_budget(self, **fields):
+        """Sets transport's budget fields (seconds_left, limit_s, used_s,
+        next_refill_s, full_refill_s, override_remaining_s), and the plugin
+        hears transport."""
+        for k, v in fields.items():
+            if k not in ("seconds_left", "limit_s", "used_s", "window_s", "next_refill_s",
+                         "full_refill_s", "override_remaining_s"):
+                raise TypeError("no budget field %s" % k)
+            setattr(self, k, v)
+        self._transport_changed()
 
     def set_station(self, call=None, locator=None):
         if call is not None:
