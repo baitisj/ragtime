@@ -206,7 +206,7 @@ void PathStripView::onMotion(const wxPoint& at)
             if (showsLocal())
                 text += " (" + localText(hour, true) + "\xE2\x80\x93" + localText(hour + 1, true) + " " + localZone_
                         + ")";
-            text += ": ";
+            text += colon();
             if (c.bursts == 0)
             {
                 text += tr("not heard");

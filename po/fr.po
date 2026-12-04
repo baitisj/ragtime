@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Ragtime\n"
 "Report-Msgid-Bugs-To: https://github.com/baitisj/ragtime/issues\n"
-"POT-Creation-Date: 2026-12-04 09:03+0000\n"
+"POT-Creation-Date: 2026-12-04 09:15+0000\n"
 "PO-Revision-Date: 2026-12-04 12:00+0000\n"
 "Last-Translator: Ragtime contributors\n"
 "Language-Team: French\n"
@@ -1281,11 +1281,11 @@ msgstr "Pas de data2g-host sur {0} {1}"
 msgid "No answer from data2g-host at {0}"
 msgstr "Pas de réponse de data2g-host à {0}"
 
-#: app/src/Language.cpp:33
+#: app/src/Language.cpp:38
 msgid "The system's"
 msgstr "Celle du système"
 
-#: app/src/Language.cpp:84 core/src/broadcast/BroadcastFiles.cpp:142
+#: app/src/Language.cpp:117 core/src/broadcast/BroadcastFiles.cpp:142
 msgid "{0} and {1}"
 msgstr "{0} et {1}"
 
@@ -5474,36 +5474,36 @@ msgid "PipeWire couldn't play to the speaker"
 msgstr "PipeWire n'a pas pu jouer sur le haut-parleur"
 
 #
-#: audio/src/Sotto.cpp:271
+#: audio/src/Sotto.cpp:273
 msgid "libsotto isn't at {0}"
 msgstr "libsotto n'est pas à {0}"
 
-#: audio/src/Sotto.cpp:274
+#: audio/src/Sotto.cpp:276
 msgid "sotto.dll isn't installed: put it beside ragtime.exe, or set RAGTIME_SOTTO to its path"
 msgstr "sotto.dll n'est pas installé : placez-le à côté de ragtime.exe, ou indiquez son chemin dans RAGTIME_SOTTO"
 
-#: audio/src/Sotto.cpp:276
+#: audio/src/Sotto.cpp:278
 msgid "libsotto isn't installed: put libsotto.0.dylib in Ragtime.app/Contents/Frameworks, or set RAGTIME_SOTTO to its path"
 msgstr "libsotto n'est pas installé : placez libsotto.0.dylib dans Ragtime.app/Contents/Frameworks, ou indiquez son chemin dans RAGTIME_SOTTO"
 
-#: audio/src/Sotto.cpp:279
+#: audio/src/Sotto.cpp:281
 msgid "libsotto isn't installed: build it with packaging/build-sotto.sh in Ragtime's checkout, or set RAGTIME_SOTTO to libsotto.so.0's path"
 msgstr "libsotto n'est pas installé : compilez-le avec packaging/build-sotto.sh dans les sources de Ragtime, ou indiquez le chemin de libsotto.so.0 dans RAGTIME_SOTTO"
 
 #
-#: audio/src/Sotto.cpp:295
+#: audio/src/Sotto.cpp:297
 msgid "libsotto couldn't be loaded ({0})"
 msgstr "libsotto n'a pas pu être chargé ({0})"
 
-#: audio/src/Sotto.cpp:312
+#: audio/src/Sotto.cpp:314
 msgid "{0} isn't a libsotto Ragtime can use (a function is missing: Ragtime needs sotto v3.8, which packaging/build-sotto.sh builds)"
 msgstr "{0} n'est pas une libsotto utilisable par Ragtime (il manque une fonction : Ragtime a besoin de sotto v3.8, que packaging/build-sotto.sh compile)"
 
-#: audio/src/Sotto.cpp:355
+#: audio/src/Sotto.cpp:357
 msgid "{0} speaks {1}, not sotto v3.8 (codec 2): packaging/build-sotto.sh builds the one Ragtime needs"
 msgstr "{0} parle {1}, pas sotto v3.8 (codec 2) : packaging/build-sotto.sh compile celle dont Ragtime a besoin"
 
-#: audio/src/Sotto.cpp:356
+#: audio/src/Sotto.cpp:358
 msgid "an unnamed format"
 msgstr "un format sans nom"
 
@@ -5609,54 +5609,59 @@ msgstr "Windows a cessé de jouer"
 msgid "Session lost; try Broadcast"
 msgstr "Session perdue ; essayez Diffusion"
 
-#: core/src/Translate.cpp:78
+#. TRANSLATORS: between a label and what follows it, "Band: 20 m".
+#: core/src/Translate.cpp:79
+msgid ": "
+msgstr " : "
+
 #
+#: core/src/Translate.cpp:84
 msgid "Apr"
 msgstr "avr."
 
-#: core/src/Translate.cpp:78
+#: core/src/Translate.cpp:84
 msgid "Feb"
 msgstr "févr."
 
-#: core/src/Translate.cpp:78
+#: core/src/Translate.cpp:84
 msgid "Jan"
 msgstr "janv."
 
-#: core/src/Translate.cpp:78
 #
+#: core/src/Translate.cpp:84
 msgid "Mar"
 msgstr "mars"
 
-#: core/src/Translate.cpp:79
+#: core/src/Translate.cpp:85
 msgid "Aug"
 msgstr "août"
 
-#: core/src/Translate.cpp:79
+#: core/src/Translate.cpp:85
 msgid "Jul"
 msgstr "juil."
 
-#: core/src/Translate.cpp:79
+#: core/src/Translate.cpp:85
 msgid "Jun"
 msgstr "juin"
 
-#: core/src/Translate.cpp:79
+#: core/src/Translate.cpp:85
 msgid "May"
 msgstr "mai"
 
-#: core/src/Translate.cpp:80
 #
+#: core/src/Translate.cpp:86
 msgid "Dec"
 msgstr "déc."
 
-#: core/src/Translate.cpp:80
+#: core/src/Translate.cpp:86
 msgid "Nov"
 msgstr "nov."
 
-#: core/src/Translate.cpp:80
+#: core/src/Translate.cpp:86
 msgid "Oct"
 msgstr "oct."
 
-#: core/src/Translate.cpp:80
+#: core/src/Translate.cpp:86
 msgid "Sep"
 msgstr "sept."
 
@@ -6263,23 +6268,23 @@ msgstr "automatique"
 msgid "no locator"
 msgstr "aucun locator"
 
-#: core/src/broadcast/WatchList.cpp:113
 #
+#: core/src/broadcast/WatchList.cpp:113
 msgid "Watched, and waiting for {0} to be free"
 msgstr "Surveillé, en attendant que {0} soit libre"
 
-#: core/src/broadcast/WatchList.cpp:114
 #
+#: core/src/broadcast/WatchList.cpp:114
 msgid "Waiting for {0} to be free: Ragtime offers to call at its QRV"
 msgstr "En attendant que {0} soit libre : Ragtime proposera l'appel à son QRV"
 
-#: core/src/broadcast/WatchList.cpp:115
 #
+#: core/src/broadcast/WatchList.cpp:115
 msgid "Watched: a notification when {0} is heard or sends QRV"
 msgstr "Surveillé : une notification quand {0} est entendu ou envoie QRV"
 
-#: core/src/deck/Meters.cpp:146
 #
+#: core/src/deck/Meters.cpp:146
 msgid "{0} of air for {1} of speech"
 msgstr "{0} d'antenne pour {1} de parole"
 
@@ -6468,8 +6473,8 @@ msgstr "{0}, {1}"
 msgid "{0} of {1}"
 msgstr "{0} sur {1}"
 
-#: core/src/files/FileRows.cpp:487 core/src/files/FileRows.cpp:488
 #
+#: core/src/files/FileRows.cpp:487 core/src/files/FileRows.cpp:488
 msgid "ETA {0}"
 msgstr "fin vers {0}"
 
@@ -6606,64 +6611,107 @@ msgstr "Autre"
 msgid "(last contact)"
 msgstr "(dernier contact)"
 
+#: core/src/link/HostLink.cpp:1318
+msgid "ack"
+msgstr "accusé"
+
+#: core/src/link/HostLink.cpp:1318
+msgid "check-in"
+msgstr "annonce"
+
+#
+#: core/src/link/HostLink.cpp:1318
+msgid "roll call"
+msgstr "appel"
+
+#
+#: core/src/link/HostLink.cpp:1318
+msgid "seal"
+msgstr "sceau"
+
+#
+#: core/src/link/HostLink.cpp:1318
+msgid "seal again"
+msgstr "sceau à nouveau"
+
 #
 #: core/src/link/HostLink.cpp:1319
+msgid "repair request"
+msgstr "demande de réparation"
+
+#
+#: core/src/link/HostLink.cpp:1319
+msgid "repairs"
+msgstr "réparations"
+
+#
+#: core/src/link/HostLink.cpp:1319
+msgid "repairs refused"
+msgstr "réparations refusées"
+
+#
+#: core/src/link/HostLink.cpp:1319
+msgid "seal, repairs by Hand"
+msgstr "sceau, réparations par Main"
+
+#
+#: core/src/link/HostLink.cpp:1327
 msgid "a burst"
 msgstr "une salve"
 
 #
-#: core/src/link/HostLink.cpp:1323
+#: core/src/link/HostLink.cpp:1331
 msgid "Sending: {0}"
 msgstr "Envoi : {0}"
 
-#: core/src/link/HostLink.cpp:1324
+#: core/src/link/HostLink.cpp:1332
 msgid "Busy, next: {0}"
 msgstr "Occupé, ensuite : {0}"
 
 #
-#: core/src/link/HostLink.cpp:1324
+#: core/src/link/HostLink.cpp:1332
 msgid "Waiting for a clear channel: {0}"
 msgstr "En attente d'un canal libre : {0}"
 
 #
-#: core/src/link/HostLink.cpp:1326
+#: core/src/link/HostLink.cpp:1334
 msgid "Held while the session is busy: {0}"
 msgstr "Retenu tant que la session est occupée : {0}"
 
 #
-#: core/src/link/HostLink.cpp:1326
+#: core/src/link/HostLink.cpp:1334
 msgid "Held: {0}"
 msgstr "Retenu : {0}"
 
 #
-#: core/src/link/HostLink.cpp:1328
+#: core/src/link/HostLink.cpp:1336
 msgid "Paused: {0}"
 msgstr "En pause : {0}"
 
 #
-#: core/src/link/HostLink.cpp:1328
+#: core/src/link/HostLink.cpp:1336
 msgid "Queued: {0}"
 msgstr "En attente : {0}"
 
-#: core/src/link/HostLink.cpp:1337
+#: core/src/link/HostLink.cpp:1345
 msgid "Channel busy"
 msgstr "Canal occupé"
 
 #
-#: core/src/link/HostLink.cpp:1337 core/src/link/HostLink.cpp:1345
+#: core/src/link/HostLink.cpp:1345 core/src/link/HostLink.cpp:1353
 msgid "Channel clear"
 msgstr "Canal libre"
 
-#: core/src/link/HostLink.cpp:1345
+#: core/src/link/HostLink.cpp:1353
 msgid "Channel busy: data2g-host hears a signal"
 msgstr "Canal occupé : data2g-host entend un signal"
 
 #
-#: core/src/link/HostLink.cpp:1347
+#: core/src/link/HostLink.cpp:1355
 msgid "Nothing of ours waits to go on D2G"
 msgstr "Rien de notre part n'attend de partir sur D2G"
 
-#: core/src/link/HostLink.cpp:1350
+#: core/src/link/HostLink.cpp:1358
 msgid "Session: {0} byte not yet acknowledged by {1}"
 msgid_plural "Session: {0} bytes not yet acknowledged by {1}"
 msgstr[0] "Session : {0} octet pas encore accusé par {1}"

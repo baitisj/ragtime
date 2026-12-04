@@ -978,7 +978,7 @@ wxString SessionPage::cardHtml(const FileTransfer& t, bool picked, const wxWindo
                 body << "&nbsp;&nbsp; " << link(picked, "cancel", t.id, _("Cancel"));
                 break;
             case FState::Delivered:
-                body << Name << ": "
+                body << Name << wxString::FromUTF8(colon())
                      << tinted(htmlEscape(t.enough ? subst(tr("{0} had enough at {1}"),
                                                            {t.peer, percentOf(t.done, t.size)})
                                                    : subst(tr("{0} saved it"), {t.peer})),
@@ -996,7 +996,7 @@ wxString SessionPage::cardHtml(const FileTransfer& t, bool picked, const wxWindo
                            : t.state == FState::Expired        ? ragtime::files::FinishedFile::Result::Expired
                            : t.state == FState::NotTaken       ? ragtime::files::FinishedFile::Result::NotTaken
                                                                : ragtime::files::FinishedFile::Result::Failed;
-                body << Name << ": " << tinted(htmlEscape(ragtime::files::resultLabel(f)), badText());
+                body << Name << wxString::FromUTF8(colon()) << tinted(htmlEscape(ragtime::files::resultLabel(f)), badText());
                 break;
             }
         }

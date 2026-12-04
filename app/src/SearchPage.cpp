@@ -594,7 +594,7 @@ void SearchPage::showStatus()
                 ragchews.push_back(placeKey(h));
         }
         size_t inRagchews = hits_.size() - onBroadcast;
-        line = wxString::Format(wxPLURAL("%s line", "%s lines", (unsigned)hits_.size()), count(hits_.size())) + ": "
+        line = wxString::Format(wxPLURAL("%s line", "%s lines", (unsigned)hits_.size()), count(hits_.size())) + wxString::FromUTF8(colon())
                + wxString::Format(wxPLURAL("%s on Broadcast, %s in %s ragchew", "%s on Broadcast, %s in %s ragchews",
                                            (unsigned)ragchews.size()),
                                   count(onBroadcast), count(inRagchews), count(ragchews.size()));

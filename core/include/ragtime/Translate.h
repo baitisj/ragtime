@@ -35,6 +35,10 @@ std::string trn(const char* singular, const char* plural, unsigned long n);
 // them about, as French often does. "{{" is a brace of its own.
 std::string subst(const std::string& pattern, std::initializer_list<std::string> args);
 
+// ": " between a label and what it says, as the language spaces it
+// (French puts a space before the colon).
+std::string colon();
+
 // A month's short name, 1 for January: "Dec" in English.
 std::string shortMonth(unsigned month);
 

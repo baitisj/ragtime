@@ -1312,11 +1312,19 @@ std::string snippet(const std::string& text, size_t chars)
 namespace
 {
 
+// The engines' fixed burst labels, for xgettext: the flight recorder keeps
+// them in English, the channel field shows them translated.
+[[maybe_unused]] const char* const BURST_LABELS[] = {
+    RT_N_("ack"),     RT_N_("check-in"),       RT_N_("roll call"),      RT_N_("seal"), RT_N_("seal again"),
+    RT_N_("seal, repairs by Hand"), RT_N_("repairs"), RT_N_("repairs refused"), RT_N_("repair request"),
+};
+
 // Short for the field, in full for its tooltip.
 std::string described(const HostLink::Outgoing& o, const HostLink& link, bool full)
 {
-    // The label stays as the flight recorder has it.
-    const std::string what = o.label.empty() ? tr("a burst") : o.label;
+    // A label of the engines' own is translated; a line of chat or a
+    // file's name stays as it is.
+    const std::string what = o.label.empty() ? tr("a burst") : tr(o.label.c_str());
     switch (o.state)
     {
         case HostLink::BurstState::Sending:

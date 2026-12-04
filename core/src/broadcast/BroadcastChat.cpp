@@ -230,7 +230,7 @@ std::string rollCallLine(const Message& m)
         line = subst(tr("Roll call{0}: listening for Hands ({1})"), {place, channels});
         if (!m.hands.empty()) line += subst(tr(", {0} so far"), {count});
     }
-    for (size_t i = 0; i < m.hands.size(); i++) line += (i == 0 ? ": " : ", ") + handText(m.hands[i]);
+    for (size_t i = 0; i < m.hands.size(); i++) line += (i == 0 ? colon() : std::string(", ")) + handText(m.hands[i]);
     if (m.windowShort) line += tr(" (the window's start was missed)");
     return line;
 }

@@ -224,7 +224,7 @@ PathStrip pathStrip(const std::vector<const PathEntry*>& entries, const std::str
 
 std::string rowSummary(const BandRow& row)
 {
-    std::string out = (row.band.empty() ? tr("Band not known") : row.band) + ": ";
+    std::string out = (row.band.empty() ? tr("Band not known") : row.band) + colon();
 
     // Runs of hours with bursts, around the clock.
     struct Run

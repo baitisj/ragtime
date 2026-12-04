@@ -73,6 +73,12 @@ std::string subst(const std::string& pattern, std::initializer_list<std::string>
     return out;
 }
 
+std::string colon()
+{
+    // TRANSLATORS: between a label and what follows it, "Band: 20 m".
+    return tr(": ");
+}
+
 std::string shortMonth(unsigned month)
 {
     static const char* const MONTHS[] = {RT_N_("Jan"), RT_N_("Feb"), RT_N_("Mar"), RT_N_("Apr"),

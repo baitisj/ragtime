@@ -46,4 +46,5 @@ std::string listOf(const std::vector<std::string>& items);
 // Core's, for std::string: tr("...") in UTF-8, subst() for {0}.
 using ragtime::subst;
 using ragtime::tr;
+using ragtime::colon;
 using ragtime::trn;

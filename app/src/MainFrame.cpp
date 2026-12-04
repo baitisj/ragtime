@@ -678,7 +678,7 @@ void MainFrame::buildMenus()
                 if (p->dev) line += ", given with --plugin";
                 if (p->unrestricted) line += ", airtime unrestricted";
                 if (plugins_->reportLocatorBy() == p->manifest.id) line += ", reporting from " + plugins_->reportLocator();
-                if (!p->problem.empty()) line += ": " + p->problem;
+                if (!p->problem.empty()) line += colon() + p->problem;
                 facts.plugins.push_back(line);
             }
         }
@@ -1564,7 +1564,7 @@ void MainFrame::notifyHeard(size_t count, const std::string& from, const std::st
         title = subst(where == " on D2G" ? tr("{0} on D2G") : tr("{0} to you on D2G"), {from});
     else
         title = subst(trn("{0} message on D2G", "{0} messages on D2G", count), {n});
-    std::string body = count == 1 || where.empty() ? text : from + ": " + text;
+    std::string body = count == 1 || where.empty() ? text : from + colon() + text;
     wxNotificationMessage notice(utf8(title), utf8(body), this);
     notice.Show();
     RequestUserAttention(wxUSER_ATTENTION_INFO);
@@ -2574,7 +2574,7 @@ void MainFrame::onFileEvents()
                 line.ours = f->outgoing;
                 line.from = f->outgoing ? session_.settings().callsign : f->peer;
                 line.atMs = f->atMs;
-                line.text = f->name + ", " + files::sizeText(f->size) + ": " + result;
+                line.text = f->name + ", " + files::sizeText(f->size) + colon() + result;
                 line.path = f->path;
                 line.picture = f->picture;
                 line.voice = f->voice;
@@ -3491,7 +3491,7 @@ void MainFrame::onBroadcastFiles()
                 chat_.fileEnded(f.id, tr("Saved"), f.path, f.picture, f.voice);
                 break;
             case Type::Ended:
-                if (f.outgoing) note_ = f.name + ": " + broadcast::stateLabel(f.state);
+                if (f.outgoing) note_ = f.name + colon() + broadcast::stateLabel(f.state);
                 // Ours keeps its path whatever became of it (a re-send
                 // reads it); theirs only once saved.
                 chat_.fileEnded(f.id, broadcast::stateLabel(f.state), f.outgoing ? f.path : std::string(), f.picture,

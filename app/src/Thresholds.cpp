@@ -103,7 +103,7 @@ bool loadThresholds(const wxString& path, ragtime::gearbox::SubmodeTable& table,
     std::string why;
     if (!table.parseJson(text, &why))
     {
-        error = wxFileName(path).GetFullName() + ": " + wxString::FromUTF8(why);
+        error = wxFileName(path).GetFullName() + wxString::FromUTF8(colon()) + wxString::FromUTF8(why);
         return false;
     }
     return true;

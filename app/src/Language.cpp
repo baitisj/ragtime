@@ -1,6 +1,11 @@
 #include "Language.h"
 
+#include <clocale>
+#include <string>
+#include <vector>
+
 #include <wx/filename.h>
+#include <wx/utils.h>
 #include <wx/intl.h>
 #include <wx/stdpaths.h>
 #include <wx/translation.h>
@@ -58,14 +63,42 @@ void setUpLanguage()
     else
         translations->SetLanguage(wxString::FromUTF8(saved));
     // Written in English, so an English operator loads no catalog at all.
-    if (translations->AddCatalog("ragtime", wxLANGUAGE_ENGLISH_US))
+    // wx searches the catalog added last first: Ragtime's goes after
+    // wxWidgets' own, so its words win where both have one ("Search").
+    const wxString best = translations->GetBestTranslation("ragtime", wxLANGUAGE_ENGLISH_US);
+    if (!best.empty())
     {
         translations->AddStdCatalog();
-        inUse = std::string(translations->GetBestTranslation("ragtime", wxLANGUAGE_ENGLISH_US).utf8_str());
+        translations->AddCatalog("ragtime", wxLANGUAGE_ENGLISH_US);
+        inUse = std::string(best.utf8_str());
         // "fr_FR" and "fr" are both French.
         inUse = inUse.substr(0, inUse.find('_'));
     }
     ragtime::setTranslators(translateOne, translatePlural);
+#ifdef __WXGTK__
+    // GTK words its own buttons and dialogs (OK, Cancel, the file
+    // chooser) from its catalog, by LC_MESSAGES alone: numbers and times
+    // stay in the C locale. LANGUAGE picks the language over the system's.
+    if (!saved.empty()) wxSetEnv("LANGUAGE", wxString::FromUTF8(saved));
+    const char* messages = std::setlocale(LC_MESSAGES, "");
+    const std::string now = messages != nullptr ? messages : "C";
+    if (!saved.empty() && (now == "C" || now == "POSIX" || now.rfind("C.", 0) == 0))
+    {
+        // gettext ignores LANGUAGE in the C locale: try the language's own.
+        if (const wxLanguageInfo* info = wxLocale::FindLanguageInfo(wxString::FromUTF8(saved)))
+        {
+            // "fr" alone is no locale name; "fr_FR" is.
+            const std::string name(info->CanonicalName.utf8_str());
+            std::vector<std::string> tries = {name + ".UTF-8"};
+            if (name.find('_') == std::string::npos)
+                tries.push_back(name + "_" + std::string(wxString::FromUTF8(name).Upper().utf8_str()) + ".UTF-8");
+            bool set = false;
+            for (const std::string& own : tries)
+                if (!set && std::setlocale(LC_MESSAGES, own.c_str()) != nullptr) set = true;
+            if (!set) std::setlocale(LC_MESSAGES, now.c_str());
+        }
+    }
+#endif
 }
 
 std::string uiLanguage()

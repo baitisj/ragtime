@@ -341,7 +341,7 @@ bool PictureDialog::load(const std::string& path)
         wxBusyCursor busy;
         if (!loadPicture(path, image, error))
         {
-            wxMessageBox(wxFileName(utf8(path)).GetFullName() + ": " + utf8(error), GetTitle(),
+            wxMessageBox(wxFileName(utf8(path)).GetFullName() + wxString::FromUTF8(colon()) + utf8(error), GetTitle(),
                          wxOK | wxICON_INFORMATION, this);
             if (picked_.empty())
             {

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Ragtime 0.5.0\n"
 "Report-Msgid-Bugs-To: https://github.com/baitisj/ragtime/issues\n"
-"POT-Creation-Date: 2026-12-04 09:03+0000\n"
+"POT-Creation-Date: 2026-12-04 09:15+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1369,11 +1369,11 @@ msgstr ""
 msgid "No answer from data2g-host at {0}"
 msgstr ""
 
-#: app/src/Language.cpp:33
+#: app/src/Language.cpp:38
 msgid "The system's"
 msgstr ""
 
-#: app/src/Language.cpp:84 core/src/broadcast/BroadcastFiles.cpp:142
+#: app/src/Language.cpp:117 core/src/broadcast/BroadcastFiles.cpp:142
 msgid "{0} and {1}"
 msgstr ""
 
@@ -5870,45 +5870,45 @@ msgstr ""
 msgid "PipeWire couldn't play to the speaker"
 msgstr ""
 
-#: audio/src/Sotto.cpp:271
+#: audio/src/Sotto.cpp:273
 msgid "libsotto isn't at {0}"
 msgstr ""
 
-#: audio/src/Sotto.cpp:274
+#: audio/src/Sotto.cpp:276
 msgid ""
 "sotto.dll isn't installed: put it beside ragtime.exe, or set RAGTIME_SOTTO "
 "to its path"
 msgstr ""
 
-#: audio/src/Sotto.cpp:276
+#: audio/src/Sotto.cpp:278
 msgid ""
 "libsotto isn't installed: put libsotto.0.dylib in Ragtime.app/Contents/"
 "Frameworks, or set RAGTIME_SOTTO to its path"
 msgstr ""
 
-#: audio/src/Sotto.cpp:279
+#: audio/src/Sotto.cpp:281
 msgid ""
 "libsotto isn't installed: build it with packaging/build-sotto.sh in "
 "Ragtime's checkout, or set RAGTIME_SOTTO to libsotto.so.0's path"
 msgstr ""
 
-#: audio/src/Sotto.cpp:295
+#: audio/src/Sotto.cpp:297
 msgid "libsotto couldn't be loaded ({0})"
 msgstr ""
 
-#: audio/src/Sotto.cpp:312
+#: audio/src/Sotto.cpp:314
 msgid ""
 "{0} isn't a libsotto Ragtime can use (a function is missing: Ragtime needs "
 "sotto v3.8, which packaging/build-sotto.sh builds)"
 msgstr ""
 
-#: audio/src/Sotto.cpp:355
+#: audio/src/Sotto.cpp:357
 msgid ""
 "{0} speaks {1}, not sotto v3.8 (codec 2): packaging/build-sotto.sh builds "
 "the one Ragtime needs"
 msgstr ""
 
-#: audio/src/Sotto.cpp:356
+#: audio/src/Sotto.cpp:358
 msgid "an unnamed format"
 msgstr ""
 
@@ -6005,51 +6005,56 @@ msgstr ""
 msgid "Session lost; try Broadcast"
 msgstr ""
 
-#: core/src/Translate.cpp:78
+#. TRANSLATORS: between a label and what follows it, "Band: 20 m".
+#: core/src/Translate.cpp:79
+msgid ": "
+msgstr ""
+
+#: core/src/Translate.cpp:84
 msgid "Apr"
 msgstr ""
 
-#: core/src/Translate.cpp:78
+#: core/src/Translate.cpp:84
 msgid "Feb"
 msgstr ""
 
-#: core/src/Translate.cpp:78
+#: core/src/Translate.cpp:84
 msgid "Jan"
 msgstr ""
 
-#: core/src/Translate.cpp:78
+#: core/src/Translate.cpp:84
 msgid "Mar"
 msgstr ""
 
-#: core/src/Translate.cpp:79
+#: core/src/Translate.cpp:85
 msgid "Aug"
 msgstr ""
 
-#: core/src/Translate.cpp:79
+#: core/src/Translate.cpp:85
 msgid "Jul"
 msgstr ""
 
-#: core/src/Translate.cpp:79
+#: core/src/Translate.cpp:85
 msgid "Jun"
 msgstr ""
 
-#: core/src/Translate.cpp:79
+#: core/src/Translate.cpp:85
 msgid "May"
 msgstr ""
 
-#: core/src/Translate.cpp:80
+#: core/src/Translate.cpp:86
 msgid "Dec"
 msgstr ""
 
-#: core/src/Translate.cpp:80
+#: core/src/Translate.cpp:86
 msgid "Nov"
 msgstr ""
 
-#: core/src/Translate.cpp:80
+#: core/src/Translate.cpp:86
 msgid "Oct"
 msgstr ""
 
-#: core/src/Translate.cpp:80
+#: core/src/Translate.cpp:86
 msgid "Sep"
 msgstr ""
 
@@ -7013,55 +7018,91 @@ msgstr ""
 msgid "(last contact)"
 msgstr ""
 
+#: core/src/link/HostLink.cpp:1318
+msgid "ack"
+msgstr ""
+
+#: core/src/link/HostLink.cpp:1318
+msgid "check-in"
+msgstr ""
+
+#: core/src/link/HostLink.cpp:1318
+msgid "roll call"
+msgstr ""
+
+#: core/src/link/HostLink.cpp:1318
+msgid "seal"
+msgstr ""
+
+#: core/src/link/HostLink.cpp:1318
+msgid "seal again"
+msgstr ""
+
 #: core/src/link/HostLink.cpp:1319
+msgid "repair request"
+msgstr ""
+
+#: core/src/link/HostLink.cpp:1319
+msgid "repairs"
+msgstr ""
+
+#: core/src/link/HostLink.cpp:1319
+msgid "repairs refused"
+msgstr ""
+
+#: core/src/link/HostLink.cpp:1319
+msgid "seal, repairs by Hand"
+msgstr ""
+
+#: core/src/link/HostLink.cpp:1327
 msgid "a burst"
 msgstr ""
 
-#: core/src/link/HostLink.cpp:1323
+#: core/src/link/HostLink.cpp:1331
 msgid "Sending: {0}"
 msgstr ""
 
-#: core/src/link/HostLink.cpp:1324
+#: core/src/link/HostLink.cpp:1332
 msgid "Busy, next: {0}"
 msgstr ""
 
-#: core/src/link/HostLink.cpp:1324
+#: core/src/link/HostLink.cpp:1332
 msgid "Waiting for a clear channel: {0}"
 msgstr ""
 
-#: core/src/link/HostLink.cpp:1326
+#: core/src/link/HostLink.cpp:1334
 msgid "Held while the session is busy: {0}"
 msgstr ""
 
-#: core/src/link/HostLink.cpp:1326
+#: core/src/link/HostLink.cpp:1334
 msgid "Held: {0}"
 msgstr ""
 
-#: core/src/link/HostLink.cpp:1328
+#: core/src/link/HostLink.cpp:1336
 msgid "Paused: {0}"
 msgstr ""
 
-#: core/src/link/HostLink.cpp:1328
+#: core/src/link/HostLink.cpp:1336
 msgid "Queued: {0}"
 msgstr ""
 
-#: core/src/link/HostLink.cpp:1337
+#: core/src/link/HostLink.cpp:1345
 msgid "Channel busy"
 msgstr ""
 
-#: core/src/link/HostLink.cpp:1337 core/src/link/HostLink.cpp:1345
+#: core/src/link/HostLink.cpp:1345 core/src/link/HostLink.cpp:1353
 msgid "Channel clear"
 msgstr ""
 
-#: core/src/link/HostLink.cpp:1345
+#: core/src/link/HostLink.cpp:1353
 msgid "Channel busy: data2g-host hears a signal"
 msgstr ""
 
-#: core/src/link/HostLink.cpp:1347
+#: core/src/link/HostLink.cpp:1355
 msgid "Nothing of ours waits to go on D2G"
 msgstr ""
 
-#: core/src/link/HostLink.cpp:1350
+#: core/src/link/HostLink.cpp:1358
 msgid "Session: {0} byte not yet acknowledged by {1}"
 msgid_plural "Session: {0} bytes not yet acknowledged by {1}"
 msgstr[0] ""
