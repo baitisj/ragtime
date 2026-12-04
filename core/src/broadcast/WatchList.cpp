@@ -1,4 +1,5 @@
 #include "ragtime/broadcast/WatchList.h"
+#include "ragtime/Translate.h"
 
 #include <algorithm>
 #include <utility>
@@ -109,9 +110,9 @@ std::string WatchList::bellTip(const std::string& call) const
 {
     auto it = watches_.find(call);
     if (it == watches_.end()) return std::string();
-    if (it->second.free && it->second.bell) return "Watched, and waiting for " + call + " to be free";
-    if (it->second.free) return "Waiting for " + call + " to be free: Ragtime offers to call at its QRV";
-    if (it->second.bell) return "Watched: a notification when " + call + " is heard or sends QRV";
+    if (it->second.free && it->second.bell) return subst(tr("Watched, and waiting for {0} to be free"), {call});
+    if (it->second.free) return subst(tr("Waiting for {0} to be free: Ragtime offers to call at its QRV"), {call});
+    if (it->second.bell) return subst(tr("Watched: a notification when {0} is heard or sends QRV"), {call});
     return std::string();
 }
 

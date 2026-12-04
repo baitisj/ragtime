@@ -73,4 +73,12 @@ std::string subst(const std::string& pattern, std::initializer_list<std::string>
     return out;
 }
 
+std::string shortMonth(unsigned month)
+{
+    static const char* const MONTHS[] = {RT_N_("Jan"), RT_N_("Feb"), RT_N_("Mar"), RT_N_("Apr"),
+                                         RT_N_("May"), RT_N_("Jun"), RT_N_("Jul"), RT_N_("Aug"),
+                                         RT_N_("Sep"), RT_N_("Oct"), RT_N_("Nov"), RT_N_("Dec")};
+    return tr(MONTHS[(month + 11) % 12]);
+}
+
 } // namespace ragtime

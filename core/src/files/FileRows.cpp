@@ -22,8 +22,6 @@ namespace
 // The first line of the log, and its version.
 const char* const HEADER = "ragtime-files 1";
 
-const char* const MONTHS[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
-
 // Tabs, newlines and backslashes inside a field, so a line splits on tabs.
 std::string escape(const std::string& text)
 {
@@ -182,7 +180,7 @@ std::string monthDay(uint64_t atMs, long utcOffsetS)
     long long year = 0;
     unsigned month = 1, day = 1;
     civil(localDay(atMs, utcOffsetS), year, month, day);
-    return std::string(MONTHS[(month - 1) % 12]) + " " + std::to_string(day);
+    return shortMonth(month) + " " + std::to_string(day);
 }
 
 } // namespace
@@ -486,8 +484,8 @@ std::string finishText(uint64_t finishAtMs, uint64_t nowMs, long utcOffsetS)
 {
     if (finishAtMs == 0) return std::string();
     uint64_t left = finishAtMs > nowMs ? finishAtMs - nowMs : 0;
-    if (left >= 24ull * 3600 * 1000) return "ETA " + monthDay(finishAtMs, utcOffsetS);
-    return "ETA " + session::clockTime(finishAtMs, utcOffsetS);
+    if (left >= 24ull * 3600 * 1000) return subst(tr("ETA {0}"), {monthDay(finishAtMs, utcOffsetS)});
+    return subst(tr("ETA {0}"), {session::clockTime(finishAtMs, utcOffsetS)});
 }
 
 std::string stateText(const FileRow& row, uint64_t nowMs, long utcOffsetS)
@@ -506,7 +504,8 @@ std::string expiryText(uint64_t atMs, uint64_t nowMs, long utcOffsetS)
     if (localDay(atMs, utcOffsetS) == localDay(nowMs, utcOffsetS))
         return session::clockTime(atMs, utcOffsetS) + " (" + session::sessionLength(left) + ")";
     uint64_t days = left / (24ull * 3600 * 1000);
-    std::string in = days >= 1 ? std::to_string(days) + (days == 1 ? " day" : " days") : session::sessionLength(left);
+    std::string in = days >= 1 ? subst(trn("{0} day", "{0} days", (unsigned long)days), {std::to_string(days)})
+                               : session::sessionLength(left);
     return monthDay(atMs, utcOffsetS) + " (" + in + ")";
 }
 

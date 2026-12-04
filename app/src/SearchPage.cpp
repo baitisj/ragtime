@@ -41,7 +41,7 @@ wxString utf8(const std::string& s)
 wxString dayAndTime(uint64_t ms)
 {
     wxDateTime at((time_t)(ms / 1000));
-    return at.Format("%d %b %H:%M");
+    return dateText(at, "%d %b %H:%M");
 }
 
 wxString timeOnly(uint64_t ms)
@@ -598,7 +598,7 @@ void SearchPage::showStatus()
                + wxString::Format(wxPLURAL("%s on Broadcast, %s in %s ragchew", "%s on Broadcast, %s in %s ragchews",
                                            (unsigned)ragchews.size()),
                                   count(onBroadcast), count(inRagchews), count(ragchews.size()));
-        line << wxString::FromUTF8(" \xc2\xb7 ") << wxString::Format(_("searched %s logs, "), count(filesTotal_))
+        line << wxString::FromUTF8(" \xc2\xb7 ") << wxString::Format(wxPLURAL("searched %s log, ", "searched %s logs, ", (unsigned)filesTotal_), count(filesTotal_))
              << wxFileName::GetHumanReadableSize(wxULongLong(bytesRead_), "0 B", 1, wxSIZE_CONV_SI);
         if (capped_) line << wxString::FromUTF8(" \xc2\xb7 ") << wxString::Format(_("the newest %s shown"), count(MAX_HITS));
     }

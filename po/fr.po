@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Ragtime\n"
 "Report-Msgid-Bugs-To: https://github.com/baitisj/ragtime/issues\n"
-"POT-Creation-Date: 2026-12-04 08:58+0000\n"
+"POT-Creation-Date: 2026-12-04 09:03+0000\n"
 "PO-Revision-Date: 2026-12-04 12:00+0000\n"
 "Last-Translator: Ragtime contributors\n"
 "Language-Team: French\n"
@@ -78,7 +78,7 @@ msgstr "{0}. Pas encore vérifié par un sceau (il part après une minute de sil
 #: app/src/BroadcastPage.cpp:138 app/src/BroadcastPage.cpp:166
 #: app/src/BroadcastPage.cpp:198 app/src/MainFrame.cpp:3159
 #: core/src/broadcast/BroadcastChat.cpp:82
-#: core/src/broadcast/BroadcastFiles.cpp:115 core/src/files/FileRows.cpp:199
+#: core/src/broadcast/BroadcastFiles.cpp:115 core/src/files/FileRows.cpp:197
 #: core/src/session/SessionChat.cpp:133
 msgid "Sent"
 msgstr "Envoyé"
@@ -393,8 +393,8 @@ msgstr "La hauteur des dernières secondes, lue dans les trames de sotto à mesu
 msgid "pitch"
 msgstr "hauteur"
 
-#: app/src/DeckParts.cpp:860 app/src/EarScope.cpp:657
 #
+#: app/src/DeckParts.cpp:860 app/src/EarScope.cpp:657
 msgid "now"
 msgstr "0 s"
 
@@ -2427,7 +2427,7 @@ msgid "It comes whole if {0} sends it again"
 msgstr "Il arrivera complet si {0} le renvoie"
 
 #: app/src/MainFrame.cpp:3223 app/src/MainFrame.cpp:3491
-#: core/src/broadcast/BroadcastFiles.cpp:125 core/src/files/FileRows.cpp:197
+#: core/src/broadcast/BroadcastFiles.cpp:125 core/src/files/FileRows.cpp:195
 msgid "Saved"
 msgstr "Enregistré"
 
@@ -2449,11 +2449,11 @@ msgid "Rejected"
 msgstr "Rejeté"
 
 #: app/src/MainFrame.cpp:3231 core/src/broadcast/BroadcastFiles.cpp:129
-#: core/src/files/FileRows.cpp:211 core/src/files/FileRows.cpp:213
+#: core/src/files/FileRows.cpp:209 core/src/files/FileRows.cpp:211
 msgid "Failed"
 msgstr "Échec"
 
-#: app/src/MainFrame.cpp:3231 core/src/files/FileRows.cpp:211
+#: app/src/MainFrame.cpp:3231 core/src/files/FileRows.cpp:209
 msgid "Failed: {0}"
 msgstr "Échec : {0}"
 
@@ -3076,7 +3076,8 @@ msgid_plural "{0} bursts"
 msgstr[0] "{0} salve"
 msgstr[1] "{0} salves"
 
-#: app/src/PathStripView.cpp:218 core/src/radio/RecentWork.cpp:29
+#: app/src/PathStripView.cpp:218 core/src/files/FileRows.cpp:507
+#: core/src/radio/RecentWork.cpp:29
 msgid "{0} day"
 msgid_plural "{0} days"
 msgstr[0] "{0} jour"
@@ -3113,7 +3114,7 @@ msgstr "Ouvrir le journal des trajets"
 msgid "Close"
 msgstr "Fermer"
 
-#: app/src/PictureDialog.cpp:53 core/src/files/FileRows.cpp:464
+#: app/src/PictureDialog.cpp:53 core/src/files/FileRows.cpp:462
 #: core/src/session/SessionChat.cpp:1286
 msgid "{0} byte"
 msgid_plural "{0} bytes"
@@ -3851,7 +3852,7 @@ msgstr "Ragchews"
 
 #: app/src/SearchPage.cpp:222
 msgid "From anyone"
-msgstr "De n'importe qui"
+msgstr "De tous"
 
 #: app/src/SearchPage.cpp:223
 msgid "Only lines from this station"
@@ -3859,7 +3860,7 @@ msgstr "Seulement les lignes de cette station"
 
 #: app/src/SearchPage.cpp:225
 msgid "Any time"
-msgstr "N'importe quand"
+msgstr "Toutes dates"
 
 #: app/src/SearchPage.cpp:226
 msgid "Today"
@@ -3914,8 +3915,10 @@ msgstr[1] "%s en Diffusion, %s dans %s ragchews"
 
 #: app/src/SearchPage.cpp:601
 #, c-format
-msgid "searched %s logs, "
-msgstr "%s journaux parcourus, "
+msgid "searched %s log, "
+msgid_plural "searched %s logs, "
+msgstr[0] "%s journal parcouru, "
+msgstr[1] "%s journaux parcourus, "
 
 #: app/src/SearchPage.cpp:603
 #, c-format
@@ -5606,6 +5609,57 @@ msgstr "Windows a cessé de jouer"
 msgid "Session lost; try Broadcast"
 msgstr "Session perdue ; essayez Diffusion"
 
+#: core/src/Translate.cpp:78
+#
+msgid "Apr"
+msgstr "avr."
+
+#: core/src/Translate.cpp:78
+msgid "Feb"
+msgstr "févr."
+
+#: core/src/Translate.cpp:78
+msgid "Jan"
+msgstr "janv."
+
+#: core/src/Translate.cpp:78
+#
+msgid "Mar"
+msgstr "mars"
+
+#: core/src/Translate.cpp:79
+msgid "Aug"
+msgstr "août"
+
+#: core/src/Translate.cpp:79
+msgid "Jul"
+msgstr "juil."
+
+#: core/src/Translate.cpp:79
+msgid "Jun"
+msgstr "juin"
+
+#: core/src/Translate.cpp:79
+msgid "May"
+msgstr "mai"
+
+#: core/src/Translate.cpp:80
+#
+msgid "Dec"
+msgstr "déc."
+
+#: core/src/Translate.cpp:80
+msgid "Nov"
+msgstr "nov."
+
+#: core/src/Translate.cpp:80
+msgid "Oct"
+msgstr "oct."
+
+#: core/src/Translate.cpp:80
+msgid "Sep"
+msgstr "sept."
+
 #: core/src/broadcast/BroadcastChat.cpp:76 core/src/files/FileTraffic.cpp:327
 #: core/src/session/SessionChat.cpp:131
 msgid "Queued"
@@ -5625,7 +5679,7 @@ msgid "Not sent"
 msgstr "Non envoyé"
 
 #: core/src/broadcast/BroadcastChat.cpp:86
-#: core/src/broadcast/BroadcastFiles.cpp:117 core/src/files/FileRows.cpp:203
+#: core/src/broadcast/BroadcastFiles.cpp:117 core/src/files/FileRows.cpp:201
 msgid "Cancelled"
 msgstr "Annulé"
 
@@ -6209,6 +6263,26 @@ msgstr "automatique"
 msgid "no locator"
 msgstr "aucun locator"
 
+#: core/src/broadcast/WatchList.cpp:113
+#
+msgid "Watched, and waiting for {0} to be free"
+msgstr "Surveillé, en attendant que {0} soit libre"
+
+#: core/src/broadcast/WatchList.cpp:114
+#
+msgid "Waiting for {0} to be free: Ragtime offers to call at its QRV"
+msgstr "En attendant que {0} soit libre : Ragtime proposera l'appel à son QRV"
+
+#: core/src/broadcast/WatchList.cpp:115
+#
+msgid "Watched: a notification when {0} is heard or sends QRV"
+msgstr "Surveillé : une notification quand {0} est entendu ou envoie QRV"
+
+#: core/src/deck/Meters.cpp:146
+#
+msgid "{0} of air for {1} of speech"
+msgstr "{0} d'antenne pour {1} de parole"
+
 #: core/src/ear/FilterControl.cpp:98 core/src/ear/FilterControl.cpp:99
 msgid "Narrow"
 msgstr "Étroit"
@@ -6346,53 +6420,58 @@ msgstr "data2g-host n'enregistre depuis aucune carte son"
 msgid "several data2g-hosts are recording, and none is the one Ragtime talks to"
 msgstr "plusieurs data2g-host enregistrent, et aucun n'est celui auquel Ragtime parle"
 
-#: core/src/files/FileRows.cpp:197
+#: core/src/files/FileRows.cpp:195
 msgid "Saved, stopped at {0}"
 msgstr "Enregistré, arrêté à {0}"
 
-#: core/src/files/FileRows.cpp:199
+#: core/src/files/FileRows.cpp:197
 msgid "Sent: {0} had enough at {1}"
 msgstr "Envoyé : {0} en avait assez à {1}"
 
-#: core/src/files/FileRows.cpp:201
+#: core/src/files/FileRows.cpp:199
 msgid "Declined"
 msgstr "Refusé"
 
-#: core/src/files/FileRows.cpp:201
+#: core/src/files/FileRows.cpp:199
 msgid "Declined by {0}"
 msgstr "Refusé par {0}"
 
-#: core/src/files/FileRows.cpp:205
+#: core/src/files/FileRows.cpp:203
 msgid "Cancelled by {0}"
 msgstr "Annulé par {0}"
 
-#: core/src/files/FileRows.cpp:207
+#: core/src/files/FileRows.cpp:205
 msgid "Expired, no answer"
 msgstr "Expiré, sans réponse"
 
-#: core/src/files/FileRows.cpp:209
+#: core/src/files/FileRows.cpp:207
 msgid "Not taken: {0} takes no files"
 msgstr "Non pris : {0} ne prend pas de fichiers"
 
-#: core/src/files/FileRows.cpp:225
+#: core/src/files/FileRows.cpp:223
 msgid "Stopping, {0} still going out"
 msgstr "Arrêt, {0} encore en cours d'envoi"
 
-#: core/src/files/FileRows.cpp:226
+#: core/src/files/FileRows.cpp:224
 msgid "Part kept"
 msgstr "Partie gardée"
 
-#: core/src/files/FileRows.cpp:226
+#: core/src/files/FileRows.cpp:224
 msgid "Part sent"
 msgstr "Partie envoyée"
 
-#: core/src/files/FileRows.cpp:230
+#: core/src/files/FileRows.cpp:228
 msgid "{0}, {1}"
 msgstr "{0}, {1}"
 
-#: core/src/files/FileRows.cpp:469
+#: core/src/files/FileRows.cpp:467
 msgid "{0} of {1}"
 msgstr "{0} sur {1}"
+
+#: core/src/files/FileRows.cpp:487 core/src/files/FileRows.cpp:488
+#
+msgid "ETA {0}"
+msgstr "fin vers {0}"
 
 #: core/src/files/FileTraffic.cpp:265
 msgid "{0} couldn't read it"
@@ -6522,6 +6601,10 @@ msgstr "Perturbé"
 #: core/src/gearbox/Submodes.cpp:92
 msgid "Other"
 msgstr "Autre"
+
+#: core/src/globus/Globe.cpp:575
+msgid "(last contact)"
+msgstr "(dernier contact)"
 
 #
 #: core/src/link/HostLink.cpp:1319

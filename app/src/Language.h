@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 
+#include <wx/datetime.h>
 #include <wx/intl.h>
 #include <wx/string.h>
 
@@ -34,6 +35,10 @@ std::string uiLanguage();
 // _() for one with characters past ASCII ("Session · none"), which _()
 // would read in the C library's encoding.
 wxString wtr(const char* msgid);
+
+// at.Format(format) with %b, the month's short name, in the operator's
+// language: strftime would give the C library's English.
+wxString dateText(const wxDateTime& at, const char* format);
 
 // "ALC, SWR and power", in the operator's language.
 std::string listOf(const std::vector<std::string>& items);

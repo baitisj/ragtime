@@ -69,7 +69,7 @@ wxString noteName(const std::string& appName, bool link, bool picked)
 wxString clock(uint64_t ms)
 {
     wxDateTime at((time_t)(ms / 1000));
-    return at.Format(at.IsSameDate(wxDateTime::Today()) ? "%H:%M" : "%d %b %H:%M");
+    return dateText(at, at.IsSameDate(wxDateTime::Today()) ? "%H:%M" : "%d %b %H:%M");
 }
 
 wxString utf8(const std::string& text)

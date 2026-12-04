@@ -35,6 +35,9 @@ std::string trn(const char* singular, const char* plural, unsigned long n);
 // them about, as French often does. "{{" is a brace of its own.
 std::string subst(const std::string& pattern, std::initializer_list<std::string> args);
 
+// A month's short name, 1 for January: "Dec" in English.
+std::string shortMonth(unsigned month);
+
 // Marks a literal for xgettext without translating it here, for a table of
 // strings translated where they are shown: tr(table[i]).
 #define RT_N_(s) s

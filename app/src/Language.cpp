@@ -92,3 +92,10 @@ wxString wtr(const char* msgid)
 {
     return wxGetTranslation(wxString::FromUTF8(msgid));
 }
+
+wxString dateText(const wxDateTime& at, const char* format)
+{
+    wxString f = wxString::FromUTF8(format);
+    f.Replace("%b", wxString::FromUTF8(ragtime::shortMonth((unsigned)at.GetMonth() + 1)));
+    return at.Format(f);
+}
