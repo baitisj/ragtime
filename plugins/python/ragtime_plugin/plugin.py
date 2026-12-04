@@ -244,6 +244,8 @@ class Transport:
         self.seconds_left = budget.get("seconds_left")
         self.window_s = budget.get("window_s")
         self.bytes_per_s = budget.get("bytes_per_s")   # at the gear in use; None when unknown
+        # The operator ticked Unrestrict airtime: no budget holds it.
+        self.unrestricted = bool(budget.get("unrestricted", False))
 
     def ready(self, path):
         """Would a message on `path` ("broadcast" or "session") go now?"""
@@ -423,9 +425,10 @@ class Plugin:
     - `on_window_raise()`: the operator picked Show (the plugin's
       submenu): show the plugin's tab, opening it if it isn't open.
     - `on_station(call, locator)`: this station's callsign or locator
-      changed.
+      changed, or the locator reports go with (`report_locator`).
     - `on_limits(max_data)`: the most a message may hold changed, or
-      whether it may send sealed (`seals`) or use Hands (`hands`).
+      whether it may send sealed (`seals`), use Hands (`hands`) or set
+      the locator reports go with (`locator_override`).
     - `on_theme(theme)`: Ragtime went light or dark (`Theme`, also
       `plugin.theme`). Every layer painted is asked for again after it.
     - `on_shutdown()`: Ragtime is stopping the plugin, or went away.
@@ -483,6 +486,8 @@ class Plugin:
         self.max_data = {"broadcast": 0, "session": 0}
         self.seals = False          # it may send sealed: hello's answer and limits say
         self.hands = False          # it may use Hands: hello's answer and limits say
+        self.locator_override = False   # it may set the locator reports go with
+        self.report_locator = ""    # the locator reports go with for now, "" for the operator's own
         self._windows = {}          # Ragtime's message id -> Outgoing with a Hand window to come
         self._raised = {}           # (sender, round) -> RaisedHand not yet done
         self.transport = Transport()
@@ -830,6 +835,8 @@ class Plugin:
         self._set_max_data(result.get("max_data"))
         self.seals = bool(result.get("seals", False))
         self.hands = bool(result.get("hands", False))
+        self.locator_override = bool(result.get("locator_override", False))
+        self.report_locator = result.get("report_locator", "") or ""
         self.has_tabs = bool(result.get("tabs", False))
         self.has_cards = bool(result.get("cards", False))
         self.has_globus = bool(result.get("globus", False))
@@ -859,10 +866,13 @@ class Plugin:
                 self.seals = bool(p.get("seals"))
             if "hands" in p:
                 self.hands = bool(p.get("hands"))
+            if "locator_override" in p:
+                self.locator_override = bool(p.get("locator_override"))
             self._fire("limits", self.max_data)
         elif method == "station":
             self.call = p.get("call", self.call)
             self.locator = p.get("locator", self.locator)
+            self.report_locator = p.get("report_locator", self.report_locator) or ""
             self._fire("station", self.call, self.locator)
         elif method == "theme.changed":
             self.theme = Theme(p.get("theme"))
@@ -1203,6 +1213,22 @@ class Plugin:
                 on_result(bool(result.get("asked")), result.get("reason"))
 
         self.request("session.request_call", {"call": call, "why": why}, answered)
+
+    def set_report_locator(self, locator, on_result=None):
+        """Have Ragtime's PSKReporter reports go from `locator` (4 or 6
+        characters) until this plugin stops or Ragtime closes, as a plugin
+        listening through a remote receiver needs; None goes back to the
+        operator's own. Never saved, and only with `locator_override`:
+        "locator": true in plugin.json and the operator's tick.
+        `on_result` gets `(set, reason)`; the station notification follows
+        with `report_locator`."""
+
+        def answered(result):
+            result = result or {}
+            if on_result is not None:
+                on_result(bool(result.get("set")), result.get("reason"))
+
+        self.request("station.report_locator", {"locator": locator}, answered)
 
     def operator_active(self):
         """The operator used the plugin's own window."""

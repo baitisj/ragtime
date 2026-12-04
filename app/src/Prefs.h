@@ -209,6 +209,14 @@ void setPluginSeals(const std::string& id, bool seals);
 // Whether a plugin whose manifest asks for Hands may use them.
 bool pluginHands(const std::string& id);
 void setPluginHands(const std::string& id, bool hands);
+// Whether a plugin sends with no airtime budget (Settings > Plugins'
+// Unrestrict airtime; off by default).
+bool pluginUnrestricted(const std::string& id);
+void setPluginUnrestricted(const std::string& id, bool unrestricted);
+// Whether a plugin whose manifest asks may set the locator reports go
+// with, for one run (off by default). The locator it sets is never saved.
+bool pluginLocator(const std::string& id);
+void setPluginLocator(const std::string& id, bool locator);
 // The plugin's layers on Globus the operator ticked (true) or unticked
 // (false) in the Layers list, by layer id: the choice lasts across
 // restarts, whatever the plugin's own visible says.

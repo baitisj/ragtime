@@ -135,6 +135,21 @@ PluginsDialog::PluginsDialog(wxWindow* parent, PluginHost& host)
     row->Add(uninstall_, 0, wxALIGN_CENTER_VERTICAL);
     sizer->Add(row, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 10);
 
+    auto* row2 = new wxBoxSizer(wxHORIZONTAL);
+    unrestricted_ = new wxCheckBox(this, wxID_ANY, "Unrestrict airtime");
+    unrestricted_->SetToolTip("No airtime budget and no wait between bursts nobody asked for: it may key as often "
+                              "and as long as it likes. Pausing, the operator being away and the other holds "
+                              "still hold it. Off by default");
+    locator_ = new wxCheckBox(this, wxID_ANY, "May set the reporting locator");
+    locator_->SetToolTip("A plugin that asks for it may give the locator Ragtime's PSKReporter reports go with, as "
+                         "one listening through a remote receiver does. It lasts while the plugin runs and is never "
+                         "saved: Settings keeps your own. Nothing on the air changes. Off by default");
+    reporting_ = new wxStaticText(this, wxID_ANY, "");
+    row2->Add(unrestricted_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 16);
+    row2->Add(locator_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 16);
+    row2->Add(reporting_, 1, wxALIGN_CENTER_VERTICAL);
+    sizer->Add(row2, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 6);
+
     sizer->Add(new wxStaticText(this, wxID_ANY, "What it wrote last"), 0, wxLEFT | wxRIGHT | wxTOP, 10);
     log_ = new wxTextCtrl(this, wxID_ANY, "", wxDefaultPosition, FromDIP(wxSize(720, 200)),
                           wxTE_MULTILINE | wxTE_READONLY | wxTE_DONTWRAP);
@@ -170,6 +185,33 @@ PluginsDialog::PluginsDialog(wxWindow* parent, PluginHost& host)
     });
     hands_->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent& e) {
         if (!picked().empty()) host_.setHands(picked(), e.IsChecked());
+        refresh();
+    });
+    unrestricted_->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent& e) {
+        std::string id = picked();
+        PluginHost::Plugin* p = id.empty() ? nullptr : host_.find(id);
+        if (p == nullptr) return;
+        if (e.IsChecked())
+        {
+            std::string name = p->manifest.name.empty() ? id : p->manifest.name;
+            wxMessageDialog ask(this,
+                                utf8("Let " + name + " send with no airtime budget?\n\nIt may then key as often "
+                                     "and for as long as it likes, and keep the channel busy for everyone. "
+                                     "Pausing, being away and the other holds still stop it.\n\nUntick this "
+                                     "at any time to put its budget back."),
+                                "Unrestrict airtime", wxYES_NO | wxNO_DEFAULT | wxICON_WARNING);
+            ask.SetYesNoLabels("Unrestrict", "Cancel");
+            if (ask.ShowModal() != wxID_YES)
+            {
+                unrestricted_->SetValue(false);
+                return;
+            }
+        }
+        host_.setUnrestricted(id, e.IsChecked());
+        refresh();
+    });
+    locator_->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent& e) {
+        if (!picked().empty()) host_.setLocator(picked(), e.IsChecked());
         refresh();
     });
     restart_->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
@@ -241,6 +283,15 @@ void PluginsDialog::showPicked()
     // And only one whose plugin.json says "hands": true raises any.
     hands_->Enable(usable && !p->dev && p->manifest.hands);
     hands_->SetValue(p != nullptr && p->manifest.hands && p->hands);
+    unrestricted_->Enable(usable);
+    unrestricted_->SetValue(p != nullptr && p->unrestricted);
+    // Only one whose plugin.json says "locator": true sets it.
+    locator_->Enable(usable && !p->dev && p->manifest.locator);
+    locator_->SetValue(p != nullptr && p->manifest.locator && p->locator);
+    wxString reporting;
+    if (p != nullptr && host_.reportLocatorBy() == p->manifest.id)
+        reporting = utf8("Reports go from " + host_.reportLocator() + " until it stops");
+    if (reporting_->GetLabel() != reporting) reporting_->SetLabel(reporting);
     restart_->Enable(usable && p->on);
     uninstall_->Enable(p != nullptr && !p->dev);
     wxString about;

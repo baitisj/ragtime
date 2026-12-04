@@ -670,6 +670,8 @@ void MainFrame::buildMenus()
                 line += p->on ? ", on, " : ", off, ";
                 line += PluginHost::stateName(p->state);
                 if (p->dev) line += ", given with --plugin";
+                if (p->unrestricted) line += ", airtime unrestricted";
+                if (plugins_->reportLocatorBy() == p->manifest.id) line += ", reporting from " + plugins_->reportLocator();
                 if (!p->problem.empty()) line += ": " + p->problem;
                 facts.plugins.push_back(line);
             }
@@ -1094,7 +1096,16 @@ void MainFrame::showSettings(SettingsDialog::Page page)
         sendTxLevel(dB, "set in Settings");
     };
     SettingsDialog dialog(this, prefs_, gears, openRig, page, link_.txPower(), setTxLevel);
-    dialog.setSpotStatus(spots_->status(HostConnection::nowMs()));
+    std::string spotStatus = spots_->status(HostConnection::nowMs());
+    // A plugin's locator for this run (docs/PLUGINS.md, "Where reports come from").
+    if (plugins_ && !plugins_->reportLocator().empty())
+    {
+        const PluginHost::Plugin* by = plugins_->find(plugins_->reportLocatorBy());
+        std::string name = by == nullptr || by->manifest.name.empty() ? plugins_->reportLocatorBy() : by->manifest.name;
+        spotStatus += (spotStatus.empty() ? "" : "\n") + std::string("Reports go from ") + plugins_->reportLocator()
+                      + " for now, as " + name + " asked; Settings keeps yours.";
+    }
+    dialog.setSpotStatus(spotStatus);
     std::optional<double> base = autoAlc_.base();
     autoAlc_.hold(true);
     bool ok = dialog.ShowModal() == wxID_OK;
@@ -5106,6 +5117,10 @@ void MainFrame::applySpotting()
     r.callsign = prefs_.callsign;
     r.locator = globus::tidyLocator(prefs_.locator);
     if (prefs_.spotFourCharLocator && r.locator.size() > 4) r.locator = r.locator.substr(0, 4);
+    // A plugin listening through a remote receiver may give the receiver's
+    // locator for this run, never saved (docs/PLUGINS.md, "Where reports
+    // come from"): it goes as given.
+    if (plugins_ && !plugins_->reportLocator().empty()) r.locator = plugins_->reportLocator();
     r.software = software();
     r.antenna = prefs_.spotAntenna;
     spots_->apply(s, r, HostConnection::nowMs());
@@ -5428,6 +5443,18 @@ void MainFrame::setupPlugins()
         }
     };
     h.appsChanged = [this]() { pluginAppsChanged(); };
+    h.reportLocatorChanged = [this](const std::string& locator, const std::string& by) {
+        // Said in the Broadcast tab, so a locator not the operator's own
+        // never goes unseen.
+        std::string own = globus::tidyLocator(prefs_.locator);
+        std::string text = !locator.empty()
+                               ? "PSKReporter reports now go from " + locator + ", until it stops or Ragtime closes"
+                               : "PSKReporter reports go from " + (own.empty() ? std::string("your locator") : own)
+                                     + " again";
+        chat_.addNote("", "", text, by, false, HostConnection::nowMs());
+        refreshMessages();
+        CallAfter([this]() { applySpotting(); });
+    };
     // Several changes at once are drawn once.
     h.globusChanged = [this]() {
         if (globusLayersDue_) return;

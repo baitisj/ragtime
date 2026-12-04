@@ -111,6 +111,14 @@ def locator_of(lat, lon):
     return "%s%s%d%d%s%s" % (chr(65 + int(a)), chr(65 + int(b)), int(c), int(d), chr(97 + min(e, 23)), chr(97 + min(f, 23)))
 
 
+def tidy_locator(text):
+    """A 4- or 6-character locator tidied as Ragtime tidies it ("JO22ab"),
+    or "" when it isn't one."""
+    if not isinstance(text, str) or len(text) not in (4, 6) or not _LOCATOR.match(text):
+        return ""
+    return text[:2].upper() + text[2:4] + text[4:].lower()
+
+
 def _plain(text, most):
     return isinstance(text, str) and 0 < len(text) <= most and not any(ord(c) < 0x20 or ord(c) == 0x7F for c in text)
 

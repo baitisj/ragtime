@@ -46,7 +46,7 @@ from .tabs import Canvas, Key, Pointer, Theme, linear, radial
 from . import globus, ui
 from .fake import FakeClock, FakeRagtime, Sent, advance, hand_channel, pair, pump, start_session
 
-__version__ = "1.8.0"
+__version__ = "1.9.0"
 
 __all__ = [
     "API_VERSION",

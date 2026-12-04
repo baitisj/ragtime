@@ -631,7 +631,18 @@ into the APK, so rebuild it after changing them.
   new right-click menu (`menu.set_globus`; the menu has Copy locator,
   Centre here, a station's callsign menu and Layers, the operator's
   ticks kept per plugin in `/Plugins/<id>/Layers`). Nothing of it goes
-  on the air. Tic-tac-toe is only the bench's game.
+  on the air. Tic-tac-toe is only the bench's game. Since 2026-12-04
+  (Tyler's asks, through Jeff) Settings > Plugins has Unrestrict airtime
+  per plugin (off by default, asks first; `Outbox::setUnrestricted`: no
+  budget and no unasked-burst gap, the holds and the yield kept,
+  `budget.unrestricted` in `transport`), and a plugin whose manifest
+  says `"locator": true`, with May set the reporting locator ticked (off
+  by default), may give the locator PSKReporter reports go with
+  (`station.report_locator`, PLUGINS.md "Where reports come from"), for
+  a WebSDR it listens through: held in `PluginHost` only, never saved,
+  gone when the plugin stops or Ragtime closes, said in the Broadcast
+  tab; nothing on the air changes, and `spot::Spotter` sends a spot
+  with the locator it was heard at.
 - KISS without extensions (2026-11-29, issue #171, Jeff's ask; the
   name in docs and the window, `PlainKiss` in code): a KISS modem that
   isn't Data2G (Mercury, read from its source) answers `BCAST OPEN` with

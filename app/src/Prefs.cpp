@@ -676,6 +676,26 @@ void setPluginHands(const std::string& id, bool hands)
     saveBool(pluginKey(id, "Hands").c_str(), hands);
 }
 
+bool pluginUnrestricted(const std::string& id)
+{
+    return loadBool(pluginKey(id, "Unrestricted").c_str(), false);
+}
+
+void setPluginUnrestricted(const std::string& id, bool unrestricted)
+{
+    saveBool(pluginKey(id, "Unrestricted").c_str(), unrestricted);
+}
+
+bool pluginLocator(const std::string& id)
+{
+    return loadBool(pluginKey(id, "Locator").c_str(), false);
+}
+
+void setPluginLocator(const std::string& id, bool locator)
+{
+    saveBool(pluginKey(id, "Locator").c_str(), locator);
+}
+
 std::map<std::string, bool> pluginLayerChoices(const std::string& id)
 {
     // Layer ids have no spaces: one line of "+id" (ticked) and "-id"

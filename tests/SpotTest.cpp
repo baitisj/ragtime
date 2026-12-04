@@ -306,6 +306,47 @@ void testBatch()
     CHECK(s.heard(heard("K1ABC", T0 + 2000 + Spotter::REPEAT_MS)) == Verdict::Merged);
 }
 
+// A plugin moves where we hear from (docs/PLUGINS.md, "Where reports
+// come from"): spots heard before go from where they were heard, and a
+// station heard again from the new place is news there.
+void testMovedReceiver()
+{
+    Spotter s = spotter();
+    CHECK(s.heard(heard("K1ABC", T0 + 1000, -14)) == Verdict::Queued);
+    CHECK(s.heard(heard("W7GTM", T0 + 2000, -3)) == Verdict::Queued);
+    Receiver websdr = us();
+    websdr.locator = "JO22ab";
+    s.setReceiver(websdr);
+    CHECK(s.heard(heard("DL1XYZ", T0 + 3000, -9)) == Verdict::Queued);
+    // K1ABC again, now from the WebSDR: the newer kept, its S/N its own.
+    CHECK(s.heard(heard("K1ABC", T0 + 4000, -20)) == Verdict::Merged);
+
+    std::vector<Decoded> sent = decodeAll(s.tick(s.nextSendMs()));
+    CHECK_EQ(sent.size(), 2u);
+    if (sent.size() != 2) return;
+    // Where we are now first, then where we were.
+    CHECK_EQ(sent[0].receiver.locator, std::string("JO22ab"));
+    CHECK_EQ(sent[0].reports.size(), 2u);
+    CHECK_EQ(sent[1].receiver.locator, std::string("CN87ux"));
+    CHECK_EQ(sent[1].reports.size(), 1u);
+    if (sent[0].reports.size() == 2)
+    {
+        CHECK_EQ(sent[0].reports[0].callsign, std::string("DL1XYZ"));
+        CHECK_EQ(sent[0].reports[1].callsign, std::string("K1ABC"));
+        CHECK_EQ(sent[0].reports[1].snrDb, -20);
+    }
+    if (sent[1].reports.size() == 1) CHECK_EQ(sent[1].reports[0].callsign, std::string("W7GTM"));
+    CHECK_EQ(s.lastSentReports(), 3u);
+
+    // Back home: W7GTM was reported from home within the hour, K1ABC wasn't.
+    s.setReceiver(us());
+    CHECK(s.heard(heard("W7GTM", T0 + 600000)) == Verdict::Repeat);
+    CHECK(s.heard(heard("K1ABC", T0 + 600000)) == Verdict::Queued);
+    // And from the WebSDR again, K1ABC was.
+    s.setReceiver(websdr);
+    CHECK(s.heard(heard("DL1XYZ", T0 + 610000)) == Verdict::Repeat);
+}
+
 void testTemplatesSchedule()
 {
     Spotter s = spotter();
@@ -587,6 +628,7 @@ int main()
     testFrequency();
     testRules();
     testBatch();
+    testMovedReceiver();
     testTemplatesSchedule();
     testOverflowAndQuit();
     testMqttPackets();

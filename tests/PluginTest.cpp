@@ -270,6 +270,12 @@ void testManifest()
     CHECK_EQ(m.run.size(), (size_t)3);
     CHECK(m.start == Manifest::Start::WithRagtime);
     CHECK_EQ(m.uses.size(), (size_t)2);
+    CHECK(!m.locator);
+    CHECK(parseManifest(R"({"id":"websdr","name":"x","version":"1","api":1,"app":9,"run":["x"],"locator":true})", m,
+                        error));
+    CHECK(m.locator);
+    CHECK(!parseManifest(R"({"id":"websdr","name":"x","version":"1","api":1,"app":9,"run":["x"],"locator":"yes"})", m,
+                         error));
 
     CHECK(!parseManifest("not json", m, error));
     CHECK(!parseManifest(R"({"id":"Bad Id","name":"x","version":"1","api":1,"app":4,"run":["x"]})", m, error));
@@ -690,6 +696,56 @@ Manifest tictactoe()
     return m;
 }
 
+// Unrestrict airtime (Settings > Plugins): no budget and no gap between
+// unasked bursts, the airtime still counted; the holds still hold.
+void testOutboxUnrestricted()
+{
+    Limits limits;
+    limits.seconds = 10.0;
+    Conditions c = up();
+    Outbox box(limits);
+    box.setAirtime([](size_t) { return 4.0; });
+    box.operatorActive(0);
+    box.setUnrestricted(true);
+    CHECK(box.unrestricted());
+    uint64_t t = 60000;                     // present, but nothing just asked for
+    for (int i = 0; i < 5; i++) box.submit(bytes(10), c, t);
+    CHECK_EQ(box.release(c, t).size(), (size_t)5);     // 20 s of a 10 s budget
+    box.submit(bytes(10), c, t + 1000);
+    CHECK_EQ(box.release(c, t + 1000).size(), (size_t)1);  // no 30 s gap
+    // It says the whole budget is there, as a plugin weighing its sends sees.
+    CHECK(std::fabs(box.secondsLeft(t + 1000) - limits.seconds) < 1e-9);
+    // Restricted again, what it spent counts.
+    box.setUnrestricted(false);
+    CHECK(box.secondsLeft(t + 1000) < 1e-9);
+    box.submit(bytes(10), c, t + 2000);
+    CHECK(box.release(c, t + 2000).empty());
+    std::vector<Change> ch = box.takeChanges();
+    CHECK(!ch.empty() && ch.back().why == QueuedWhy::Budget);
+    // Ticked again, it goes at once.
+    box.setUnrestricted(true);
+    CHECK_EQ(box.release(c, t + 3000).size(), (size_t)1);
+
+    // A hold still holds it: paused, and the operator away.
+    Outbox held(limits);
+    held.setAirtime([](size_t) { return 1.0; });
+    held.setUnrestricted(true);
+    held.operatorActive(0);
+    Conditions paused = up();
+    paused.held = Hold::Paused;
+    held.submit(bytes(1), paused, 1000);
+    CHECK(held.release(paused, 1000).empty());
+    Outbox away(limits);
+    away.setAirtime([](size_t) { return 1.0; });
+    away.setUnrestricted(true);
+    away.operatorActive(0);
+    uint64_t later = limits.presentMs + 1000;
+    away.submit(bytes(1), c, later);
+    CHECK(away.release(c, later).empty());
+    ch = away.takeChanges();
+    CHECK(!ch.empty() && ch.back().held == Hold::Away);
+}
+
 void testLinkHello()
 {
     Plugin p;
@@ -946,6 +1002,76 @@ void testRpc()
 
 } // namespace
 
+// station.report_locator (docs/PLUGINS.md, "Where reports come from").
+void testLinkReportLocator()
+{
+    Plugin p;
+    std::vector<std::string> asked;
+    Link::Callbacks cb = p.callbacks();
+    cb.reportLocator = [&asked](const std::string& locator) {
+        asked.push_back(locator);
+        return std::string();
+    };
+    Manifest m = tictactoe();
+    m.locator = true;
+    Link link(m, cb);
+    link.setStation({"AG7EW", "CN85pm"});
+    link.onLine(R"({"jsonrpc":"2.0","id":1,"method":"hello","params":{"api":1,"app":4}})", 0);
+    const json::Value* r = p.answer(1) ? p.answer(1)->objectAt("result") : nullptr;
+    CHECK(r != nullptr && r->boolAt("locator_override") && !*r->boolAt("locator_override"));
+    CHECK(r != nullptr && r->stringAt("report_locator") && r->stringAt("report_locator")->empty());
+
+    // Not ticked: refused, and the app never asked.
+    link.onLine(R"({"jsonrpc":"2.0","id":2,"method":"station.report_locator","params":{"locator":"JO22ab"}})", 0);
+    r = p.answer(2) ? p.answer(2)->objectAt("result") : nullptr;
+    CHECK(r != nullptr && !*r->boolAt("set") && *r->stringAt("reason") == "not_allowed");
+    CHECK(asked.empty());
+
+    link.setLocatorOverride(true);
+    CHECK(link.locatorOverride());
+    const json::Value* limits = p.method("limits");
+    CHECK(limits != nullptr && *limits->objectAt("params")->boolAt("locator_override"));
+    // Tidied, then handed to the app.
+    link.onLine(R"({"jsonrpc":"2.0","id":3,"method":"station.report_locator","params":{"locator":"jo22AB"}})", 0);
+    r = p.answer(3) ? p.answer(3)->objectAt("result") : nullptr;
+    CHECK(r != nullptr && *r->boolAt("set"));
+    CHECK(asked.size() == 1 && asked[0] == "JO22ab");
+    // Not a 4- or 6-character locator, or with spaces: refused.
+    for (const char* bad : {R"("JO")", R"("JO22a")", R"("ZZ22ab")", R"(" JO22")", R"("JO22ab12")"})
+    {
+        link.onLine(std::string(R"({"jsonrpc":"2.0","id":4,"method":"station.report_locator","params":{"locator":)") +
+                        bad + "}}",
+                    0);
+        r = p.answer(4) ? p.answer(4)->objectAt("result") : nullptr;
+        CHECK(r != nullptr && !*r->boolAt("set") && *r->stringAt("reason") == "bad_locator");
+    }
+    link.onLine(R"({"jsonrpc":"2.0","id":5,"method":"station.report_locator","params":{"locator":7}})", 0);
+    CHECK(p.answer(5) && p.answer(5)->objectAt("error"));
+    CHECK_EQ(asked.size(), (size_t)1);
+    // null or "": the operator's own again.
+    link.onLine(R"({"jsonrpc":"2.0","id":6,"method":"station.report_locator","params":{"locator":null}})", 0);
+    CHECK(asked.size() == 2 && asked[1].empty());
+
+    // The app sets it in the station: the plugin hears report_locator.
+    link.setStation({"AG7EW", "CN85pm", "JO22ab"});
+    const json::Value* st = p.method("station");
+    CHECK(st != nullptr && *st->objectAt("params")->stringAt("report_locator") == "JO22ab");
+    CHECK(*st->objectAt("params")->stringAt("locator") == "CN85pm");
+
+    // A manifest that doesn't ask: never, ticked or not.
+    Plugin q;
+    Link plain(tictactoe(), q.callbacks());
+    plain.setLocatorOverride(true);
+    CHECK(!plain.locatorOverride());
+
+    // Unrestricted: transport's budget says so.
+    link.setConditions(up(), "n10-r1/2", 0);
+    link.setUnrestricted(true);
+    link.setConditions(up(), "n10-r1/2", 10);
+    const json::Value* t = p.method("transport");
+    CHECK(t != nullptr && t->objectAt("params")->objectAt("budget")->boolAt("unrestricted"));
+}
+
 void testLinkCards()
 {
     Plugin p;
@@ -1037,9 +1163,11 @@ int main()
     testOutboxStates();
     testOutboxHolds();
     testOutboxBudget();
+    testOutboxUnrestricted();
     testLinkHello();
     testLinkSendAndHear();
     testLinkOtherCalls();
     testLinkCards();
+    testLinkReportLocator();
     return ragtime_test::finish();
 }

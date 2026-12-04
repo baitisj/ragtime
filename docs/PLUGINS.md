@@ -77,6 +77,8 @@ Result:
 | `max_data` | object | `broadcast` and `session`: the most bytes of `data` one `send` may carry on each path (below) |
 | `seals` | boolean | Whether it may send sealed (Sealed sends, below): its manifest asks for seals and the operator lets it |
 | `hands` | boolean | Whether it may use Hands (Hands, below): its manifest asks for them and the operator lets it |
+| `locator_override` | boolean | Whether it may set the locator reports go with (Where reports come from, below): its manifest asks and the operator lets it |
+| `report_locator` | string | The locator PSKReporter reports go with for now, when a plugin has set one; empty when they go with `locator` |
 | `tabs` | boolean | Whether this Ragtime shows plugins' tabs (Tabs, below). A Ragtime without them leaves it out |
 | `cards` | boolean | Whether this Ragtime shows cards in chat (`chat.card`, below). A Ragtime without them leaves it out |
 | `globus` | boolean | Whether this Ragtime takes layers, clicks, hover and menu items on Globus (Globus, below). A Ragtime without them leaves it out |
@@ -210,6 +212,19 @@ figures, which the operator may change in Settings > Plugins:
 | Operator present | 10 minutes since the operator last used the plugin's menu, tab or window; after that only answers to what the far end sent, within the limits above |
 | Share of a ragchew while a file moves | at most half |
 | Messages waiting | 8 |
+
+**Unrestrict airtime**, a box per plugin in Settings > Plugins, off by
+default, lifts the first two rows for that plugin: no airtime budget,
+and no gap between bursts nobody asked for. Ticking it asks the
+operator first, since such a plugin can keep the channel busy for
+everyone. Its airtime is still counted, so the budget is as it would be
+the moment the box is unticked. Everything else stays: the holds above
+(the operator pausing, being away, the SWR trip and the rest), the wait
+that leaves the far end room to answer (below), the share of a
+ragchew, the 8 messages waiting, `max_data` and the station's one Hand
+window. `transport`'s `budget` says `unrestricted: true`, and its
+`seconds_left` is then the whole budget, so a plugin that weighs its
+sends by it isn't held back.
 
 Two kinds of send go at once, with no gap, so a game's moves flow
 (Jeff, 2026-11-30): one within 10 s of the operator using the plugin
@@ -432,15 +447,56 @@ the same object at any time.
 | `session.held` | string, optional | Why it wouldn't |
 | `budget.seconds_left` | number | Airtime this plugin may still use on D2G in the window |
 | `budget.window_s` | number | The window, in seconds |
+| `budget.unrestricted` | boolean, optional | `true` while the operator has ticked Unrestrict airtime for this plugin (The airtime budget, above); missing otherwise |
 | `budget.bytes_per_s` | number, optional | Bytes a second on D2G at the gear in use, from the mode's airtime: what a plugin can weigh a long send by (Telautograph answers a request by itself under 10 s of it). A burst's own cost is on top, so a short send takes longer than this says. Missing when no mode is known |
 
-`limits` is a notification with a new `max_data`, `seals` and `hands`,
-as `hello`'s result gives them, when any changes.
+`limits` is a notification with a new `max_data`, `seals`, `hands` and
+`locator_override`, as `hello`'s result gives them, when any changes.
 
 ## This station: `station`
 
 A notification when the operator changes this station's callsign or
-locator: `call` and `locator`, as in `hello`'s result.
+locator, or the locator reports go with changes: `call`, `locator` and
+`report_locator`, as in `hello`'s result.
+
+## Where reports come from: `station.report_locator`
+
+Ragtime's PSKReporter reports (docs/PSKREPORTER.md) say where the
+stations were heard: the operator's locator in Settings. A plugin that
+feeds data2g-host from somewhere else, such as a remote receiver
+(WebSDR), can have the reports say that receiver's locator instead:
+
+    > {"jsonrpc":"2.0","id":9,"method":"station.report_locator","params":{"locator":"JO22ab"}}
+    < {"jsonrpc":"2.0","id":9,"result":{"set":true}}
+
+`locator` is 4 or 6 characters of a Maidenhead square, any case
+(Ragtime tidies it to `JO22ab`), or `null` or `""` to go back to the
+operator's own. A refusal answers `set: false` with a `reason`:
+`not_allowed` (the plugin may not, below) or `bad_locator`. Every plugin
+then hears `station` with the new `report_locator`.
+
+So that a plugin can't leave Ragtime saying the wrong place, the
+locator it sets:
+
+- is only for a plugin whose plugin.json says `"locator": true`, and
+  only once the operator ticks **May set the reporting locator** for it
+  in Settings > Plugins (off by default);
+- lives in memory only: it is never saved, Settings > Station keeps the
+  operator's own locator, and it goes when the plugin stops (or
+  restarts, or is switched off), when the operator unticks the box, and
+  when Ragtime closes;
+- is said in the Broadcast tab when it is set and when it goes, and
+  Settings > Spotting and Settings > Plugins say it while it lasts;
+- changes only the reports' receiver locator, sent as the plugin gave
+  it (the operator's "first four characters" box is for their own).
+  Nothing on the air changes: the Hello and roll-call answers still
+  carry the operator's square, as does Globus. A spot heard before a
+  change goes with the locator it was heard at, and a station already
+  reported from one place is news from another.
+
+One plugin's locator at a time: the last one set is used, and a plugin
+can only drop its own. A report also needs the dial (the rig's,
+through rigctld or Hamlib), as every spot does.
 
 ## Ragchews: `session` and `session.request_call`
 
@@ -1054,6 +1110,7 @@ each one in Settings > Plugins. A new one starts switched off.
 | `url` | Where people can get it, shown with notices on a Ragtime without it |
 | `seals` | `true` if it sends some messages sealed (Sealed sends). Optional, default `false`: a sealed send from a plugin without it is refused |
 | `hands` | `true` if it opens or answers Hand windows (Hands). Optional, default `false`: a window or a Hand from a plugin without it is refused |
+| `locator` | `true` if it sets the locator reports go with (Where reports come from). Optional, default `false`: a plugin without it is refused |
 
 Settings > Plugins' **Install plugin...** takes a plugin's `plugin.json`,
 or a zip holding the plugin (at its top, or in the one folder there),
@@ -1154,14 +1211,14 @@ The handlers, each a decorator (several may share one event):
 | --- | --- | --- |
 | `on_ready` | | `hello` is answered: the plugin may send |
 | `on_message` | a `Message`: `path`, `sender`, `to`, `for_me`, `data` (bytes), `notice`, `start`, `sealed`, `repaired`, `time`, `heard`, `snr`, `locator`, and `hands`, a `HandsWindow` (`round`, `delay_s`, `channels`, `can_raise`, `raise_within_s`, `why`) or None | `message` |
-| `on_transport` | a `Transport`: `host_up`, `broadcast_ready`, `broadcast_held`, `mode`, `session_up`, `partner`, `session_ready`, `session_held`, `seconds_left`, `window_s`, `bytes_per_s`, and `ready(path)`, `held(path)` | `transport` |
+| `on_transport` | a `Transport`: `host_up`, `broadcast_ready`, `broadcast_held`, `mode`, `session_up`, `partner`, `session_ready`, `session_held`, `seconds_left`, `window_s`, `bytes_per_s`, `unrestricted`, and `ready(path)`, `held(path)` | `transport` |
 | `on_session` | `state`, `partner`, the params | `session` |
 | `on_menu` | `item`, `call`, `source` | `menu.invoked` |
 | `on_window_raise` | | `window.raise`: show the plugin's tab, opening it if need be |
 | `on_notice_opened` | a `Message` as `on_message` gives, with `ours` | `notice.opened`: show what the notice is about |
 | `on_card_clicked` | `tab`, `id`, `button` (`""` for the picture) | `card.clicked` |
-| `on_station` | `call`, `locator` | `station` |
-| `on_limits` | the new `max_data` (and `seals` and `hands` have been set) | `limits` |
+| `on_station` | `call`, `locator` (and `report_locator` has been set) | `station` |
+| `on_limits` | the new `max_data` (and `seals`, `hands` and `locator_override` have been set) | `limits` |
 | `on_hand` | a `Hand`: `sender` (None when only `hash` came), `hash`, `value`, `snr`, `channel`, `late_ms`, `round`, and `outgoing`, the send whose window it was | `hands.heard` |
 | `on_hands_end` | the `Outgoing` whose window ended, with `hands_outcome`, `hands_heard` and `hands_short_ms` | `hands.end` |
 | `on_hand_raised` | a `RaisedHand` (below), once it is done | `hands.raised`, or a refusal |
@@ -1197,7 +1254,8 @@ background, buttons)` (`picture` a `Canvas` from `card_canvas(width,
 height)`, drawn on as `on_paint`'s is; `buttons` a list of `(id,
 label)`; `has_cards` says whether this Ragtime shows them),
 `request_call(call, why, on_result)`,
-`operator_active()`, `get_transport(on_result)`, and `request(method,
+`set_report_locator(locator, on_result)` (None for the operator's own;
+`on_result` gets `(set, reason)`), `operator_active()`, `get_transport(on_result)`, and `request(method,
 params, on_result, on_error)` and `notify(method, params)` for anything
 else.
 
@@ -1299,7 +1357,10 @@ what waits to ride along goes with it; a rider whose time is up goes
 alone), `lose_next` (the pair misses
 the next messages; a sealed one reaches it repaired at its seal), `ping`
 and `shutdown`. `FakeRagtime(seals=True)` lets the plugin seal.
-`FakeRagtime(hands=True)` lets it use Hands (`set_hands`; `hands_here=False`
+`FakeRagtime(locator_override=True)` lets it set the locator reports go
+with (`set_locator_override`; `report_locator` is what it set), and
+`FakeRagtime(unrestricted=True)` plays Unrestrict airtime ticked
+(`set_unrestricted`). `FakeRagtime(hands=True)` lets it use Hands (`set_hands`; `hands_here=False`
 plays a host without them): a window goes alone, one at a time, and
 ends `delay_s` + 11.76 s after its burst or at `end_window(outcome)`; a
 paired fake hears it, and a Hand its plugin raises goes `delay_s` after

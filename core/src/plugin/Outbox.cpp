@@ -190,6 +190,11 @@ void Outbox::prune(uint64_t nowMs)
 
 double Outbox::secondsLeft(uint64_t nowMs) const
 {
+    return unrestricted_ ? limits_.seconds : budgetLeft(nowMs);
+}
+
+double Outbox::budgetLeft(uint64_t nowMs) const
+{
     double used = 0.0;
     for (const auto& s : spent_)
     {
@@ -200,7 +205,7 @@ double Outbox::secondsLeft(uint64_t nowMs) const
 
 uint64_t Outbox::waitFor(double need, uint64_t nowMs) const
 {
-    double left = secondsLeft(nowMs);
+    double left = budgetLeft(nowMs);
     if (left >= need) return 0;
     // Spending falls out of the window oldest first.
     for (const auto& s : spent_)
@@ -418,8 +423,9 @@ std::vector<Release> Outbox::release(const Conditions& now, uint64_t nowMs, bool
             double cost = costOf(e.send);
             // A message dearer than the whole budget goes once the window is empty.
             double need = std::min(cost, limits_.seconds);
-            uint64_t waitMs = waitFor(need, nowMs);
-            if (!e.prompted && !rider && !unpromptedOk && !unpromptedGone)
+            // Unrestricted (the operator's choice), it waits for neither.
+            uint64_t waitMs = unrestricted_ ? 0 : waitFor(need, nowMs);
+            if (!unrestricted_ && !e.prompted && !rider && !unpromptedOk && !unpromptedGone)
                 waitMs = std::max<uint64_t>(waitMs, unpromptedMs_ + limits_.unpromptedGapMs - nowMs);
             if (waitMs > 0)
             {
