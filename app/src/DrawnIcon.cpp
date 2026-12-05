@@ -232,11 +232,20 @@ void drawTunerIcon(wxGraphicsContext& gc, double size, const wxColour& ink)
     antenna.AddLineToPoint(16 * u, 12 * u);
     antenna.AddLineToPoint(24 * u, 4 * u);
     gc.StrokePath(antenna);
-    gc.StrokeLine(6 * u, 26 * u, 25 * u, 7 * u);
+    // The tuning arrow is Jeff's, turned 60 degrees clockwise about the
+    // middle (his ask, 2026-12-05) and drawn a tenth smaller there so its
+    // head stays inside the square.
+    const double c = 0.5, s = std::sqrt(3.0) / 2.0;  // cos and sin of 60 degrees
+    auto at = [&](double x, double y) {
+        const double dx = (x - 16.0) * 0.9, dy = (y - 16.0) * 0.9;
+        return wxPoint2DDouble((16.0 + dx * c - dy * s) * u, (16.0 + dx * s + dy * c) * u);
+    };
+    const wxPoint2DDouble tail = at(6, 26), tip = at(25, 7);
+    gc.StrokeLine(tail.m_x, tail.m_y, tip.m_x, tip.m_y);
     wxGraphicsPath head = gc.CreatePath();
-    head.MoveToPoint(19 * u, 6 * u);
-    head.AddLineToPoint(26 * u, 6 * u);
-    head.AddLineToPoint(26 * u, 13 * u);
+    head.MoveToPoint(at(19, 6));
+    head.AddLineToPoint(at(26, 6));
+    head.AddLineToPoint(at(26, 13));
     gc.StrokePath(head);
 }
 
