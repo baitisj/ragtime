@@ -130,7 +130,9 @@ uploads go to. Its actions are Raggety's (`broadcast`, `session`, `call`,
 ones and the uploads' sends), done as the window's own buttons do them
 but with no box asking: whoever acts is at the desk. A desktop has a rig,
 so it adds four: `qsy` (the dial in Hz, tuned as a hot frequency is,
-never while transmitting), `atu-tune` (the rig's antenna tuner, as the
+never while transmitting; with Settings > Station's QSY offer on, a QSY
+goes on the old frequency first and the rig tunes once it has gone, as
+PROTOCOL.md's "Status" has it), `atu-tune` (the rig's antenna tuner, as the
 Tune button by the Ear starts it), `auto-alc` (`true` or `false`, as the
 connection bar's box) and `clear-trip` (Settings > Clear the SWR trip,
 with no question). Its snapshot adds `rig`: `dial` (Hz, 0 when not read)

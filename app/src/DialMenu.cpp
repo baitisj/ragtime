@@ -231,18 +231,18 @@ void DialMenu::showMenu(bool full)
     else if (picked >= ID_FIRST && picked < ID_FIRST + (int)list_.entries.size())
     {
         const radio::HotFrequency& f = list_.entries[(size_t)(picked - ID_FIRST)];
-        const radio::HotWidth width = f.width;
-        if (tuneTo(f.hz, "list") && width != radio::HotWidth::Leave && rig_.setNarrow)
-            rig_.setNarrow(width == radio::HotWidth::Narrow);
+        std::optional<bool> narrow;
+        if (f.width != radio::HotWidth::Leave) narrow = f.width == radio::HotWidth::Narrow;
+        tuneTo(f.hz, "list", narrow);
     }
 }
 
-bool DialMenu::tuneTo(uint64_t hz, const std::string& how)
+bool DialMenu::tuneTo(uint64_t hz, const std::string& how, std::optional<bool> narrow)
 {
     if (!rig_.tune || !(rig_.canTune && rig_.canTune())) return false;
+    if (!rig_.tune(hz, narrow, how)) return false;
     target_ = hz;
     targetMs_ = HostConnection::nowMs();
-    rig_.tune(hz, how);
     return true;
 }
 

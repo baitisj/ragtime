@@ -51,6 +51,10 @@ constexpr std::array<Column, COLUMN_COUNT> ALL_COLUMNS = {
 
 // "Call", "Status", "Heard", ..., "SNR".
 std::string columnLabel(Column column);
+
+// Where a QSY went, for the status tooltip and the Broadcast tab's line:
+// "7.110 MHz", "7.110 MHz (500 Hz)", "7.110 MHz (wide)".
+std::string qsyWhere(uint64_t hz, protocol::Status::Width width);
 // "call", "status", ...: the name a saved column list uses.
 const char* columnKey(Column column);
 bool columnFromKey(const std::string& key, Column& out);
@@ -90,6 +94,8 @@ struct Station
     bool statusHeard = false;
     protocol::Status::State state = protocol::Status::State::Qrv;
     std::string partner;
+    uint64_t qsyHz = 0;     // where its last QSY said it went
+    protocol::Status::Width qsyWidth = protocol::Status::Width::Unknown;
     uint64_t statusMs = 0;
     // Traffic after a QRT: it is back.
     uint64_t lastTrafficMs = 0;

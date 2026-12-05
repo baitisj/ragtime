@@ -36,12 +36,11 @@ public:
     {
         std::function<std::optional<uint64_t>()> dialHz;
         std::function<bool()> canTune;
-        // Tune to hz; how is for the flight recorder: "list", "custom",
-        // "wheel".
-        std::function<void(uint64_t hz, const std::string& how)> tune;
-        // The 500 Hz switch, for a hot frequency picked that names a
-        // bandwidth.
-        std::function<void(bool narrow)> setNarrow;
+        // Tune to hz, with the 500 Hz switch on or off when a hot
+        // frequency picked names a bandwidth; how is for the flight
+        // recorder: "list", "custom", "wheel". False when the operator
+        // called it off (asked whether to send a QSY first, and cancelled).
+        std::function<bool(uint64_t hz, std::optional<bool> narrow, const std::string& how)> tune;
     };
 
     DialMenu(wxButton* button, std::string path, Rig rig);
@@ -67,7 +66,7 @@ private:
     // full: the list, then Edit... and Custom...; else only those two.
     void showMenu(bool full);
     // False when the rig can't be tuned now.
-    bool tuneTo(uint64_t hz, const std::string& how);
+    bool tuneTo(uint64_t hz, const std::string& how, std::optional<bool> narrow = std::nullopt);
     void custom();
     void edit();
     // The file, with the seed list in it if it wasn't there.

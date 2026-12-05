@@ -134,9 +134,19 @@ struct Status
         Qrv = 0,    // available
         Qrl = 1,    // in a session (with partner, when named)
         Qrt = 2,    // closing down
+        Qsy = 3,    // moving to another frequency (qsyHz)
+    };
+    // The 500 Hz switch at the new frequency, on a QSY.
+    enum class Width : uint8_t
+    {
+        Unknown = 0,
+        Narrow = 1,     // 500 Hz
+        Wide = 2,
     };
     State state = State::Qrv;
-    std::string partner;
+    std::string partner;    // QRL only
+    uint32_t qsyHz = 0;     // QSY only: the new dial frequency, USB, in Hz
+    Width qsyWidth = Width::Unknown;
 };
 
 // How a Text's characters are coded: the low nibble of its flags.

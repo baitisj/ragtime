@@ -118,6 +118,8 @@ StationPrefs loadStationPrefs()
     p.autoAccept = loadAutoAccept();
     p.sealChat = config().ReadBool("/Broadcast/SealChat", p.sealChat);
     p.answerRollCalls = config().ReadBool("/Broadcast/AnswerRollCalls", p.answerRollCalls);
+    p.qrtOnClose = config().ReadBool("/Broadcast/QrtOnClose", p.qrtOnClose);
+    p.askQsy = config().ReadBool("/Broadcast/AskQsy", p.askQsy);
     p.notifyBroadcast = config().ReadBool("/Broadcast/Notify", p.notifyBroadcast);
     p.picturesAsTheyCome = config().ReadBool(keys::PICTURES_AS_THEY_COME, p.picturesAsTheyCome);
     p.slowRepairMinutes = (int)config().ReadLong("/Broadcast/SlowRepairMinutes", p.slowRepairMinutes);
@@ -155,6 +157,8 @@ void saveStationPrefs(const StationPrefs& p)
     saveAutoAccept(p.autoAccept);
     config().Write("/Broadcast/SealChat", p.sealChat);
     config().Write("/Broadcast/AnswerRollCalls", p.answerRollCalls);
+    config().Write("/Broadcast/QrtOnClose", p.qrtOnClose);
+    config().Write("/Broadcast/AskQsy", p.askQsy);
     config().Write("/Broadcast/Notify", p.notifyBroadcast);
     config().Write(keys::PICTURES_AS_THEY_COME, p.picturesAsTheyCome);
     config().Write("/Broadcast/SlowRepairMinutes", (long)p.slowRepairMinutes);

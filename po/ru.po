@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Ragtime\n"
 "Report-Msgid-Bugs-To: https://github.com/baitisj/ragtime/issues\n"
-"POT-Creation-Date: 2026-12-05 21:23+0000\n"
+"POT-Creation-Date: 2026-12-05 22:11+0000\n"
 "PO-Revision-Date: 2026-12-04 16:00+0000\n"
 "Last-Translator: Ragtime contributors\n"
 "Language-Team: Russian\n"
@@ -81,8 +81,8 @@ msgid "{0}. Not yet verified by seal (it goes after a minute's quiet)"
 msgstr "{0}. Ещё не проверено печатью (она уходит после минуты тишины)"
 
 #: app/src/BroadcastPage.cpp:138 app/src/BroadcastPage.cpp:166
-#: app/src/BroadcastPage.cpp:198 app/src/MainFrame.cpp:3212
-#: core/src/broadcast/BroadcastChat.cpp:82
+#: app/src/BroadcastPage.cpp:198 app/src/MainFrame.cpp:3431
+#: core/src/broadcast/BroadcastChat.cpp:84
 #: core/src/broadcast/BroadcastFiles.cpp:115 core/src/files/FileRows.cpp:197
 #: core/src/session/SessionChat.cpp:133
 msgid "Sent"
@@ -319,14 +319,14 @@ msgid "Edit (once it has gone)"
 msgstr "Исправить (когда уйдёт)"
 
 #: app/src/BroadcastPage.cpp:1051 app/src/BroadcastPage.cpp:1130
-#: app/src/BroadcastPage.cpp:1158 app/src/MainFrame.cpp:2298
-#: app/src/MainFrame.cpp:2325 app/src/MainFrame.cpp:2646
-#: app/src/MainFrame.cpp:2757 app/src/MainFrame.cpp:3137
-#: app/src/PictureDialog.cpp:125 app/src/PictureDialog.cpp:226
-#: app/src/PictureDialog.cpp:641 app/src/PictureDialog.cpp:643
-#: app/src/PluginsDialog.cpp:205 app/src/SessionPage.cpp:373
-#: app/src/SessionPage.cpp:931 app/src/SessionPage.cpp:970
-#: app/src/SessionPage.cpp:978
+#: app/src/BroadcastPage.cpp:1158 app/src/MainFrame.cpp:2351
+#: app/src/MainFrame.cpp:2378 app/src/MainFrame.cpp:2699
+#: app/src/MainFrame.cpp:2810 app/src/MainFrame.cpp:3095
+#: app/src/MainFrame.cpp:3356 app/src/PictureDialog.cpp:125
+#: app/src/PictureDialog.cpp:226 app/src/PictureDialog.cpp:641
+#: app/src/PictureDialog.cpp:643 app/src/PluginsDialog.cpp:205
+#: app/src/SessionPage.cpp:373 app/src/SessionPage.cpp:931
+#: app/src/SessionPage.cpp:970 app/src/SessionPage.cpp:978
 msgid "Cancel"
 msgstr "Отмена"
 
@@ -361,7 +361,7 @@ msgstr "Запросить перекличку"
 msgid "Request roll call again"
 msgstr "Снова запросить перекличку"
 
-#: app/src/BroadcastPage.cpp:1206 app/src/MainFrame.cpp:2863
+#: app/src/BroadcastPage.cpp:1206 app/src/MainFrame.cpp:2916
 #: app/src/SessionPage.cpp:1086
 msgid "Save as &WAV..."
 msgstr "Сохранить как &WAV..."
@@ -597,7 +597,7 @@ msgstr "Своя частота"
 msgid "Tune the rig to (MHz, or say kHz or Hz):"
 msgstr "Настроить трансивер на (МГц, или укажите кГц или Гц):"
 
-#: app/src/DialMenu.cpp:264
+#: app/src/DialMenu.cpp:264 app/src/MainFrame.cpp:3163
 #, c-format
 msgid ""
 "\"%s\" isn't a frequency Ragtime can tune to. Type it in MHz, such as 7.066, "
@@ -770,8 +770,8 @@ msgstr ", срез выше {0} Гц"
 msgid ". Drag an edge or the middle."
 msgstr ". Тяните край или середину."
 
-#: app/src/EarFilterBar.cpp:708 app/src/MainFrame.cpp:3179
-#: app/src/MainFrame.cpp:3243 app/src/MainFrame.cpp:3301
+#: app/src/EarFilterBar.cpp:708 app/src/MainFrame.cpp:3398
+#: app/src/MainFrame.cpp:3462 app/src/MainFrame.cpp:3520
 #: app/src/VoiceDeck.cpp:937
 msgid "Stop"
 msgstr "Стоп"
@@ -1476,8 +1476,8 @@ msgstr "Файлы JSON (*.json)|*.json|Все файлы|*"
 msgid "Thresholds not loaded"
 msgstr "Пороги не загружены"
 
-#: app/src/HostConnection.cpp:65 app/src/MainFrame.cpp:1424
-#: app/src/MainFrame.cpp:1466
+#: app/src/HostConnection.cpp:65 app/src/MainFrame.cpp:1477
+#: app/src/MainFrame.cpp:1519
 msgid "Not connected"
 msgstr "Не подключено"
 
@@ -1517,15 +1517,19 @@ msgstr "Системный"
 msgid "{0} and {1}"
 msgstr "{0} и {1}"
 
-#: app/src/MainFrame.cpp:439
+#: app/src/MainFrame.cpp:451
+msgid "Sending QRT before closing; close again to quit now"
+msgstr "Отправка QRT перед закрытием; закройте ещё раз, чтобы выйти сразу"
+
+#: app/src/MainFrame.cpp:463
 msgid "Ragtime was closed"
 msgstr "Ragtime был закрыт"
 
-#: app/src/MainFrame.cpp:520
+#: app/src/MainFrame.cpp:544
 msgid "&Send file...\tCtrl+O"
 msgstr "&Отправить файл...\tCtrl+O"
 
-#: app/src/MainFrame.cpp:521
+#: app/src/MainFrame.cpp:545
 msgid ""
 "Offers files to the station you're in a session with, or calls the station "
 "picked first"
@@ -1533,41 +1537,41 @@ msgstr ""
 "Предлагает файлы станции, с которой у вас сеанс, или сначала вызывает "
 "выбранную станцию"
 
-#: app/src/MainFrame.cpp:522
+#: app/src/MainFrame.cpp:546
 msgid "Send a &picture..."
 msgstr "Отправить &картинку..."
 
-#: app/src/MainFrame.cpp:523
+#: app/src/MainFrame.cpp:547
 msgid ""
 "Sends a picture to the station you're in a session with, shown as it comes"
 msgstr ""
 "Отправляет картинку станции, с которой у вас сеанс, показываемую по мере "
 "прихода"
 
-#: app/src/MainFrame.cpp:524
+#: app/src/MainFrame.cpp:548
 msgid "Open &received folder"
 msgstr "Открыть папку &принятых"
 
-#: app/src/MainFrame.cpp:524
+#: app/src/MainFrame.cpp:548
 msgid "Where files you receive go"
 msgstr "Куда попадают принятые файлы"
 
-#: app/src/MainFrame.cpp:526
+#: app/src/MainFrame.cpp:550
 msgid "&Broadcast a file...\tCtrl+Shift+B"
 msgstr "&Разослать файл...\tCtrl+Shift+B"
 
-#: app/src/MainFrame.cpp:527
+#: app/src/MainFrame.cpp:551
 msgid ""
 "Sends a file to everyone on D2G, with repairs for stations that miss pieces"
 msgstr ""
 "Отправляет файл всем в D2G, с восстановлением для станций, пропустивших "
 "фрагменты"
 
-#: app/src/MainFrame.cpp:528
+#: app/src/MainFrame.cpp:552
 msgid "Broadcast a pi&cture..."
 msgstr "Разослать кар&тинку..."
 
-#: app/src/MainFrame.cpp:529
+#: app/src/MainFrame.cpp:553
 msgid ""
 "Sends a picture to everyone on D2G, shown as it comes, with repairs for "
 "stations that miss pieces"
@@ -1575,31 +1579,31 @@ msgstr ""
 "Отправляет картинку всем в D2G, показываемую по мере прихода, с "
 "восстановлением для станций, пропустивших фрагменты"
 
-#: app/src/MainFrame.cpp:531
+#: app/src/MainFrame.cpp:555
 msgid "&Receive broadcast files automatically"
 msgstr "&Принимать разосланные файлы автоматически"
 
-#: app/src/MainFrame.cpp:532
+#: app/src/MainFrame.cpp:556
 msgid "Files broadcast on D2G are saved in the received folder without asking"
 msgstr "Файлы, разосланные в D2G, сохраняются в папку принятых без вопросов"
 
-#: app/src/MainFrame.cpp:534
+#: app/src/MainFrame.cpp:558
 msgid "&Quit\tCtrl+Q"
 msgstr "&Выход\tCtrl+Q"
 
-#: app/src/MainFrame.cpp:537
+#: app/src/MainFrame.cpp:561
 msgid "&Message the selected station\tCtrl+M"
 msgstr "&Сообщение выбранной станции\tCtrl+M"
 
-#: app/src/MainFrame.cpp:538
+#: app/src/MainFrame.cpp:562
 msgid "Starts a line to the station picked in the list, \"@W1AW\""
 msgstr "Начинает строку для станции, выбранной в списке, «@W1AW»"
 
-#: app/src/MainFrame.cpp:539
+#: app/src/MainFrame.cpp:563
 msgid "Request &roll call\tCtrl+I"
 msgstr "Запросить пере&кличку\tCtrl+I"
 
-#: app/src/MainFrame.cpp:540
+#: app/src/MainFrame.cpp:564
 msgid ""
 "Broadcasts your check-in (callsign, locator and whether you take sessions) "
 "and calls the roll: every Ragtime that hears it checks in back by Hand"
@@ -1608,11 +1612,30 @@ msgstr ""
 "устраивает перекличку: каждый Ragtime, который её слышит, отмечается в ответ "
 "Рукой"
 
-#: app/src/MainFrame.cpp:543
+#: app/src/MainFrame.cpp:566
+msgid "Change &frequency (QSY)..."
+msgstr "Сменить &частоту (QSY)..."
+
+#: app/src/MainFrame.cpp:567
+msgid ""
+"Tunes the rig to another frequency, telling the net where you went first"
+msgstr "Перестраивает трансивер на другую частоту, сначала сообщив сети, куда вы ушли"
+
+#: app/src/MainFrame.cpp:568
+msgid "Close &down (QRT)"
+msgstr "&Закрыть станцию (QRT)"
+
+#: app/src/MainFrame.cpp:569
+msgid ""
+"Broadcasts a QRT: other stations show you as closing down until they hear "
+"you again"
+msgstr "Передаёт QRT: другие станции показывают, что вы закрываетесь, пока снова вас не услышат"
+
+#: app/src/MainFrame.cpp:571
 msgid "&Call...\tCtrl+K"
 msgstr "&Вызвать...\tCtrl+K"
 
-#: app/src/MainFrame.cpp:543
+#: app/src/MainFrame.cpp:571
 msgid ""
 "Starts a session (a ragchew) with the station picked in the list, or one you "
 "name"
@@ -1620,11 +1643,11 @@ msgstr ""
 "Начинает сеанс (ragchew) со станцией, выбранной в списке, или той, что вы "
 "назовёте"
 
-#: app/src/MainFrame.cpp:545
+#: app/src/MainFrame.cpp:573
 msgid "&Leave the session\tCtrl+L"
 msgstr "По&кинуть сеанс\tCtrl+L"
 
-#: app/src/MainFrame.cpp:546
+#: app/src/MainFrame.cpp:574
 msgid ""
 "Leaves once what you sent is acknowledged (DISCONNECT); while calling, stops "
 "the call"
@@ -1632,73 +1655,73 @@ msgstr ""
 "Выходит, когда отправленное подтверждено (DISCONNECT); при вызове "
 "останавливает вызов"
 
-#: app/src/MainFrame.cpp:547
+#: app/src/MainFrame.cpp:575
 msgid "Leave &now\tCtrl+Shift+L"
 msgstr "Покинуть &сейчас\tCtrl+Shift+L"
 
-#: app/src/MainFrame.cpp:547
+#: app/src/MainFrame.cpp:575
 msgid "Leaves at once (ABORT)"
 msgstr "Выходит немедленно (ABORT)"
 
-#: app/src/MainFrame.cpp:548
+#: app/src/MainFrame.cpp:576
 msgid ""
 "Offers files in the session, calling the station first if you aren't in one "
 "with it"
 msgstr ""
 "Предлагает файлы в сеансе, сначала вызывая станцию, если сеанса с ней нет"
 
-#: app/src/MainFrame.cpp:548
+#: app/src/MainFrame.cpp:576
 msgid "Send a &file..."
 msgstr "Отправить &файл..."
 
-#: app/src/MainFrame.cpp:551
+#: app/src/MainFrame.cpp:579
 msgid "&Watch list..."
 msgstr "Список &наблюдения..."
 
-#: app/src/MainFrame.cpp:551
+#: app/src/MainFrame.cpp:579
 msgid ""
 "Bells on callsigns: a notification when one is heard on D2G or sends QRV"
 msgstr ""
 "Колокольчики на позывных: уведомление, когда позывной слышен в D2G или шлёт "
 "QRV"
 
-#: app/src/MainFrame.cpp:554
+#: app/src/MainFrame.cpp:582
 msgid "&Pause sending\tCtrl+P"
 msgstr "&Приостановить отправку\tCtrl+P"
 
-#: app/src/MainFrame.cpp:557
+#: app/src/MainFrame.cpp:585
 msgid "&Globus\tCtrl+Shift+G"
 msgstr "&Globus\tCtrl+Shift+G"
 
-#: app/src/MainFrame.cpp:558
+#: app/src/MainFrame.cpp:586
 msgid "&Ear\tCtrl+E"
 msgstr "&Ухо\tCtrl+E"
 
-#: app/src/MainFrame.cpp:558
+#: app/src/MainFrame.cpp:586
 msgid "A waterfall of what the radio hears"
 msgstr "Водопад того, что слышит трансивер"
 
-#: app/src/MainFrame.cpp:559
+#: app/src/MainFrame.cpp:587
 msgid "&Microphone deck\tCtrl+Shift+M"
 msgstr "&Микрофонный пульт\tCtrl+Shift+M"
 
-#: app/src/MainFrame.cpp:560
+#: app/src/MainFrame.cpp:588
 msgid "Push to talk: record a voice message for the net or the session"
 msgstr "Нажми и говори: записать голосовое сообщение для сети или сеанса"
 
-#: app/src/MainFrame.cpp:566
+#: app/src/MainFrame.cpp:594
 msgid "Station &columns"
 msgstr "&Столбцы станций"
 
-#: app/src/MainFrame.cpp:567
+#: app/src/MainFrame.cpp:595
 msgid "The station table's columns, shown while Globus is off"
 msgstr "Столбцы таблицы станций, видные, пока Globus выключен"
 
-#: app/src/MainFrame.cpp:568
+#: app/src/MainFrame.cpp:596
 msgid "Keep tool windows on &top"
 msgstr "Окна инструментов &поверх других"
 
-#: app/src/MainFrame.cpp:569
+#: app/src/MainFrame.cpp:597
 msgid ""
 "The Ear, the microphone deck, the gearshift and pictures stay above the main "
 "window, from the next time each opens"
@@ -1706,31 +1729,31 @@ msgstr ""
 "Ухо, микрофонный пульт, коробка скоростей и картинки остаются над главным "
 "окном, начиная со следующего открытия каждого"
 
-#: app/src/MainFrame.cpp:572
+#: app/src/MainFrame.cpp:600
 msgid "&Broadcast\tCtrl+1"
 msgstr "&Вещание\tCtrl+1"
 
-#: app/src/MainFrame.cpp:573
+#: app/src/MainFrame.cpp:601
 msgid "&Session\tCtrl+2"
 msgstr "&Сеанс\tCtrl+2"
 
-#: app/src/MainFrame.cpp:574
+#: app/src/MainFrame.cpp:602
 msgid "&Files\tCtrl+3"
 msgstr "&Файлы\tCtrl+3"
 
-#: app/src/MainFrame.cpp:575
+#: app/src/MainFrame.cpp:603
 msgid "Finds words in every Broadcast line and every ragchew kept"
 msgstr "Ищет слова в каждой строке Вещания и в каждом сохранённом ragchew"
 
-#: app/src/MainFrame.cpp:575
+#: app/src/MainFrame.cpp:603
 msgid "Sea&rch...\tCtrl+F"
 msgstr "&Поиск...\tCtrl+F"
 
-#: app/src/MainFrame.cpp:577
+#: app/src/MainFrame.cpp:605
 msgid "P&hones..."
 msgstr "&Телефоны..."
 
-#: app/src/MainFrame.cpp:577
+#: app/src/MainFrame.cpp:605
 msgid ""
 "Phones running Raggety that sit at this station over your network: pair one "
 "with a code, or forget one"
@@ -1738,36 +1761,36 @@ msgstr ""
 "Телефоны с Raggety, работающие за этой станцией по вашей сети: связать "
 "телефон по коду или забыть его"
 
-#: app/src/MainFrame.cpp:581
+#: app/src/MainFrame.cpp:609
 msgid "&Station...\tCtrl+,"
 msgstr "&Станция...\tCtrl+,"
 
-#: app/src/MainFrame.cpp:582
+#: app/src/MainFrame.cpp:610
 msgid "&Rig..."
 msgstr "&Трансивер..."
 
-#: app/src/MainFrame.cpp:583
+#: app/src/MainFrame.cpp:611
 msgid "&Voice..."
 msgstr "&Голос..."
 
-#: app/src/MainFrame.cpp:583
+#: app/src/MainFrame.cpp:611
 msgid "The microphone and speaker for voice messages"
 msgstr "Микрофон и динамик для голосовых сообщений"
 
-#: app/src/MainFrame.cpp:584
+#: app/src/MainFrame.cpp:612
 msgid "Spo&tting..."
 msgstr "&Споттинг..."
 
-#: app/src/MainFrame.cpp:585
+#: app/src/MainFrame.cpp:613
 msgid "Reporting the stations you hear to PSKReporter, and who hears you"
 msgstr ""
 "Сообщать PSKReporter о станциях, которые вы слышите, и о том, кто слышит вас"
 
-#: app/src/MainFrame.cpp:586
+#: app/src/MainFrame.cpp:614
 msgid "&Plugins..."
 msgstr "&Плагины..."
 
-#: app/src/MainFrame.cpp:586
+#: app/src/MainFrame.cpp:614
 msgid ""
 "The plugins Ragtime runs: on or off, whether they may send, and what they "
 "wrote"
@@ -1775,29 +1798,29 @@ msgstr ""
 "Плагины, которые запускает Ragtime: вкл или выкл, могут ли они передавать и "
 "что они писали"
 
-#: app/src/MainFrame.cpp:588
+#: app/src/MainFrame.cpp:616
 msgid "&Clear the SWR trip..."
 msgstr "&Сбросить защиту по КСВ..."
 
-#: app/src/MainFrame.cpp:589
+#: app/src/MainFrame.cpp:617
 msgid "Lets Ragtime send and key the rig again after the SWR went over 3:1"
 msgstr ""
 "Позволяет Ragtime снова передавать и включать передачу трансивера после "
 "того, как КСВ превысил 3:1"
 
-#: app/src/MainFrame.cpp:590
+#: app/src/MainFrame.cpp:618
 msgid "&Gearshift...\tCtrl+G"
 msgstr "&Коробка скоростей...\tCtrl+G"
 
-#: app/src/MainFrame.cpp:591
+#: app/src/MainFrame.cpp:619
 msgid "&500 Hz only\tCtrl+5"
 msgstr "Только &500 Гц\tCtrl+5"
 
-#: app/src/MainFrame.cpp:592
+#: app/src/MainFrame.cpp:620
 msgid "Seal my broadcast &messages"
 msgstr "Запечатывать мои &сообщения в Вещании"
 
-#: app/src/MainFrame.cpp:593
+#: app/src/MainFrame.cpp:621
 msgid ""
 "A minute after you stop sending, a seal goes out listing your messages, so a "
 "station that missed one can ask for it again. It is a transmission of its "
@@ -1809,11 +1832,11 @@ msgstr ""
 "его снова. Это отдельная передача: от 10 до 60 с в эфире на плохой связи. "
 "Разосланные вами файлы запечатываются всегда."
 
-#: app/src/MainFrame.cpp:600
+#: app/src/MainFrame.cpp:628
 msgid "Save a &report..."
 msgstr "Сохранить &отчёт..."
 
-#: app/src/MainFrame.cpp:601
+#: app/src/MainFrame.cpp:629
 msgid ""
 "Zips the flight recorder (the last 7 days of the link to data2g-host) with "
 "your settings, to send with a bug"
@@ -1821,35 +1844,35 @@ msgstr ""
 "Упаковывает бортовой самописец (последние 7 дней связи с data2g-host) вместе "
 "с вашими настройками в zip, чтобы отправить с сообщением об ошибке"
 
-#: app/src/MainFrame.cpp:603
+#: app/src/MainFrame.cpp:631
 msgid "Open the &flight recorder folder"
 msgstr "Открыть папку &бортового самописца"
 
-#: app/src/MainFrame.cpp:605
+#: app/src/MainFrame.cpp:633
 msgid "&About Ragtime"
 msgstr "&О Ragtime"
 
-#: app/src/MainFrame.cpp:608
+#: app/src/MainFrame.cpp:636
 msgid "&File"
 msgstr "&Файл"
 
-#: app/src/MainFrame.cpp:609
+#: app/src/MainFrame.cpp:637
 msgid "S&tation"
 msgstr "С&танция"
 
-#: app/src/MainFrame.cpp:610
+#: app/src/MainFrame.cpp:638
 msgid "&View"
 msgstr "&Вид"
 
-#: app/src/MainFrame.cpp:611
+#: app/src/MainFrame.cpp:639
 msgid "&Settings"
 msgstr "&Настройки"
 
-#: app/src/MainFrame.cpp:612
+#: app/src/MainFrame.cpp:640
 msgid "&Help"
 msgstr "&Справка"
 
-#: app/src/MainFrame.cpp:717
+#: app/src/MainFrame.cpp:749
 msgid ""
 "A plain chat and file-transfer client for Data2G.\n"
 "Welcome to the D2G net. Sometimes we ragchew.\n"
@@ -1868,87 +1891,87 @@ msgstr ""
 "Споттинг: данные PSK Reporter от Philip Gladstone. Живые споты с mqtt."
 "pskreporter.info от Tom Fanning M0LTE."
 
-#: app/src/MainFrame.cpp:723
+#: app/src/MainFrame.cpp:755
 #, c-format
 msgid "Pictures: %s"
 msgstr "Картинки: %s"
 
-#: app/src/MainFrame.cpp:728
+#: app/src/MainFrame.cpp:760
 msgid "Tim Vetter: the macOS port"
 msgstr "Tim Vetter: версия для macOS"
 
-#: app/src/MainFrame.cpp:729
+#: app/src/MainFrame.cpp:761
 msgid "Eduardo, N4EAC: hot frequencies on the dial"
 msgstr "Eduardo, N4EAC: любимые частоты на шкале"
 
-#: app/src/MainFrame.cpp:730
+#: app/src/MainFrame.cpp:762
 msgid "Larry O'Cull: dark mode on Windows"
 msgstr "Larry O'Cull: тёмный режим в Windows"
 
-#: app/src/MainFrame.cpp:766 app/src/MainFrame.cpp:1976
-#: app/src/MainFrame.cpp:3137 app/src/PictureDialog.cpp:227
+#: app/src/MainFrame.cpp:798 app/src/MainFrame.cpp:2029
+#: app/src/MainFrame.cpp:3356 app/src/PictureDialog.cpp:227
 #: app/src/SearchPage.cpp:135 app/src/SearchPage.cpp:217
 #: app/src/SearchPage.cpp:622 app/src/SettingsDialog.cpp:348
 msgid "Broadcast"
 msgstr "Вещание"
 
-#: app/src/MainFrame.cpp:768 app/src/MainFrame.cpp:1989
+#: app/src/MainFrame.cpp:800 app/src/MainFrame.cpp:2042
 msgid "Session · none"
 msgstr "Сеанс · нет"
 
-#: app/src/MainFrame.cpp:770 app/src/SettingsDialog.cpp:323
+#: app/src/MainFrame.cpp:802 app/src/SettingsDialog.cpp:323
 msgid "Files"
 msgstr "Файлы"
 
-#: app/src/MainFrame.cpp:852
+#: app/src/MainFrame.cpp:884
 msgid "Tune: {0}"
 msgstr "Согласование: {0}"
 
-#: app/src/MainFrame.cpp:1024
+#: app/src/MainFrame.cpp:1056
 msgid "Files go in a session: call a station first, then drop them here."
 msgstr ""
 "Файлы передаются в сеансе: сначала вызовите станцию, затем перетащите их "
 "сюда."
 
-#: app/src/MainFrame.cpp:1024 app/src/MainFrame.cpp:2632
-#: app/src/MainFrame.cpp:2673
+#: app/src/MainFrame.cpp:1056 app/src/MainFrame.cpp:2685
+#: app/src/MainFrame.cpp:2726
 msgid "Send a file"
 msgstr "Отправить файл"
 
-#: app/src/MainFrame.cpp:1143
+#: app/src/MainFrame.cpp:1175
 msgid "Reports go from {0} for now, as {1} asked; Settings keeps yours."
 msgstr ""
 "Отчёты пока уходят из {0}, как попросил {1}; ваш остаётся в настройках."
 
-#: app/src/MainFrame.cpp:1156 app/src/SettingsDialog.cpp:244
+#: app/src/MainFrame.cpp:1188 app/src/SettingsDialog.cpp:244
 msgid "Language"
 msgstr "Язык"
 
-#: app/src/MainFrame.cpp:1156
+#: app/src/MainFrame.cpp:1188
 msgid "Ragtime will use the language picked from its next start."
 msgstr "Ragtime будет использовать выбранный язык со следующего запуска."
 
-#: app/src/MainFrame.cpp:1205
+#: app/src/MainFrame.cpp:1237
 msgid "Heard a {0} burst at {1} that didn't decode; it may not be D2G's"
 msgstr ""
 "Услышан пакет {0} в {1}, который не декодировался; возможно, он не из D2G"
 
-#: app/src/MainFrame.cpp:1207
+#: app/src/MainFrame.cpp:1239
 msgid "Heard a {0} burst that didn't decode; it may not be D2G's"
 msgstr "Услышан пакет {0}, который не декодировался; возможно, он не из D2G"
 
-#: app/src/MainFrame.cpp:1237
+#: app/src/MainFrame.cpp:1269
 msgid "Heard {0} burst on D2G that didn't decode"
 msgid_plural "Heard {0} bursts on D2G that didn't decode"
 msgstr[0] "Услышан {0} пакет в D2G, который не декодировался"
 msgstr[1] "Услышано {0} пакета в D2G, которые не декодировались"
 msgstr[2] "Услышано {0} пакетов в D2G, которые не декодировались"
 
-#: app/src/MainFrame.cpp:1242
+#: app/src/MainFrame.cpp:1274
 msgid "data2g-host refused \"{0}\""
 msgstr "data2g-host отклонил «{0}»"
 
-#: app/src/MainFrame.cpp:1245
+#: app/src/MainFrame.cpp:1277
 msgid ""
 "This modem has no D2G groups (it refused BCAST OPEN): broadcasting KISS "
 "without extensions on its port 0"
@@ -1956,15 +1979,23 @@ msgstr ""
 "У этого модема нет групп D2G (он отклонил BCAST OPEN): вещаем KISS без "
 "расширений на его порту 0"
 
-#: app/src/MainFrame.cpp:1428
+#: app/src/MainFrame.cpp:1294
+msgid "the QSY didn't go"
+msgstr "QSY не ушёл"
+
+#: app/src/MainFrame.cpp:1432
+msgid "the QSY hadn't gone after a minute"
+msgstr "QSY не ушёл за минуту"
+
+#: app/src/MainFrame.cpp:1481
 msgid "Waiting for your callsign"
 msgstr "Ждём ваш позывной"
 
-#: app/src/MainFrame.cpp:1432
+#: app/src/MainFrame.cpp:1485
 msgid "Connected, KISS without extensions"
 msgstr "Подключено, KISS без расширений"
 
-#: app/src/MainFrame.cpp:1434
+#: app/src/MainFrame.cpp:1487
 #, c-format
 msgid ""
 "The modem on these ports answered BCAST OPEN with WRONG: it isn't data2g-"
@@ -1980,11 +2011,11 @@ msgstr ""
 "слышат только Ragtime с таким же модемом. Здесь нет Рук (переклички), "
 "коробки скоростей и С/Ш. Кадр больше кадра модема там обрезается и теряется."
 
-#: app/src/MainFrame.cpp:1442
+#: app/src/MainFrame.cpp:1495
 msgid "Connected, opening D2G"
 msgstr "Подключено, открываем D2G"
 
-#: app/src/MainFrame.cpp:1445
+#: app/src/MainFrame.cpp:1498
 msgid ""
 "Ragtime talks to a data2g-host you run; it never starts one. Settings > "
 "Station"
@@ -1992,216 +2023,216 @@ msgstr ""
 "Ragtime работает с data2g-host, который запускаете вы; сам он его никогда не "
 "запускает. Настройки > Станция"
 
-#: app/src/MainFrame.cpp:1449
+#: app/src/MainFrame.cpp:1502
 #, c-format
 msgid "Modem %s"
 msgstr "Модем %s"
 
-#: app/src/MainFrame.cpp:1490
+#: app/src/MainFrame.cpp:1543
 msgid "Dark mode"
 msgstr "Тёмный режим"
 
-#: app/src/MainFrame.cpp:1490
+#: app/src/MainFrame.cpp:1543
 msgid "Light mode"
 msgstr "Светлый режим"
 
-#: app/src/MainFrame.cpp:1501
+#: app/src/MainFrame.cpp:1554
 #, c-format
 msgid "Mode %s"
 msgstr "Режим %s"
 
-#: app/src/MainFrame.cpp:1501
+#: app/src/MainFrame.cpp:1554
 msgid "Mode: the host's"
 msgstr "Режим: хоста"
 
-#: app/src/MainFrame.cpp:1515
+#: app/src/MainFrame.cpp:1568
 msgid "Seal due"
 msgstr "Пора печати"
 
-#: app/src/MainFrame.cpp:1517
+#: app/src/MainFrame.cpp:1570
 msgid "Seal rides with our next burst, or goes alone in {0}"
 msgstr "Печать уйдёт с нашим следующим пакетом или отдельно через {0}"
 
-#: app/src/MainFrame.cpp:1519
+#: app/src/MainFrame.cpp:1572
 msgid "Next seal in {0}"
 msgstr "Следующая печать через {0}"
 
-#: app/src/MainFrame.cpp:1545
+#: app/src/MainFrame.cpp:1598
 msgid "it hasn't gone yet, so the fix is free"
 msgstr "оно ещё не ушло, поэтому исправление бесплатно"
 
-#: app/src/MainFrame.cpp:1552
+#: app/src/MainFrame.cpp:1605
 msgid "one more burst, about {0} s"
 msgstr "ещё один пакет, около {0} с"
 
-#: app/src/MainFrame.cpp:1553
+#: app/src/MainFrame.cpp:1606
 msgid "one more burst, about {0} s in {1}"
 msgstr "ещё один пакет, около {0} с на {1}"
 
-#: app/src/MainFrame.cpp:1561
+#: app/src/MainFrame.cpp:1614
 msgid "; open {0} more"
 msgstr "; открыть ещё {0}"
 
-#: app/src/MainFrame.cpp:1594
+#: app/src/MainFrame.cpp:1647
 msgid "{0} message from {1}"
 msgid_plural "{0} messages from {1}"
 msgstr[0] "{0} сообщение от {1}"
 msgstr[1] "{0} сообщения от {1}"
 msgstr[2] "{0} сообщений от {1}"
 
-#: app/src/MainFrame.cpp:1596
+#: app/src/MainFrame.cpp:1649
 msgid "{0} on D2G"
 msgstr "{0} в D2G"
 
-#: app/src/MainFrame.cpp:1596
+#: app/src/MainFrame.cpp:1649
 msgid "{0} to you on D2G"
 msgstr "{0} для вас в D2G"
 
-#: app/src/MainFrame.cpp:1598
+#: app/src/MainFrame.cpp:1651
 msgid "{0} message on D2G"
 msgid_plural "{0} messages on D2G"
 msgstr[0] "{0} сообщение в D2G"
 msgstr[1] "{0} сообщения в D2G"
 msgstr[2] "{0} сообщений в D2G"
 
-#: app/src/MainFrame.cpp:1638 core/src/session/SessionChat.cpp:1313
+#: app/src/MainFrame.cpp:1691 core/src/session/SessionChat.cpp:1313
 msgid "heard {0}"
 msgstr "слышно {0}"
 
-#: app/src/MainFrame.cpp:1644
+#: app/src/MainFrame.cpp:1697
 msgid "Not heard this run · last heard {0}"
 msgstr "Не слышно в этом запуске · последний раз {0}"
 
-#: app/src/MainFrame.cpp:1645
+#: app/src/MainFrame.cpp:1698
 msgid "Not heard in the last {0} day"
 msgid_plural "Not heard in the last {0} days"
 msgstr[0] "Не слышно за последний {0} день"
 msgstr[1] "Не слышно за последние {0} дня"
 msgstr[2] "Не слышно за последние {0} дней"
 
-#: app/src/MainFrame.cpp:1656
+#: app/src/MainFrame.cpp:1709
 msgid "Heard most on {0}: {1} day"
 msgid_plural "Heard most on {0}: {1} days"
 msgstr[0] "Чаще всего слышно на {0}: {1} день"
 msgstr[1] "Чаще всего слышно на {0}: {1} дня"
 msgstr[2] "Чаще всего слышно на {0}: {1} дней"
 
-#: app/src/MainFrame.cpp:1658 app/src/PathStripView.cpp:220
+#: app/src/MainFrame.cpp:1711 app/src/PathStripView.cpp:220
 #: core/src/radio/PathLog.cpp:273
 msgid ", median {0}"
 msgstr ", медиана {0}"
 
-#: app/src/MainFrame.cpp:1729
+#: app/src/MainFrame.cpp:1782
 #, c-format
 msgid "Stop calling %s"
 msgstr "Прекратить вызов %s"
 
-#: app/src/MainFrame.cpp:1730
+#: app/src/MainFrame.cpp:1783
 #, c-format
 msgid "Leave the session with %s"
 msgstr "Покинуть сеанс с %s"
 
-#: app/src/MainFrame.cpp:1735 app/src/MainFrame.cpp:2296
-#: app/src/MainFrame.cpp:2324 app/src/MainFrame.cpp:5675
+#: app/src/MainFrame.cpp:1788 app/src/MainFrame.cpp:2349
+#: app/src/MainFrame.cpp:2377 app/src/MainFrame.cpp:5898
 #: app/src/SessionPage.cpp:622
 #, c-format
 msgid "Call %s"
 msgstr "Вызвать %s"
 
-#: app/src/MainFrame.cpp:1738
+#: app/src/MainFrame.cpp:1791
 #, c-format
 msgid "Message @%s"
 msgstr "Сообщение @%s"
 
-#: app/src/MainFrame.cpp:1742
+#: app/src/MainFrame.cpp:1795
 #, c-format
 msgid "Ping %s"
 msgstr "Пинговать %s"
 
-#: app/src/MainFrame.cpp:1743
+#: app/src/MainFrame.cpp:1796
 msgid "Asks it how well it hears us; it answers by itself, in this gear"
 msgstr ""
 "Спрашивает, как хорошо она нас слышит; она отвечает сама, на этой скорости"
 
-#: app/src/MainFrame.cpp:1745
+#: app/src/MainFrame.cpp:1798
 #, c-format
 msgid "Send a file to %s..."
 msgstr "Отправить файл %s..."
 
-#: app/src/MainFrame.cpp:1747
+#: app/src/MainFrame.cpp:1800
 msgid "Copy callsign"
 msgstr "Копировать позывной"
 
-#: app/src/MainFrame.cpp:1750
+#: app/src/MainFrame.cpp:1803
 #, c-format
 msgid "Watch %s"
 msgstr "Наблюдать за %s"
 
-#: app/src/MainFrame.cpp:1751
+#: app/src/MainFrame.cpp:1804
 msgid "A notification when it is heard on D2G or sends QRV"
 msgstr "Уведомление, когда станция слышна в D2G или шлёт QRV"
 
-#: app/src/MainFrame.cpp:1755 app/src/MainFrame.cpp:1763
+#: app/src/MainFrame.cpp:1808 app/src/MainFrame.cpp:1816
 #, c-format
 msgid "Tell me when %s is free"
 msgstr "Сообщить, когда %s освободится"
 
-#: app/src/MainFrame.cpp:1766
+#: app/src/MainFrame.cpp:1819
 #, c-format
 msgid "Paths heard from %s..."
 msgstr "Трассы, услышанные от %s..."
 
-#: app/src/MainFrame.cpp:1838
+#: app/src/MainFrame.cpp:1891
 msgid "Copy locator"
 msgstr "Копировать локатор"
 
-#: app/src/MainFrame.cpp:1839
+#: app/src/MainFrame.cpp:1892
 msgid "Centre here"
 msgstr "Центрировать здесь"
 
-#: app/src/MainFrame.cpp:1863
+#: app/src/MainFrame.cpp:1916
 msgid "Layers"
 msgstr "Слои"
 
-#: app/src/MainFrame.cpp:1949 app/src/MainFrame.cpp:6065
+#: app/src/MainFrame.cpp:2002 app/src/MainFrame.cpp:6288
 #, c-format
 msgid "%s (not answering)"
 msgstr "%s (не отвечает)"
 
-#: app/src/MainFrame.cpp:1977
+#: app/src/MainFrame.cpp:2030
 #, c-format
 msgid "Broadcast (%zu)"
 msgstr "Вещание (%zu)"
 
-#: app/src/MainFrame.cpp:1987
+#: app/src/MainFrame.cpp:2040
 #, c-format
 msgid "Session · %s (read only)"
 msgstr "Сеанс · %s (только чтение)"
 
-#: app/src/MainFrame.cpp:1991
+#: app/src/MainFrame.cpp:2044
 #, c-format
 msgid "Session · calling %s"
 msgstr "Сеанс · вызов %s"
 
-#: app/src/MainFrame.cpp:1993
+#: app/src/MainFrame.cpp:2046
 #, c-format
 msgid "Session · %s"
 msgstr "Сеанс · %s"
 
-#: app/src/MainFrame.cpp:2071
+#: app/src/MainFrame.cpp:2124
 msgid "Search"
 msgstr "Поиск"
 
-#: app/src/MainFrame.cpp:2154
+#: app/src/MainFrame.cpp:2207
 msgid "That line isn't in the Broadcast log any more."
 msgstr "Этой строки уже нет в журнале Вещания."
 
-#: app/src/MainFrame.cpp:2161
+#: app/src/MainFrame.cpp:2214
 #, c-format
 msgid "%s: %zu of %zu on Broadcast"
 msgstr "%s: %zu из %zu в Вещании"
 
-#: app/src/MainFrame.cpp:2170
+#: app/src/MainFrame.cpp:2223
 #, c-format
 msgid ""
 "A ragchew with %s is up, so the Session tab is its until you Leave. The line "
@@ -2210,66 +2241,66 @@ msgstr ""
 "Идёт ragchew с %s, поэтому вкладка «Сеанс» занята им, пока вы не покинете "
 "его. Строка показана ниже."
 
-#: app/src/MainFrame.cpp:2183
+#: app/src/MainFrame.cpp:2236
 msgid "That line isn't in the ragchew's log any more."
 msgstr "Этой строки уже нет в журнале ragchew."
 
-#: app/src/MainFrame.cpp:2190
+#: app/src/MainFrame.cpp:2243
 #, c-format
 msgid "%s: %zu of %zu in this ragchew"
 msgstr "%s: %zu из %zu в этом ragchew"
 
-#: app/src/MainFrame.cpp:2219
+#: app/src/MainFrame.cpp:2272
 msgid "Call a station"
 msgstr "Вызвать станцию"
 
-#: app/src/MainFrame.cpp:2219
+#: app/src/MainFrame.cpp:2272
 msgid "The callsign of the station to call:"
 msgstr "Позывной станции для вызова:"
 
-#: app/src/MainFrame.cpp:2253
+#: app/src/MainFrame.cpp:2306
 #, c-format
 msgid "You're in a session with %s. Leave it and call %s?"
 msgstr "У вас сеанс с %s. Покинуть его и вызвать %s?"
 
-#: app/src/MainFrame.cpp:2255
+#: app/src/MainFrame.cpp:2308
 msgid "One session at a time"
 msgstr "Один сеанс за раз"
 
-#: app/src/MainFrame.cpp:2256
+#: app/src/MainFrame.cpp:2309
 msgid "Leave and call"
 msgstr "Покинуть и вызвать"
 
-#: app/src/MainFrame.cpp:2256 app/src/MainFrame.cpp:2355
+#: app/src/MainFrame.cpp:2309 app/src/MainFrame.cpp:2408
 msgid "Stay"
 msgstr "Остаться"
 
-#: app/src/MainFrame.cpp:2264
+#: app/src/MainFrame.cpp:2317
 msgid "Can't call: receive only. {0}"
 msgstr "Нельзя вызвать: только приём. {0}"
 
-#: app/src/MainFrame.cpp:2271
+#: app/src/MainFrame.cpp:2324
 msgid "Can't call: data2g-host's session data port isn't connected"
 msgstr "Нельзя вызвать: порт данных сеанса data2g-host не подключён"
 
-#: app/src/MainFrame.cpp:2272
+#: app/src/MainFrame.cpp:2325
 msgid "Can't call: data2g-host isn't connected"
 msgstr "Нельзя вызвать: data2g-host не подключён"
 
-#: app/src/MainFrame.cpp:2283
+#: app/src/MainFrame.cpp:2336
 msgid "{0} is in a {1}: {2}."
 msgstr "{0} в {1}: {2}."
 
-#: app/src/MainFrame.cpp:2283
+#: app/src/MainFrame.cpp:2336
 msgid "{0} is {1}: {2}."
 msgstr "{0}: {1}: {2}."
 
-#: app/src/MainFrame.cpp:2285 app/src/MainFrame.cpp:2291
-#: core/src/broadcast/Stations.cpp:48 core/src/broadcast/Stations.cpp:326
+#: app/src/MainFrame.cpp:2338 app/src/MainFrame.cpp:2344
+#: core/src/broadcast/Stations.cpp:48 core/src/broadcast/Stations.cpp:345
 msgid "No sessions"
 msgstr "Без сеансов"
 
-#: app/src/MainFrame.cpp:2294
+#: app/src/MainFrame.cpp:2347
 msgid ""
 "\n"
 "\n"
@@ -2279,7 +2310,7 @@ msgstr ""
 "\n"
 "Всё равно вызвать, отправить сообщение в D2G или подождать её QRV?"
 
-#: app/src/MainFrame.cpp:2295
+#: app/src/MainFrame.cpp:2348
 msgid ""
 "\n"
 "\n"
@@ -2289,37 +2320,37 @@ msgstr ""
 "\n"
 "Всё равно вызвать или отправить сообщение в D2G?"
 
-#: app/src/MainFrame.cpp:2298
+#: app/src/MainFrame.cpp:2351
 msgid "Call anyway"
 msgstr "Всё равно вызвать"
 
-#: app/src/MainFrame.cpp:2298
+#: app/src/MainFrame.cpp:2351
 msgid "Message instead"
 msgstr "Отправить сообщение"
 
-#: app/src/MainFrame.cpp:2299 app/src/MainFrame.cpp:5674
+#: app/src/MainFrame.cpp:2352 app/src/MainFrame.cpp:5897
 msgid "Tell me when free"
 msgstr "Сообщить, когда освободится"
 
-#: app/src/MainFrame.cpp:2304
+#: app/src/MainFrame.cpp:2357
 msgid "Waiting for {0} to be free: Ragtime offers the call at its QRV"
 msgstr "Ждём, пока {0} освободится: Ragtime предложит вызов по её QRV"
 
-#: app/src/MainFrame.cpp:2322
+#: app/src/MainFrame.cpp:2375
 #, c-format
 msgid "Call %s for a ragchew?"
 msgstr "Вызвать %s на ragchew?"
 
-#: app/src/MainFrame.cpp:2325 app/src/MainFrame.cpp:2757
+#: app/src/MainFrame.cpp:2378 app/src/MainFrame.cpp:2810
 #: core/src/broadcast/Stations.cpp:26
 msgid "Call"
 msgstr "Вызвать"
 
-#: app/src/MainFrame.cpp:2331
+#: app/src/MainFrame.cpp:2384
 msgid "Couldn't call {0}"
 msgstr "Не удалось вызвать {0}"
 
-#: app/src/MainFrame.cpp:2352
+#: app/src/MainFrame.cpp:2405
 #, c-format
 msgid ""
 "A file is still moving with %s. Leave anyway? It can carry on next time."
@@ -2327,15 +2358,15 @@ msgstr ""
 "С %s ещё идёт передача файла. Всё равно покинуть? Она сможет продолжиться в "
 "следующий раз."
 
-#: app/src/MainFrame.cpp:2354
+#: app/src/MainFrame.cpp:2407
 msgid "Leave the session"
 msgstr "Покинуть сеанс"
 
-#: app/src/MainFrame.cpp:2355 app/src/SessionPage.cpp:375
+#: app/src/MainFrame.cpp:2408 app/src/SessionPage.cpp:375
 msgid "Leave"
 msgstr "Покинуть"
 
-#: app/src/MainFrame.cpp:2512
+#: app/src/MainFrame.cpp:2565
 #, c-format
 msgid ""
 "The files log %s isn't Ragtime's; it is left alone and a new one kept beside "
@@ -2344,89 +2375,89 @@ msgstr ""
 "Журнал файлов %s принадлежит не Ragtime; он оставлен как есть, а рядом "
 "ведётся новый."
 
-#: app/src/MainFrame.cpp:2535
+#: app/src/MainFrame.cpp:2588
 msgid "Couldn't save the files log, {0}"
 msgstr "Не удалось сохранить журнал файлов, {0}"
 
-#: app/src/MainFrame.cpp:2566
+#: app/src/MainFrame.cpp:2619
 msgid "No transfers"
 msgstr "Нет передач файлов"
 
-#: app/src/MainFrame.cpp:2567 app/src/MainFrame.cpp:2600
+#: app/src/MainFrame.cpp:2620 app/src/MainFrame.cpp:2653
 msgid "{0} from {1}"
 msgstr "{0} от {1}"
 
-#: app/src/MainFrame.cpp:2567 app/src/MainFrame.cpp:2600
+#: app/src/MainFrame.cpp:2620 app/src/MainFrame.cpp:2653
 msgid "{0} to {1}"
 msgstr "{0} для {1}"
 
-#: app/src/MainFrame.cpp:2583
+#: app/src/MainFrame.cpp:2636
 msgid "{0} is sending {1}, {2}"
 msgstr "{0} отправляет {1}, {2}"
 
-#: app/src/MainFrame.cpp:2583
+#: app/src/MainFrame.cpp:2636
 msgid "{0} offers {1}, {2}"
 msgstr "{0} предлагает {1}, {2}"
 
-#: app/src/MainFrame.cpp:2599
+#: app/src/MainFrame.cpp:2652
 msgid ", part kept"
 msgstr ", часть сохранена"
 
-#: app/src/MainFrame.cpp:2599
+#: app/src/MainFrame.cpp:2652
 msgid ", part sent"
 msgstr ", часть отправлена"
 
-#: app/src/MainFrame.cpp:2632
+#: app/src/MainFrame.cpp:2685
 msgid "The callsign of the station to send files to:"
 msgstr "Позывной станции, которой отправить файлы:"
 
-#: app/src/MainFrame.cpp:2643
+#: app/src/MainFrame.cpp:2696
 #, c-format
 msgid "Files go in a session. Call %s and send them once you're connected?"
 msgstr ""
 "Файлы передаются в сеансе. Вызвать %s и отправить их после подключения?"
 
-#: app/src/MainFrame.cpp:2645
+#: app/src/MainFrame.cpp:2698
 #, c-format
 msgid "Send a file to %s"
 msgstr "Отправить файл %s"
 
-#: app/src/MainFrame.cpp:2646
+#: app/src/MainFrame.cpp:2699
 msgid "Pick files and call"
 msgstr "Выбрать файлы и вызвать"
 
-#: app/src/MainFrame.cpp:2649 app/src/MainFrame.cpp:2694
-#: app/src/MainFrame.cpp:3072 app/src/MainFrame.cpp:3315
+#: app/src/MainFrame.cpp:2702 app/src/MainFrame.cpp:2747
+#: app/src/MainFrame.cpp:3291 app/src/MainFrame.cpp:3534
 msgid "All files|*"
 msgstr "Все файлы|*"
 
-#: app/src/MainFrame.cpp:2649
+#: app/src/MainFrame.cpp:2702
 #, c-format
 msgid "Send to %s"
 msgstr "Отправить %s"
 
-#: app/src/MainFrame.cpp:2693
+#: app/src/MainFrame.cpp:2746
 #, c-format
 msgid "Save %s from %s"
 msgstr "Сохранить %s от %s"
 
-#: app/src/MainFrame.cpp:2704
+#: app/src/MainFrame.cpp:2757
 msgid "Save the file"
 msgstr "Сохранить файл"
 
-#: app/src/MainFrame.cpp:2725 app/src/MainFrame.cpp:2853
-#: app/src/MainFrame.cpp:3372
+#: app/src/MainFrame.cpp:2778 app/src/MainFrame.cpp:2906
+#: app/src/MainFrame.cpp:3591
 #, c-format
 msgid "Your picture: %s"
 msgstr "Ваша картинка: %s"
 
-#: app/src/MainFrame.cpp:2726 app/src/MainFrame.cpp:2854
-#: app/src/MainFrame.cpp:3373
+#: app/src/MainFrame.cpp:2779 app/src/MainFrame.cpp:2907
+#: app/src/MainFrame.cpp:3592
 #, c-format
 msgid "Picture from %s: %s"
 msgstr "Картинка от %s: %s"
 
-#: app/src/MainFrame.cpp:2754
+#: app/src/MainFrame.cpp:2807
 #, c-format
 msgid ""
 "Call %s first? The request goes into the session once you're connected:\n"
@@ -2437,122 +2468,194 @@ msgstr ""
 "\n"
 "«%s»"
 
-#: app/src/MainFrame.cpp:2756
+#: app/src/MainFrame.cpp:2809
 #, c-format
 msgid "Ask %s"
 msgstr "Спросить %s"
 
-#: app/src/MainFrame.cpp:2776
+#: app/src/MainFrame.cpp:2829
 #, c-format
 msgid "&Send the rest to %s"
 msgstr "&Отправить остаток %s"
 
-#: app/src/MainFrame.cpp:2778 app/src/MainFrame.cpp:2799
+#: app/src/MainFrame.cpp:2831 app/src/MainFrame.cpp:2852
 msgid "&Keep 7 days longer"
 msgstr "&Хранить на 7 дней дольше"
 
-#: app/src/MainFrame.cpp:2780
+#: app/src/MainFrame.cpp:2833
 msgid "&Forget it"
 msgstr "&Забыть"
 
-#: app/src/MainFrame.cpp:2798
+#: app/src/MainFrame.cpp:2851
 #, c-format
 msgid "&Ask %s to send the rest"
 msgstr "&Попросить %s прислать остаток"
 
-#: app/src/MainFrame.cpp:2801
+#: app/src/MainFrame.cpp:2854
 msgid "&Delete part"
 msgstr "&Удалить часть"
 
-#: app/src/MainFrame.cpp:2823
+#: app/src/MainFrame.cpp:2876
 msgid "&Save"
 msgstr "&Сохранить"
 
-#: app/src/MainFrame.cpp:2823
+#: app/src/MainFrame.cpp:2876
 msgid "&Save (carry on from the part kept)"
 msgstr "&Сохранить (продолжить с сохранённой части)"
 
-#: app/src/MainFrame.cpp:2824
+#: app/src/MainFrame.cpp:2877
 msgid "Save &as..."
 msgstr "Сохранить &как..."
 
-#: app/src/MainFrame.cpp:2825
+#: app/src/MainFrame.cpp:2878
 msgid "&Decline"
 msgstr "&Отклонить"
 
-#: app/src/MainFrame.cpp:2831
+#: app/src/MainFrame.cpp:2884
 msgid "Move &up the queue"
 msgstr "&Выше в очереди"
 
-#: app/src/MainFrame.cpp:2832
+#: app/src/MainFrame.cpp:2885
 msgid "Move &down the queue"
 msgstr "&Ниже в очереди"
 
-#: app/src/MainFrame.cpp:2834
+#: app/src/MainFrame.cpp:2887
 msgid "&Remove from the queue"
 msgstr "&Убрать из очереди"
 
-#: app/src/MainFrame.cpp:2840
+#: app/src/MainFrame.cpp:2893
 msgid "&Cancel"
 msgstr "&Отмена"
 
-#: app/src/MainFrame.cpp:2855
+#: app/src/MainFrame.cpp:2908
 msgid "&View the picture"
 msgstr "&Посмотреть картинку"
 
-#: app/src/MainFrame.cpp:2877
+#: app/src/MainFrame.cpp:2930
 msgid "&Broadcast it again..."
 msgstr "&Разослать снова..."
 
-#: app/src/MainFrame.cpp:2900
+#: app/src/MainFrame.cpp:2953
 #, c-format
 msgid "&Ask %s to send it again"
 msgstr "&Попросить %s прислать снова"
 
-#: app/src/MainFrame.cpp:2906
+#: app/src/MainFrame.cpp:2959
 #, c-format
 msgid "&Send it to %s again"
 msgstr "&Отправить %s снова"
 
-#: app/src/MainFrame.cpp:2980
+#: app/src/MainFrame.cpp:3033 app/src/MainFrame.cpp:3059
 msgid "not on D2G"
 msgstr "нет в D2G"
 
-#: app/src/MainFrame.cpp:2981
+#: app/src/MainFrame.cpp:3034 app/src/MainFrame.cpp:3060
 msgid "receive only"
 msgstr "только приём"
 
-#: app/src/MainFrame.cpp:2983
+#: app/src/MainFrame.cpp:3036 app/src/MainFrame.cpp:3062
 msgid "our session holds D2G"
 msgstr "наш сеанс занимает D2G"
 
-#: app/src/MainFrame.cpp:2986
+#: app/src/MainFrame.cpp:3039
 msgid "in a session"
 msgstr "в сеансе"
 
-#: app/src/MainFrame.cpp:2987
+#: app/src/MainFrame.cpp:3040
 msgid "its Ragtime doesn't answer pings"
 msgstr "его Ragtime не отвечает на пинги"
 
-#: app/src/MainFrame.cpp:2991
+#: app/src/MainFrame.cpp:3044
 msgid "a ping to it is still going out"
 msgstr "пинг к нему ещё уходит"
 
-#: app/src/MainFrame.cpp:3021 app/src/MainFrame.cpp:5379
-#: app/src/MainFrame.cpp:5482
+#: app/src/MainFrame.cpp:3061
+msgid "sending is paused"
+msgstr "передача на паузе"
+
+#: app/src/MainFrame.cpp:3072
+msgid ""
+"QRT sent: other stations show you as closing down until they hear you again"
+msgstr "QRT отправлен: другие станции показывают, что вы закрываетесь, пока снова вас не услышат"
+
+#: app/src/MainFrame.cpp:3091
+msgid ""
+"Tell the net you're moving to {0}?\n"
+"\n"
+"The QSY goes on this frequency, where they hear you now, and the rig tunes "
+"once it has gone."
+msgstr "Сообщить сети, что вы уходите на {0}?\n\nQSY уйдёт на этой частоте, где вас сейчас слышат, а трансивер перестроится, когда он уйдёт."
+
+#: app/src/MainFrame.cpp:3094 app/src/MainFrame.cpp:3113
+#: app/src/MainFrame.cpp:3166
+msgid "Change frequency (QSY)"
+msgstr "Смена частоты (QSY)"
+
+#: app/src/MainFrame.cpp:3095
+msgid "Just tune"
+msgstr "Просто перестроить"
+
+#: app/src/MainFrame.cpp:3095
+msgid "Send QSY, then tune"
+msgstr "Отправить QSY и перестроить"
+
+#: app/src/MainFrame.cpp:3096
+msgid "Don't ask again (Settings > Station turns it back on)"
+msgstr "Больше не спрашивать (Настройки > Станция включает снова)"
+
+#: app/src/MainFrame.cpp:3115
+msgid "New frequency (MHz, or say kHz or Hz):"
+msgstr "Новая частота (МГц, или укажите кГц или Гц):"
+
+#: app/src/MainFrame.cpp:3129
+msgid "Send a QSY first, so the net knows where you went"
+msgstr "Сначала отправить QSY, чтобы сеть знала, куда вы ушли"
+
+#: app/src/MainFrame.cpp:3132
+msgid ""
+"The QSY goes on this frequency, where the net hears you now; the rig tunes "
+"once it has gone, or after a minute"
+msgstr "QSY уйдёт на этой частоте, где сеть вас сейчас слышит; трансивер перестроится, когда он уйдёт, или через минуту"
+
+#: app/src/MainFrame.cpp:3134
+msgid "No QSY can go now: {0}"
+msgstr "Сейчас QSY отправить нельзя: {0}"
+
+#: app/src/MainFrame.cpp:3137
+msgid "Tune"
+msgstr "Перестроить"
+
+#: app/src/MainFrame.cpp:3189
+msgid "Sending QSY to {0}; the rig tunes once it has gone"
+msgstr "Отправка QSY на {0}; трансивер перестроится, когда он уйдёт"
+
+#: app/src/MainFrame.cpp:3195
+msgid "The QSY couldn't be sent; tuned without it"
+msgstr "QSY не удалось отправить; перестроено без него"
+
+#: app/src/MainFrame.cpp:3218
+msgid "QSY sent; tuned to {0}"
+msgstr "QSY отправлен; перестроено на {0}"
+
+#: app/src/MainFrame.cpp:3219
+msgid "Tuned to {0}; {1}"
+msgstr "Перестроено на {0}; {1}"
+
+#: app/src/MainFrame.cpp:3240 app/src/MainFrame.cpp:5602
+#: app/src/MainFrame.cpp:5705
 msgid "Receive only: {0}"
 msgstr "Только приём: {0}"
 
-#: app/src/MainFrame.cpp:3022
+#: app/src/MainFrame.cpp:3241
 msgid "Checked in without a roll call: {0}"
 msgstr "Отметился без переклички: {0}"
 
-#: app/src/MainFrame.cpp:3051
+#: app/src/MainFrame.cpp:3270
 msgid "Receive only until the SWR trip is cleared: messages wait as Queued."
 msgstr ""
 "Только приём, пока не сброшена защита по КСВ: сообщения ждут в очереди."
 
-#: app/src/MainFrame.cpp:3052
+#: app/src/MainFrame.cpp:3271
 msgid ""
 "Receive only until the dial is inside a US data segment or on a 60 m "
 "channel: messages wait as Queued."
@@ -2560,41 +2663,41 @@ msgstr ""
 "Только приём, пока шкала не окажется в сегменте данных США или на канале 60 "
 "м: сообщения ждут в очереди."
 
-#: app/src/MainFrame.cpp:3072
+#: app/src/MainFrame.cpp:3291
 msgid "Broadcast a file to D2G"
 msgstr "Разослать файл в D2G"
 
-#: app/src/MainFrame.cpp:3081
+#: app/src/MainFrame.cpp:3300
 #, c-format
 msgid "%s is empty or can't be read."
 msgstr "%s пуст или не читается."
 
-#: app/src/MainFrame.cpp:3081 app/src/MainFrame.cpp:3088
-#: app/src/MainFrame.cpp:3119 app/src/MainFrame.cpp:3135
-#: app/src/MainFrame.cpp:3145
+#: app/src/MainFrame.cpp:3300 app/src/MainFrame.cpp:3307
+#: app/src/MainFrame.cpp:3338 app/src/MainFrame.cpp:3354
+#: app/src/MainFrame.cpp:3364
 msgid "Broadcast a file"
 msgstr "Разослать файл"
 
-#: app/src/MainFrame.cpp:3086
+#: app/src/MainFrame.cpp:3305
 #, c-format
 msgid "%s is %s bytes. A file over HF can be 300 KB at most."
 msgstr "%s занимает %s байт. Файл по КВ может быть не больше 300 КБ."
 
-#: app/src/MainFrame.cpp:3098
+#: app/src/MainFrame.cpp:3317
 msgid "the group's mode"
 msgstr "режим группы"
 
-#: app/src/MainFrame.cpp:3099
+#: app/src/MainFrame.cpp:3318
 #, c-format
 msgid "the group's mode (%s)"
 msgstr "режим группы (%s)"
 
-#: app/src/MainFrame.cpp:3110
+#: app/src/MainFrame.cpp:3329
 #, c-format
 msgid "gear %d: %s"
 msgstr "скорость %d: %s"
 
-#: app/src/MainFrame.cpp:3115
+#: app/src/MainFrame.cpp:3334
 #, c-format
 msgid ""
 "In %s, %s would take about %s on the air. A broadcast file may take two "
@@ -2603,12 +2706,12 @@ msgstr ""
 "На %s файл %s занял бы около %s в эфире. Рассылка файла может длиться не "
 "более двух часов."
 
-#: app/src/MainFrame.cpp:3118 app/src/MainFrame.cpp:3133
+#: app/src/MainFrame.cpp:3337 app/src/MainFrame.cpp:3352
 #, c-format
 msgid "Faster: %s."
 msgstr "Быстрее: %s."
 
-#: app/src/MainFrame.cpp:3124
+#: app/src/MainFrame.cpp:3343
 #, c-format
 msgid ""
 "%s, %s bytes, %d pieces in %s: about %s on the air%s, then repairs until %s "
@@ -2617,12 +2720,12 @@ msgstr ""
 "%s, %s байт, %d фрагментов на %s: около %s в эфире%s, затем восстановление "
 "не позже %s. Станции не будут подтверждать приём."
 
-#: app/src/MainFrame.cpp:3127
+#: app/src/MainFrame.cpp:3346
 #, c-format
 msgid " (%s with the gaps between bursts)"
 msgstr " (%s с паузами между пакетами)"
 
-#: app/src/MainFrame.cpp:3132
+#: app/src/MainFrame.cpp:3351
 msgid ""
 "\n"
 "\n"
@@ -2632,11 +2735,11 @@ msgstr ""
 "\n"
 "Это надолго займёт группу D2G."
 
-#: app/src/MainFrame.cpp:3135
+#: app/src/MainFrame.cpp:3354
 msgid "Broadcast it to D2G?"
 msgstr "Разослать в D2G?"
 
-#: app/src/MainFrame.cpp:3163 core/src/broadcast/BroadcastFiles.cpp:156
+#: app/src/MainFrame.cpp:3382 core/src/broadcast/BroadcastFiles.cpp:156
 #: core/src/broadcast/BroadcastFiles.cpp:1678
 msgid "{0} of {1} piece"
 msgid_plural "{0} of {1} pieces"
@@ -2644,213 +2747,213 @@ msgstr[0] "{0} из {1} фрагмента"
 msgstr[1] "{0} из {1} фрагментов"
 msgstr[2] "{0} из {1} фрагментов"
 
-#: app/src/MainFrame.cpp:3173
+#: app/src/MainFrame.cpp:3392
 msgid "{0} of {1} pieces, {2} of them repair pieces"
 msgstr "{0} из {1} фрагментов, из них {2} восстановительных"
 
-#: app/src/MainFrame.cpp:3178
+#: app/src/MainFrame.cpp:3397
 msgid "Sending, {0}"
 msgstr "Отправка, {0}"
 
-#: app/src/MainFrame.cpp:3180
+#: app/src/MainFrame.cpp:3399
 msgid "Stop sending (repairs stay open)"
 msgstr "Прекратить отправку (восстановление остаётся открытым)"
 
-#: app/src/MainFrame.cpp:3186 core/src/broadcast/BroadcastFiles.cpp:1642
+#: app/src/MainFrame.cpp:3405 core/src/broadcast/BroadcastFiles.cpp:1642
 msgid "Sealing"
 msgstr "Запечатывание"
 
-#: app/src/MainFrame.cpp:3189 app/src/MainFrame.cpp:3191
-#: app/src/MainFrame.cpp:3201
+#: app/src/MainFrame.cpp:3408 app/src/MainFrame.cpp:3410
+#: app/src/MainFrame.cpp:3420
 msgid "Repairs open until {0}"
 msgstr "Восстановление открыто до {0}"
 
-#: app/src/MainFrame.cpp:3197
+#: app/src/MainFrame.cpp:3416
 msgid "Stopped at {0}."
 msgstr "Остановлено на {0}."
 
-#: app/src/MainFrame.cpp:3200 app/src/MainFrame.cpp:3206
+#: app/src/MainFrame.cpp:3419 app/src/MainFrame.cpp:3425
 msgid "Close repairs now"
 msgstr "Закрыть восстановление сейчас"
 
-#: app/src/MainFrame.cpp:3200 app/src/MainFrame.cpp:3203
+#: app/src/MainFrame.cpp:3419 app/src/MainFrame.cpp:3422
 msgid "Keep open 30 min longer"
 msgstr "Держать открытым ещё 30 мин"
 
-#: app/src/MainFrame.cpp:3202
+#: app/src/MainFrame.cpp:3421
 msgid ", {0} of repairs sent"
 msgstr ", {0} восстановления отправлено"
 
-#: app/src/MainFrame.cpp:3204
+#: app/src/MainFrame.cpp:3423
 msgid "Keep open 2 hours longer"
 msgstr "Держать открытым ещё 2 часа"
 
-#: app/src/MainFrame.cpp:3205
+#: app/src/MainFrame.cpp:3424
 msgid "Keep open until..."
 msgstr "Держать открытым до..."
 
-#: app/src/MainFrame.cpp:3212 app/src/PictureDialog.cpp:489
+#: app/src/MainFrame.cpp:3431 app/src/PictureDialog.cpp:489
 #: app/src/PluginHost.cpp:137
 msgid "Stopped"
 msgstr "Остановлено"
 
-#: app/src/MainFrame.cpp:3215
+#: app/src/MainFrame.cpp:3434
 msgid "Repairs closed after {0} of repair airtime"
 msgstr "Восстановление закрыто после {0} эфирного времени восстановления"
 
-#: app/src/MainFrame.cpp:3221
+#: app/src/MainFrame.cpp:3440
 msgid "Re-open repairs for 30 min"
 msgstr "Снова открыть восстановление на 30 мин"
 
-#: app/src/MainFrame.cpp:3222
+#: app/src/MainFrame.cpp:3441
 msgid "Re-open repairs for 2 hours"
 msgstr "Снова открыть восстановление на 2 часа"
 
-#: app/src/MainFrame.cpp:3223
+#: app/src/MainFrame.cpp:3442
 msgid "Re-open repairs until..."
 msgstr "Снова открыть восстановление до..."
 
-#: app/src/MainFrame.cpp:3227
+#: app/src/MainFrame.cpp:3446
 msgid "Can't re-open repairs: its seal is over 2 hours old"
 msgstr "Нельзя снова открыть восстановление: его печати больше 2 часов"
 
-#: app/src/MainFrame.cpp:3228
+#: app/src/MainFrame.cpp:3447
 msgid "Broadcast it again..."
 msgstr "Разослать снова..."
 
-#: app/src/MainFrame.cpp:3234
+#: app/src/MainFrame.cpp:3453
 msgid "All here"
 msgstr "Всё здесь"
 
-#: app/src/MainFrame.cpp:3234
+#: app/src/MainFrame.cpp:3453
 msgid "Heard, {0}"
 msgstr "Услышано, {0}"
 
-#: app/src/MainFrame.cpp:3235 app/src/MainFrame.cpp:3236
+#: app/src/MainFrame.cpp:3454 app/src/MainFrame.cpp:3455
 msgid "Receive..."
 msgstr "Принять..."
 
-#: app/src/MainFrame.cpp:3236 app/src/MainFrame.cpp:3244
-#: app/src/MainFrame.cpp:3252
+#: app/src/MainFrame.cpp:3455 app/src/MainFrame.cpp:3463
+#: app/src/MainFrame.cpp:3471
 msgid "Reject file..."
 msgstr "Отклонить файл..."
 
-#: app/src/MainFrame.cpp:3239
+#: app/src/MainFrame.cpp:3458
 msgid "Asking for {0} more piece, {1}"
 msgid_plural "Asking for {0} more pieces, {1}"
 msgstr[0] "Запрашиваем ещё {0} фрагмент, {1}"
 msgstr[1] "Запрашиваем ещё {0} фрагмента, {1}"
 msgstr[2] "Запрашиваем ещё {0} фрагментов, {1}"
 
-#: app/src/MainFrame.cpp:3242
+#: app/src/MainFrame.cpp:3461
 msgid "Receiving, {0}"
 msgstr "Приём, {0}"
 
-#: app/src/MainFrame.cpp:3242 core/src/broadcast/BroadcastFiles.cpp:1646
+#: app/src/MainFrame.cpp:3461 core/src/broadcast/BroadcastFiles.cpp:1646
 msgid "Repairing, {0}"
 msgstr "Восстановление, {0}"
 
-#: app/src/MainFrame.cpp:3244
+#: app/src/MainFrame.cpp:3463
 msgid "Stop (keep what came)"
 msgstr "Стоп (сохранить пришедшее)"
 
-#: app/src/MainFrame.cpp:3248 app/src/MainFrame.cpp:3252
+#: app/src/MainFrame.cpp:3467 app/src/MainFrame.cpp:3471
 msgid "Ask again for the rest"
 msgstr "Запросить остаток снова"
 
-#: app/src/MainFrame.cpp:3251
+#: app/src/MainFrame.cpp:3470
 msgid "Incomplete, {0} kept"
 msgstr "Не полностью, сохранено {0}"
 
-#: app/src/MainFrame.cpp:3251
+#: app/src/MainFrame.cpp:3470
 msgid "Stopped, {0} kept"
 msgstr "Остановлено, сохранено {0}"
 
-#: app/src/MainFrame.cpp:3257
+#: app/src/MainFrame.cpp:3476
 msgid "Not repaired: {0}, {1} kept. It comes whole if {2} sends it again"
 msgstr ""
 "Не восстановлено: {0}, сохранено {1}. Придёт целиком, если {2} отправит снова"
 
-#: app/src/MainFrame.cpp:3259 app/src/MainFrame.cpp:3272
+#: app/src/MainFrame.cpp:3478 app/src/MainFrame.cpp:3491
 msgid "Can't ask again: {0}"
 msgstr "Нельзя запросить снова: {0}"
 
-#: app/src/MainFrame.cpp:3263
+#: app/src/MainFrame.cpp:3482
 msgid "Ask again"
 msgstr "Запросить снова"
 
-#: app/src/MainFrame.cpp:3269
+#: app/src/MainFrame.cpp:3488
 msgid "{0}'s repairs have closed (its seal is over 2 hours old)"
 msgstr "Восстановление от {0} закрыто (его печати больше 2 часов)"
 
-#: app/src/MainFrame.cpp:3270
+#: app/src/MainFrame.cpp:3489
 msgid "no seal from {0} lists it"
 msgstr "ни одна печать от {0} его не содержит"
 
-#: app/src/MainFrame.cpp:3271
+#: app/src/MainFrame.cpp:3490
 msgid "It comes whole if {0} sends it again"
 msgstr "Придёт целиком, если {0} отправит снова"
 
-#: app/src/MainFrame.cpp:3276 app/src/MainFrame.cpp:3544
+#: app/src/MainFrame.cpp:3495 app/src/MainFrame.cpp:3763
 #: core/src/broadcast/BroadcastFiles.cpp:125 core/src/files/FileRows.cpp:195
 msgid "Saved"
 msgstr "Сохранено"
 
-#: app/src/MainFrame.cpp:3276
+#: app/src/MainFrame.cpp:3495
 msgid "Saved without asking"
 msgstr "Сохранено без вопросов"
 
-#: app/src/MainFrame.cpp:3278 app/src/SessionPage.cpp:940
+#: app/src/MainFrame.cpp:3497 app/src/SessionPage.cpp:940
 msgid "Open"
 msgstr "Открыть"
 
-#: app/src/MainFrame.cpp:3278 app/src/Report.cpp:167
+#: app/src/MainFrame.cpp:3497 app/src/Report.cpp:167
 #: app/src/SessionPage.cpp:941
 msgid "Open folder"
 msgstr "Открыть папку"
 
-#: app/src/MainFrame.cpp:3281
+#: app/src/MainFrame.cpp:3500
 msgid "Rejected"
 msgstr "Отклонено"
 
-#: app/src/MainFrame.cpp:3284 core/src/broadcast/BroadcastFiles.cpp:129
+#: app/src/MainFrame.cpp:3503 core/src/broadcast/BroadcastFiles.cpp:129
 #: core/src/files/FileRows.cpp:209 core/src/files/FileRows.cpp:211
 msgid "Failed"
 msgstr "Ошибка"
 
-#: app/src/MainFrame.cpp:3284 core/src/files/FileRows.cpp:209
+#: app/src/MainFrame.cpp:3503 core/src/files/FileRows.cpp:209
 msgid "Failed: {0}"
 msgstr "Ошибка: {0}"
 
-#: app/src/MainFrame.cpp:3288
+#: app/src/MainFrame.cpp:3507
 msgid "Not received"
 msgstr "Не принято"
 
-#: app/src/MainFrame.cpp:3301
+#: app/src/MainFrame.cpp:3520
 msgid "Play"
 msgstr "Воспроизвести"
 
-#: app/src/MainFrame.cpp:3313
+#: app/src/MainFrame.cpp:3532
 #, c-format
 msgid "Receive %s from %s"
 msgstr "Принять %s от %s"
 
-#: app/src/MainFrame.cpp:3384
+#: app/src/MainFrame.cpp:3603
 #, c-format
 msgid "%s from %s"
 msgstr "%s от %s"
 
-#: app/src/MainFrame.cpp:3386
+#: app/src/MainFrame.cpp:3605
 #, c-format
 msgid "The %d of %d pieces here are thrown away."
 msgstr "Имеющиеся %d из %d фрагментов будут выброшены."
 
-#: app/src/MainFrame.cpp:3388
+#: app/src/MainFrame.cpp:3607
 #, c-format
 msgid "Reject %s?"
 msgstr "Отклонить %s?"
 
-#: app/src/MainFrame.cpp:3389
+#: app/src/MainFrame.cpp:3608
 #, c-format
 msgid ""
 "Ragtime stops asking for it, and it can't be received again unless %s "
@@ -2859,133 +2962,133 @@ msgstr ""
 "Ragtime перестанет его запрашивать, и принять его снова будет нельзя, если "
 "%s не разошлёт его ещё раз."
 
-#: app/src/MainFrame.cpp:3392
+#: app/src/MainFrame.cpp:3611
 msgid "Reject file"
 msgstr "Отклонить файл"
 
-#: app/src/MainFrame.cpp:3393 app/src/MainFrame.cpp:5336
+#: app/src/MainFrame.cpp:3612 app/src/MainFrame.cpp:5559
 #: app/src/PluginsDialog.cpp:395
 msgid "Keep it"
 msgstr "Оставить"
 
-#: app/src/MainFrame.cpp:3393
+#: app/src/MainFrame.cpp:3612
 msgid "Reject"
 msgstr "Отклонить"
 
-#: app/src/MainFrame.cpp:3412
+#: app/src/MainFrame.cpp:3631
 msgid "Keep repairs open"
 msgstr "Держать восстановление открытым"
 
-#: app/src/MainFrame.cpp:3412 app/src/MainFrame.cpp:3438
+#: app/src/MainFrame.cpp:3631 app/src/MainFrame.cpp:3657
 msgid "Re-open repairs"
 msgstr "Снова открыть восстановление"
 
-#: app/src/MainFrame.cpp:3414
+#: app/src/MainFrame.cpp:3633
 msgid "Re-open repairs until (your local time, such as 18:30):"
 msgstr "Снова открыть восстановление до (ваше местное время, например 18:30):"
 
-#: app/src/MainFrame.cpp:3415
+#: app/src/MainFrame.cpp:3634
 msgid "Keep repairs open until (your local time, such as 18:30):"
 msgstr ""
 "Держать восстановление открытым до (ваше местное время, например 18:30):"
 
-#: app/src/MainFrame.cpp:3422
+#: app/src/MainFrame.cpp:3641
 #, c-format
 msgid "\"%s\" isn't a time of day, such as 18:30."
 msgstr "«%s» — не время суток, например 18:30."
 
-#: app/src/MainFrame.cpp:3475
+#: app/src/MainFrame.cpp:3694
 msgid "Repair gear"
 msgstr "Скорость восстановления"
 
-#: app/src/MainFrame.cpp:3476
+#: app/src/MainFrame.cpp:3695
 msgid "Auto, as the stations that ask hear you"
 msgstr "Авто, как вас слышат запрашивающие станции"
 
-#: app/src/MainFrame.cpp:3489
+#: app/src/MainFrame.cpp:3708
 msgid "Repair gear for {0}"
 msgstr "Скорость восстановления для {0}"
 
-#: app/src/MainFrame.cpp:3492
+#: app/src/MainFrame.cpp:3711
 msgid "As the file goes (Auto, as {0} hears you)"
 msgstr "Как идёт файл (Авто, как вас слышит {0})"
 
-#: app/src/MainFrame.cpp:3493
+#: app/src/MainFrame.cpp:3712
 msgid "As the file goes ({0})"
 msgstr "Как идёт файл ({0})"
 
-#: app/src/MainFrame.cpp:3499
+#: app/src/MainFrame.cpp:3718
 msgid "Pick a station in the list to give it a repair gear of its own"
 msgstr ""
 "Выберите станцию в списке, чтобы задать ей собственную скорость "
 "восстановления"
 
-#: app/src/MainFrame.cpp:3503
+#: app/src/MainFrame.cpp:3722
 msgid ", repairs to {0} in {1}"
 msgstr ", восстановление для {0} на {1}"
 
-#: app/src/MainFrame.cpp:3535
+#: app/src/MainFrame.cpp:3754
 msgid "{0} is broadcasting {1}"
 msgstr "{0} рассылает {1}"
 
-#: app/src/MainFrame.cpp:3540
+#: app/src/MainFrame.cpp:3759
 msgid "Broadcasting {0}"
 msgstr "Рассылаем {0}"
 
-#: app/src/MainFrame.cpp:3543
+#: app/src/MainFrame.cpp:3762
 msgid "Saved {0} from {1}"
 msgstr "Сохранено {0} от {1}"
 
-#: app/src/MainFrame.cpp:3554
+#: app/src/MainFrame.cpp:3773
 msgid "Sending repairs of {0}"
 msgstr "Отправляем восстановление {0}"
 
-#: app/src/MainFrame.cpp:3555
+#: app/src/MainFrame.cpp:3774
 msgid "Sending repairs of {0} to {1}"
 msgstr "Отправляем восстановление {0} для {1}"
 
-#: app/src/MainFrame.cpp:3561
+#: app/src/MainFrame.cpp:3780
 msgid "Repairs of {0} open again until {1}"
 msgstr "Восстановление {0} снова открыто до {1}"
 
-#: app/src/MainFrame.cpp:3566
+#: app/src/MainFrame.cpp:3785
 msgid "{0} opened repairs of {1} again: asking for the rest"
 msgstr "{0} снова открыл восстановление {1}: запрашиваем остаток"
 
-#: app/src/MainFrame.cpp:3574
+#: app/src/MainFrame.cpp:3793
 msgid "{0} from {1}: {2}"
 msgstr "{0} от {1}: {2}"
 
-#: app/src/MainFrame.cpp:3574
+#: app/src/MainFrame.cpp:3793
 msgid "{0} to {1}: {2}"
 msgstr "{0} для {1}: {2}"
 
-#: app/src/MainFrame.cpp:3613 app/src/MainFrame.cpp:3658
+#: app/src/MainFrame.cpp:3832 app/src/MainFrame.cpp:3877
 msgid "Broadcast a picture"
 msgstr "Разослать картинку"
 
-#: app/src/MainFrame.cpp:3613 app/src/MainFrame.cpp:3658
+#: app/src/MainFrame.cpp:3832 app/src/MainFrame.cpp:3877
 msgid "Send a picture"
 msgstr "Отправить картинку"
 
-#: app/src/MainFrame.cpp:3623
+#: app/src/MainFrame.cpp:3842
 msgid "This Ragtime was built without pictures."
 msgstr "Этот Ragtime собран без картинок."
 
-#: app/src/MainFrame.cpp:3629
+#: app/src/MainFrame.cpp:3848
 msgid "Pictures to one station go in a session: call it first."
 msgstr "Картинки одной станции передаются в сеансе: сначала вызовите её."
 
-#: app/src/MainFrame.cpp:3640
+#: app/src/MainFrame.cpp:3859
 msgid "Broadcast a picture to D2G"
 msgstr "Разослать картинку в D2G"
 
-#: app/src/MainFrame.cpp:3640
+#: app/src/MainFrame.cpp:3859
 #, c-format
 msgid "Send a picture to %s"
 msgstr "Отправить картинку %s"
 
-#: app/src/MainFrame.cpp:3664
+#: app/src/MainFrame.cpp:3883
 #, c-format
 msgid ""
 "The session with %s has ended, so the picture wasn't sent. Call %s again, or "
@@ -2994,142 +3097,142 @@ msgstr ""
 "Сеанс с %s закончился, поэтому картинка не отправлена. Вызовите %s снова или "
 "разошлите её."
 
-#: app/src/MainFrame.cpp:3690
+#: app/src/MainFrame.cpp:3909
 #, c-format
 msgid "The picture couldn't be kept in %s."
 msgstr "Картинку не удалось сохранить в %s."
 
-#: app/src/MainFrame.cpp:3737
+#: app/src/MainFrame.cpp:3956
 msgid "gear {0}"
 msgstr "скорость {0}"
 
-#: app/src/MainFrame.cpp:3750
+#: app/src/MainFrame.cpp:3969
 msgid ", the group's mode"
 msgstr ", режим группы"
 
-#: app/src/MainFrame.cpp:3752
+#: app/src/MainFrame.cpp:3971
 msgid ", Auto's for the weakest path ({0})"
 msgstr ", скорость «Авто» для самой слабой трассы ({0})"
 
-#: app/src/MainFrame.cpp:3753
+#: app/src/MainFrame.cpp:3972
 msgid ", the gear in effect"
 msgstr ", действующая скорость"
 
-#: app/src/MainFrame.cpp:3771
+#: app/src/MainFrame.cpp:3990
 msgid "{0}, from how we hear {1} ({2}, {3} burst in 5 min)"
 msgid_plural "{0}, from how we hear {1} ({2}, {3} bursts in 5 min)"
 msgstr[0] "{0}, по тому, как мы слышим {1} ({2}, {3} пакет за 5 мин)"
 msgstr[1] "{0}, по тому, как мы слышим {1} ({2}, {3} пакета за 5 мин)"
 msgstr[2] "{0}, по тому, как мы слышим {1} ({2}, {3} пакетов за 5 мин)"
 
-#: app/src/MainFrame.cpp:3781
+#: app/src/MainFrame.cpp:4000
 msgid "{0}, the gear the session sent in last"
 msgstr "{0}, скорость, на которой сеанс передавал последним"
 
-#: app/src/MainFrame.cpp:3802
+#: app/src/MainFrame.cpp:4021
 msgid "{0}, the slowest: the host picks"
 msgstr "{0}, самая медленная: выбирает хост"
 
-#: app/src/MainFrame.cpp:3803
+#: app/src/MainFrame.cpp:4022
 msgid "{0}, the slowest: the path isn't known yet"
 msgstr "{0}, самая медленная: трасса ещё неизвестна"
 
-#: app/src/MainFrame.cpp:3806
+#: app/src/MainFrame.cpp:4025
 msgid "the host's gear (planned for the slowest, {0})"
 msgstr "скорость хоста (по самой медленной, {0})"
 
-#: app/src/MainFrame.cpp:3807
+#: app/src/MainFrame.cpp:4026
 msgid "a gear not known yet (planned for the slowest, {0})"
 msgstr "неизвестная скорость (по самой медленной, {0})"
 
-#: app/src/MainFrame.cpp:3821
+#: app/src/MainFrame.cpp:4040
 msgid "Gear {0} · {1} (needs about {2})"
 msgstr "Скорость {0} · {1} (нужно около {2})"
 
-#: app/src/MainFrame.cpp:3993
+#: app/src/MainFrame.cpp:4212
 #, c-format
 msgid "%s can't be read."
 msgstr "%s не читается."
 
-#: app/src/MainFrame.cpp:3998
+#: app/src/MainFrame.cpp:4217
 #, c-format
 msgid "%s isn't a picture Ragtime can show."
 msgstr "%s — не картинка, которую Ragtime может показать."
 
-#: app/src/MainFrame.cpp:4059
+#: app/src/MainFrame.cpp:4278
 msgid "Set your callsign first (Settings)."
 msgstr "Сначала задайте позывной (Настройки)."
 
-#: app/src/MainFrame.cpp:4073
+#: app/src/MainFrame.cpp:4292
 msgid "Voice to one station goes in a session: call it first."
 msgstr "Голос одной станции передаётся в сеансе: сначала вызовите её."
 
-#: app/src/MainFrame.cpp:4229
+#: app/src/MainFrame.cpp:4448
 msgid "Play the voice message"
 msgstr "Воспроизвести голосовое сообщение"
 
-#: app/src/MainFrame.cpp:4263
+#: app/src/MainFrame.cpp:4482
 msgid "Nothing of it to play yet."
 msgstr "Воспроизводить пока нечего."
 
-#: app/src/MainFrame.cpp:4264
+#: app/src/MainFrame.cpp:4483
 msgid "Voice message: {0}"
 msgstr "Голосовое сообщение: {0}"
 
-#: app/src/MainFrame.cpp:4274
+#: app/src/MainFrame.cpp:4493
 msgid "Voice messages can't play: {0}"
 msgstr "Голосовые сообщения не воспроизводятся: {0}"
 
-#: app/src/MainFrame.cpp:4276
+#: app/src/MainFrame.cpp:4495
 msgid ""
 "Voice messages need sotto, the voice codec, and Ragtime couldn't load it:"
 msgstr ""
 "Голосовым сообщениям нужен sotto, голосовой кодек, а Ragtime не смог его "
 "загрузить:"
 
-#: app/src/MainFrame.cpp:4283
+#: app/src/MainFrame.cpp:4502
 msgid "Save as WAV"
 msgstr "Сохранить как WAV"
 
-#: app/src/MainFrame.cpp:4290
+#: app/src/MainFrame.cpp:4509
 msgid "Save as WAV: nothing of that voice message can play yet."
 msgstr ""
 "Сохранить как WAV: из этого голосового сообщения пока ничего нельзя "
 "воспроизвести."
 
-#: app/src/MainFrame.cpp:4297
+#: app/src/MainFrame.cpp:4516
 msgid "Save as WAV: libsotto couldn't make a decoder."
 msgstr "Сохранить как WAV: libsotto не смог создать декодер."
 
-#: app/src/MainFrame.cpp:4327
+#: app/src/MainFrame.cpp:4546
 msgid "Save the voice message as WAV"
 msgstr "Сохранить голосовое сообщение как WAV"
 
-#: app/src/MainFrame.cpp:4327
+#: app/src/MainFrame.cpp:4546
 msgid "WAV files (*.wav)|*.wav"
 msgstr "Файлы WAV (*.wav)|*.wav"
 
-#: app/src/MainFrame.cpp:4335
+#: app/src/MainFrame.cpp:4554
 msgid "Save as WAV: couldn't write {0}"
 msgstr "Сохранить как WAV: не удалось записать {0}"
 
-#: app/src/MainFrame.cpp:4339
+#: app/src/MainFrame.cpp:4558
 msgid "Saved the voice message as {0}"
 msgstr "Голосовое сообщение сохранено как {0}"
 
-#: app/src/MainFrame.cpp:4402
+#: app/src/MainFrame.cpp:4621
 msgid "Voice message: the speaker stopped taking sound, so it stopped."
 msgstr ""
 "Голосовое сообщение: динамик перестал принимать звук, поэтому оно "
 "остановлено."
 
-#: app/src/MainFrame.cpp:4403
+#: app/src/MainFrame.cpp:4622
 msgid "Voice message: the speaker ({0}) stopped taking sound, so it stopped."
 msgstr ""
 "Голосовое сообщение: динамик ({0}) перестал принимать звук, поэтому оно "
 "остановлено."
 
-#: app/src/MainFrame.cpp:4520
+#: app/src/MainFrame.cpp:4739
 msgid ""
 "This modem isn't data2g-host: it sends in its own mode, set on the modem "
 "itself. Ragtime has no gears for it."
@@ -3137,12 +3240,12 @@ msgstr ""
 "Этот модем не data2g-host: он передаёт в своём режиме, заданном в самом "
 "модеме. Скоростей для него у Ragtime нет."
 
-#: app/src/MainFrame.cpp:4526
+#: app/src/MainFrame.cpp:4745
 #, c-format
 msgid "Up to %s. Opens the gearshift: speed, width and path."
 msgstr "До %s. Открывает коробку скоростей: скорость, ширина и трасса."
 
-#: app/src/MainFrame.cpp:4530
+#: app/src/MainFrame.cpp:4749
 msgid ""
 "No gears yet: the gearshift says why. Until then broadcasts go in the "
 "group's mode as data2g-host has it."
@@ -3150,31 +3253,31 @@ msgstr ""
 "Скоростей пока нет: коробка скоростей объясняет почему. До тех пор вещание "
 "идёт в режиме группы, как он задан в data2g-host."
 
-#: app/src/MainFrame.cpp:4535
+#: app/src/MainFrame.cpp:4754
 #, c-format
 msgid "Gear %s: %s, needs %s on a %s path."
 msgstr "Скорость %s: %s, нужно %s на трассе %s."
 
-#: app/src/MainFrame.cpp:4537
+#: app/src/MainFrame.cpp:4756
 #, c-format
 msgid "%s, Data2G's %s"
 msgstr "%s, %s Data2G"
 
-#: app/src/MainFrame.cpp:4542
+#: app/src/MainFrame.cpp:4761
 msgid ""
 "data2g-host doesn't offer this mode, so broadcasts go in the group's mode."
 msgstr ""
 "data2g-host не предлагает этот режим, поэтому вещание идёт в режиме группы."
 
-#: app/src/MainFrame.cpp:4689
+#: app/src/MainFrame.cpp:4908
 msgid "The clip couldn't be kept in {0}"
 msgstr "Клип не удалось сохранить в {0}"
 
-#: app/src/MainFrame.cpp:4758
+#: app/src/MainFrame.cpp:4977
 msgid "Phones can't sit here: {0}"
 msgstr "Телефоны не могут работать здесь: {0}"
 
-#: app/src/MainFrame.cpp:5123
+#: app/src/MainFrame.cpp:5346
 msgid ""
 "Keeps the rig's ALC near 55% by moving data2g-host's TX level (TXPOWER) "
 "after each burst, from the middle of its ALC readings with the audio on: "
@@ -3196,13 +3299,13 @@ msgstr ""
 "когда вы снимаете отметку или закрываете Ragtime (data2g-host сохраняет "
 "уровень после ухода Ragtime)."
 
-#: app/src/MainFrame.cpp:5132
+#: app/src/MainFrame.cpp:5355
 msgid ""
 "It needs data2g-host connected, and one that takes TXPOWER (Data2G PR #122)."
 msgstr ""
 "Нужен подключённый data2g-host, причём принимающий TXPOWER (Data2G PR #122)."
 
-#: app/src/MainFrame.cpp:5134
+#: app/src/MainFrame.cpp:5357
 msgid ""
 "It needs the rig's ALC: read the rig through rigctld or Hamlib (Settings > "
 "Rig), with a rig that reports it."
@@ -3210,25 +3313,25 @@ msgstr ""
 "Нужен ALC трансивера: читайте трансивер через rigctld или Hamlib (Настройки "
 "> Трансивер), с трансивером, который его сообщает."
 
-#: app/src/MainFrame.cpp:5140
+#: app/src/MainFrame.cpp:5363
 msgid "TX level now {0} dB, {1} dB under the {2} dB set."
 msgstr "Уровень TX сейчас {0} дБ, на {1} дБ ниже заданных {2} дБ."
 
-#: app/src/MainFrame.cpp:5141
+#: app/src/MainFrame.cpp:5364
 msgid "TX level now {0} dB, {1} dB over the {2} dB set."
 msgstr "Уровень TX сейчас {0} дБ, на {1} дБ выше заданных {2} дБ."
 
-#: app/src/MainFrame.cpp:5144
+#: app/src/MainFrame.cpp:5367
 msgid "TX level now {0} dB."
 msgstr "Уровень TX сейчас {0} дБ."
 
-#: app/src/MainFrame.cpp:5146
+#: app/src/MainFrame.cpp:5369
 msgid ""
 "Auto ALC has gone as far down as it will: check the rig's drive and ALC."
 msgstr ""
 "Авто ALC опустил уровень до предела: проверьте раскачку и ALC трансивера."
 
-#: app/src/MainFrame.cpp:5148
+#: app/src/MainFrame.cpp:5371
 msgid ""
 "The ALC still wants more: raise the TX level in Settings, or check the rig's "
 "drive and ALC."
@@ -3236,7 +3339,7 @@ msgstr ""
 "ALC всё ещё хочет больше: поднимите уровень TX в настройках или проверьте "
 "раскачку и ALC трансивера."
 
-#: app/src/MainFrame.cpp:5160
+#: app/src/MainFrame.cpp:5383
 msgid ""
 "Auto ALC moves data2g-host's TX level to keep the ALC near {0}%: see its own "
 "tooltip."
@@ -3244,7 +3347,7 @@ msgstr ""
 "Авто ALC меняет уровень TX data2g-host, чтобы держать ALC около {0}%: см. "
 "его подсказку."
 
-#: app/src/MainFrame.cpp:5163
+#: app/src/MainFrame.cpp:5386
 msgid ""
 "Auto ALC needs a data2g-host that takes TXPOWER (Data2G PR #122), since "
 "data2g-host alone sets the transmit audio."
@@ -3252,19 +3355,19 @@ msgstr ""
 "Авто ALC нужен data2g-host, принимающий TXPOWER (Data2G PR #122), поскольку "
 "звук передачи задаёт только data2g-host."
 
-#: app/src/MainFrame.cpp:5170
+#: app/src/MainFrame.cpp:5393
 msgid ""
 "The rig's ALC while transmitting, once Ragtime has the rig open with Hamlib."
 msgstr ""
 "ALC трансивера при передаче, когда Ragtime открыл трансивер через Hamlib."
 
-#: app/src/MainFrame.cpp:5171
+#: app/src/MainFrame.cpp:5394
 msgid ""
 "The rig's SWR while transmitting, once Ragtime has the rig open with Hamlib."
 msgstr ""
 "КСВ трансивера при передаче, когда Ragtime открыл трансивер через Hamlib."
 
-#: app/src/MainFrame.cpp:5175
+#: app/src/MainFrame.cpp:5398
 msgid ""
 "The rig's ALC while transmitting, once rigctld has answered for it (not "
 "every rig reports its meters)."
@@ -3272,7 +3375,7 @@ msgstr ""
 "ALC трансивера при передаче, когда rigctld ответил за него (не каждый "
 "трансивер сообщает показания приборов)."
 
-#: app/src/MainFrame.cpp:5177
+#: app/src/MainFrame.cpp:5400
 msgid ""
 "The rig's SWR while transmitting, once rigctld has answered for it (not "
 "every rig reports its meters)."
@@ -3280,7 +3383,7 @@ msgstr ""
 "КСВ трансивера при передаче, когда rigctld ответил за него (не каждый "
 "трансивер сообщает показания приборов)."
 
-#: app/src/MainFrame.cpp:5182
+#: app/src/MainFrame.cpp:5405
 msgid ""
 "The rig's ALC while transmitting, when Ragtime reads the rig through rigctld "
 "or Hamlib (Settings > Rig)."
@@ -3288,7 +3391,7 @@ msgstr ""
 "ALC трансивера при передаче, когда Ragtime читает трансивер через rigctld "
 "или Hamlib (Настройки > Трансивер)."
 
-#: app/src/MainFrame.cpp:5184
+#: app/src/MainFrame.cpp:5407
 msgid ""
 "The rig's SWR while transmitting, when Ragtime reads the rig through rigctld "
 "or Hamlib (Settings > Rig)."
@@ -3296,7 +3399,7 @@ msgstr ""
 "КСВ трансивера при передаче, когда Ragtime читает трансивер через rigctld "
 "или Hamlib (Настройки > Трансивер)."
 
-#: app/src/MainFrame.cpp:5195
+#: app/src/MainFrame.cpp:5418
 msgid ""
 "The rig's ALC, read through {0} while data2g-host transmits, as a share of "
 "the rig's ALC scale."
@@ -3304,7 +3407,7 @@ msgstr ""
 "ALC трансивера, прочитанный через {0} во время передачи data2g-host, как "
 "доля шкалы ALC трансивера."
 
-#: app/src/MainFrame.cpp:5198
+#: app/src/MainFrame.cpp:5421
 msgid ""
 "This rig doesn't report its ALC through {0}; its other transmit meters are "
 "read while data2g-host transmits."
@@ -3312,19 +3415,19 @@ msgstr ""
 "Этот трансивер не сообщает ALC через {0}; остальные приборы передачи "
 "читаются во время передачи data2g-host."
 
-#: app/src/MainFrame.cpp:5213
+#: app/src/MainFrame.cpp:5436
 msgid "Now: {0}"
 msgstr "Сейчас: {0}"
 
-#: app/src/MainFrame.cpp:5222
+#: app/src/MainFrame.cpp:5445
 msgid "Last burst, {0}."
 msgstr "Последний пакет, {0}."
 
-#: app/src/MainFrame.cpp:5223
+#: app/src/MainFrame.cpp:5446
 msgid "The number beside the meter is its ALC peak."
 msgstr "Число рядом с прибором — пик ALC."
 
-#: app/src/MainFrame.cpp:5234
+#: app/src/MainFrame.cpp:5457
 msgid ""
 "Under {0}%: Auto ALC turns data2g-host's TX level up, but it is at its most "
 "over the level set in Settings."
@@ -3332,15 +3435,15 @@ msgstr ""
 "Ниже {0}%: Авто ALC поднимает уровень TX data2g-host, но он уже на максимуме "
 "над уровнем из настроек."
 
-#: app/src/MainFrame.cpp:5238
+#: app/src/MainFrame.cpp:5461
 msgid "Over {0}%: Auto ALC turns data2g-host's TX level down."
 msgstr "Выше {0}%: Авто ALC снижает уровень TX data2g-host."
 
-#: app/src/MainFrame.cpp:5239
+#: app/src/MainFrame.cpp:5462
 msgid "Under {0}%: Auto ALC turns data2g-host's TX level up."
 msgstr "Ниже {0}%: Авто ALC поднимает уровень TX data2g-host."
 
-#: app/src/MainFrame.cpp:5243
+#: app/src/MainFrame.cpp:5466
 msgid ""
 "Over {0}%: Auto ALC would turn the TX level down {1} dB; tick it, or set the "
 "level in Settings."
@@ -3348,7 +3451,7 @@ msgstr ""
 "Выше {0}%: Авто ALC снизил бы уровень TX на {1} дБ; включите его или задайте "
 "уровень в настройках."
 
-#: app/src/MainFrame.cpp:5246
+#: app/src/MainFrame.cpp:5469
 msgid ""
 "Under {0}%: Auto ALC would turn the TX level up {1} dB; tick it, or set the "
 "level in Settings."
@@ -3356,15 +3459,15 @@ msgstr ""
 "Ниже {0}%: Авто ALC поднял бы уровень TX на {1} дБ; включите его или задайте "
 "уровень в настройках."
 
-#: app/src/MainFrame.cpp:5253
+#: app/src/MainFrame.cpp:5476
 msgid "Under {0}%, but too short a burst to raise the TX level by."
 msgstr "Ниже {0}%, но пакет слишком короткий, чтобы поднимать уровень TX."
 
-#: app/src/MainFrame.cpp:5255
+#: app/src/MainFrame.cpp:5478
 msgid "Between {0}% and {1}%: just right."
 msgstr "Между {0}% и {1}%: в самый раз."
 
-#: app/src/MainFrame.cpp:5264
+#: app/src/MainFrame.cpp:5487
 msgid ""
 "The rig's SWR, read through {0} while data2g-host transmits. The marks are "
 "at 1, 1.5, 2 and 3: green under 1.5, yellow to 2, orange to 3, red over 3."
@@ -3373,19 +3476,19 @@ msgstr ""
 "на 1, 1,5, 2 и 3: зелёный ниже 1,5, жёлтый до 2, оранжевый до 3, красный "
 "выше 3."
 
-#: app/src/MainFrame.cpp:5267
+#: app/src/MainFrame.cpp:5490
 msgid "This rig doesn't report its SWR through {0}."
 msgstr "Этот трансивер не сообщает КСВ через {0}."
 
-#: app/src/MainFrame.cpp:5276
+#: app/src/MainFrame.cpp:5499
 msgid "Now: {0}."
 msgstr "Сейчас: {0}."
 
-#: app/src/MainFrame.cpp:5282
+#: app/src/MainFrame.cpp:5505
 msgid "The last burst's peak, beside the bar: {0}."
 msgstr "Пик последнего пакета, рядом с полосой: {0}."
 
-#: app/src/MainFrame.cpp:5289
+#: app/src/MainFrame.cpp:5512
 msgid ""
 "SWR trip: {0}. Ragtime told data2g-host to stop (ABORT), holds sending, and "
 "won't key the rig until you clear the trip: click this bar, or Settings > "
@@ -3395,16 +3498,16 @@ msgstr ""
 "отправку и не включит передачу трансивера, пока вы не сбросите защиту: "
 "щёлкните эту полосу или Настройки > Сбросить защиту по КСВ."
 
-#: app/src/MainFrame.cpp:5294
+#: app/src/MainFrame.cpp:5517
 msgid "Check the antenna before you do."
 msgstr "Сначала проверьте антенну."
 
-#: app/src/MainFrame.cpp:5295
+#: app/src/MainFrame.cpp:5518
 msgid "Turn the power back up on the rig yourself; Ragtime never puts it back."
 msgstr ""
 "Поднимите мощность на трансивере сами; Ragtime её никогда не возвращает."
 
-#: app/src/MainFrame.cpp:5299
+#: app/src/MainFrame.cpp:5522
 msgid ""
 "The SWR trip is on (Settings > Rig): two readings in a row over 3:1, and "
 "Ragtime tells data2g-host to stop. Through rigctld it never unkeys the rig "
@@ -3414,7 +3517,7 @@ msgstr ""
 "3:1 — и Ragtime велит data2g-host остановиться. Через rigctld он никогда не "
 "снимает передачу и не снижает мощность."
 
-#: app/src/MainFrame.cpp:5304
+#: app/src/MainFrame.cpp:5527
 msgid ""
 "The SWR trip is on (Settings > Rig): two readings in a row over 3:1, and "
 "Ragtime unkeys the rig, turns its power to 0 and tells data2g-host to stop."
@@ -3423,11 +3526,11 @@ msgstr ""
 "3:1 — и Ragtime снимает передачу трансивера, ставит мощность на 0 и велит "
 "data2g-host остановиться."
 
-#: app/src/MainFrame.cpp:5318
+#: app/src/MainFrame.cpp:5541
 msgid "SWR trip: {0}. Sending is held until you clear the trip."
 msgstr "Защита по КСВ: {0}. Отправка задержана, пока вы не сбросите защиту."
 
-#: app/src/MainFrame.cpp:5329
+#: app/src/MainFrame.cpp:5552
 msgid ""
 "Clear the SWR trip?\n"
 "\n"
@@ -3445,7 +3548,7 @@ msgstr ""
 "передачу трансивера. Мощность трансивера остаётся там, где её оставила "
 "защита: поднимите её на трансивере."
 
-#: app/src/MainFrame.cpp:5332
+#: app/src/MainFrame.cpp:5555
 msgid ""
 "Clear the SWR trip?\n"
 "\n"
@@ -3461,64 +3564,64 @@ msgstr ""
 "Сначала проверьте антенну и тюнер. Ragtime снова будет передавать и включать "
 "передачу трансивера."
 
-#: app/src/MainFrame.cpp:5335
+#: app/src/MainFrame.cpp:5558
 msgid "SWR trip"
 msgstr "Защита по КСВ"
 
-#: app/src/MainFrame.cpp:5336
+#: app/src/MainFrame.cpp:5559
 msgid "Clear the trip"
 msgstr "Сбросить защиту"
 
-#: app/src/MainFrame.cpp:5346
+#: app/src/MainFrame.cpp:5569
 msgid "SWR trip cleared: sending allowed again"
 msgstr "Защита по КСВ сброшена: передача снова разрешена"
 
-#: app/src/MainFrame.cpp:5366
+#: app/src/MainFrame.cpp:5589
 msgid "outside the bands"
 msgstr "вне диапазонов"
 
-#: app/src/MainFrame.cpp:5370
+#: app/src/MainFrame.cpp:5593
 msgid "Dial not read"
 msgstr "Шкала не прочитана"
 
-#: app/src/MainFrame.cpp:5372
+#: app/src/MainFrame.cpp:5595
 msgid "Receive only"
 msgstr "Только приём"
 
-#: app/src/MainFrame.cpp:5375
+#: app/src/MainFrame.cpp:5598
 msgid "Tuning to {0}"
 msgstr "Настройка на {0}"
 
-#: app/src/MainFrame.cpp:5375
+#: app/src/MainFrame.cpp:5598
 msgid "Tuning to {0} once this burst ends"
 msgstr "Настройка на {0}, когда закончится этот пакет"
 
-#: app/src/MainFrame.cpp:5411
+#: app/src/MainFrame.cpp:5634
 msgid ""
 "Tuning: the rig's tuner is matching the antenna; Ragtime's bursts wait {0} s"
 msgstr ""
 "Согласование: тюнер трансивера согласует антенну; пакеты Ragtime ждут {0} с"
 
-#: app/src/MainFrame.cpp:5420
+#: app/src/MainFrame.cpp:5643
 msgid "This rig has no tuner Ragtime can start (Settings > Rig)"
 msgstr ""
 "У этого трансивера нет тюнера, который Ragtime может запустить (Настройки > "
 "Трансивер)"
 
-#: app/src/MainFrame.cpp:5421
+#: app/src/MainFrame.cpp:5644
 msgid "The tuner was started just now"
 msgstr "Тюнер только что запущен"
 
-#: app/src/MainFrame.cpp:5422
+#: app/src/MainFrame.cpp:5645
 msgid "Not while transmitting"
 msgstr "Не во время передачи"
 
-#: app/src/MainFrame.cpp:5423
+#: app/src/MainFrame.cpp:5646
 msgid "Not while the SWR trip holds: clear it first (click the SWR bar)"
 msgstr ""
 "Не пока сработала защита по КСВ: сначала сбросьте её (щёлкните полосу КСВ)"
 
-#: app/src/MainFrame.cpp:5438
+#: app/src/MainFrame.cpp:5661
 msgid ""
 "Tune: start the rig's antenna tuner (Hamlib's TUNE operation, G TUNE through "
 "rigctld). The rig keys itself while the tuner matches the antenna; Ragtime's "
@@ -3528,11 +3631,11 @@ msgstr ""
 "TUNE через rigctld). Трансивер сам переходит на передачу, пока тюнер "
 "согласует антенну; пакеты Ragtime тем временем ждут"
 
-#: app/src/MainFrame.cpp:5441
+#: app/src/MainFrame.cpp:5664
 msgid "Tuning: Ragtime's bursts wait {0} s more"
 msgstr "Согласование: пакеты Ragtime ждут ещё {0} с"
 
-#: app/src/MainFrame.cpp:5453
+#: app/src/MainFrame.cpp:5676
 msgid ""
 "the SWR went over 3:1 ({0}). Clear the trip once the antenna is fixed: click "
 "the SWR bar, or Settings > Clear the SWR trip"
@@ -3540,7 +3643,7 @@ msgstr ""
 "КСВ превысил 3:1 ({0}). Сбросьте защиту, когда антенна будет исправна: "
 "щёлкните полосу КСВ или Настройки > Сбросить защиту по КСВ"
 
-#: app/src/MainFrame.cpp:5459
+#: app/src/MainFrame.cpp:5682
 msgid ""
 "Ragtime doesn't know the dial frequency, so it can't tell whether a burst "
 "would be inside a US data segment. {0}."
@@ -3548,59 +3651,59 @@ msgstr ""
 "Ragtime не знает частоту на шкале, поэтому не может сказать, попадёт ли "
 "пакет в сегмент данных США. {0}."
 
-#: app/src/MainFrame.cpp:5484
+#: app/src/MainFrame.cpp:5707
 msgid "Sending allowed again"
 msgstr "Передача снова разрешена"
 
-#: app/src/MainFrame.cpp:5658
+#: app/src/MainFrame.cpp:5881
 msgid "{0} heard on D2G"
 msgstr "{0} слышен в D2G"
 
-#: app/src/MainFrame.cpp:5658
+#: app/src/MainFrame.cpp:5881
 msgid "{0} is QRV"
 msgstr "{0} QRV"
 
-#: app/src/MainFrame.cpp:5660
+#: app/src/MainFrame.cpp:5883
 msgid "Free for a session now. {0}"
 msgstr "Свободен для сеанса сейчас. {0}"
 
-#: app/src/MainFrame.cpp:5660
+#: app/src/MainFrame.cpp:5883
 msgid "Free for a session. {0}"
 msgstr "Свободен для сеанса. {0}"
 
-#: app/src/MainFrame.cpp:5663
+#: app/src/MainFrame.cpp:5886
 msgid "Bell: {0} ({1})"
 msgstr "Колокольчик: {0} ({1})"
 
-#: app/src/MainFrame.cpp:5672
+#: app/src/MainFrame.cpp:5895
 #, c-format
 msgid "%s just sent QRV: it's free for a session. Call it now?"
 msgstr "%s только что отправил QRV: свободен для сеанса. Вызвать сейчас?"
 
-#: app/src/MainFrame.cpp:5675
+#: app/src/MainFrame.cpp:5898
 msgid "Not now"
 msgstr "Не сейчас"
 
-#: app/src/MainFrame.cpp:5873
+#: app/src/MainFrame.cpp:6096
 msgid "PSKReporter reports now go from {0}, until it stops or Ragtime closes"
 msgstr ""
 "Отчёты PSKReporter теперь уходят из {0}, пока он не остановится или Ragtime "
 "не закроется"
 
-#: app/src/MainFrame.cpp:5874
+#: app/src/MainFrame.cpp:6097
 msgid "PSKReporter reports go from {0} again"
 msgstr "Отчёты PSKReporter снова уходят из {0}"
 
-#: app/src/MainFrame.cpp:5875
+#: app/src/MainFrame.cpp:6098
 msgid "your locator"
 msgstr "ваш локатор"
 
-#: app/src/MainFrame.cpp:6041
+#: app/src/MainFrame.cpp:6264
 #, c-format
 msgid "Start %s"
 msgstr "Запустить %s"
 
-#: app/src/MainFrame.cpp:6049
+#: app/src/MainFrame.cpp:6272
 #, c-format
 msgid "Show %s"
 msgstr "Показать %s"
@@ -3681,7 +3784,7 @@ msgstr "ещё не подключался"
 msgid "last here {0} UTC"
 msgstr "последний раз {0} UTC"
 
-#: app/src/PhonesDialog.cpp:38 app/src/SettingsDialog.cpp:428
+#: app/src/PhonesDialog.cpp:38 app/src/SettingsDialog.cpp:438
 msgid "Phones"
 msgstr "Телефоны"
 
@@ -3706,7 +3809,7 @@ msgstr ""
 msgid "Paired phones"
 msgstr "Связанные телефоны"
 
-#: app/src/PhonesDialog.cpp:67 app/src/SettingsDialog.cpp:1057
+#: app/src/PhonesDialog.cpp:67 app/src/SettingsDialog.cpp:1067
 msgid "Forget"
 msgstr "Забыть"
 
@@ -4064,8 +4167,8 @@ msgstr "Ragtime не знает такой вид картинки."
 msgid "Pictures (%s)|%s|All files (*)|*"
 msgstr "Картинки (%s)|%s|Все файлы (*)|*"
 
-#: app/src/PluginHost.cpp:125 app/src/SettingsDialog.cpp:556
-#: app/src/SettingsDialog.cpp:557 app/src/VoiceDeck.cpp:371
+#: app/src/PluginHost.cpp:125 app/src/SettingsDialog.cpp:566
+#: app/src/SettingsDialog.cpp:567 app/src/VoiceDeck.cpp:371
 #: app/src/VoiceDeck.cpp:382
 msgid "Off"
 msgstr "Выкл"
@@ -4202,8 +4305,8 @@ msgstr "Прил."
 msgid "Problem"
 msgstr "Проблема"
 
-#: app/src/PluginsDialog.cpp:116 app/src/SettingsDialog.cpp:556
-#: app/src/SettingsDialog.cpp:557
+#: app/src/PluginsDialog.cpp:116 app/src/SettingsDialog.cpp:566
+#: app/src/SettingsDialog.cpp:567
 msgid "On"
 msgstr "Вкл"
 
@@ -4403,7 +4506,7 @@ msgstr ""
 msgid "Not all removed: %s."
 msgstr "Удалено не всё: %s."
 
-#: app/src/Prefs.cpp:460
+#: app/src/Prefs.cpp:464
 msgid "Ragtime received"
 msgstr "Ragtime получил"
 
@@ -4981,8 +5084,8 @@ msgstr "Реакция (Ragtime станции %s их не принимает)"
 msgid "Re-send (no session up)"
 msgstr "Отправить снова (нет сеанса)"
 
-#: app/src/SettingsDialog.cpp:90 app/src/SettingsDialog.cpp:554
-#: app/src/SettingsDialog.cpp:555
+#: app/src/SettingsDialog.cpp:90 app/src/SettingsDialog.cpp:564
+#: app/src/SettingsDialog.cpp:565
 msgid "Rig's own"
 msgstr "Как есть"
 
@@ -4994,7 +5097,7 @@ msgstr "Настройки"
 msgid "Station"
 msgstr "Станция"
 
-#: app/src/SettingsDialog.cpp:130 app/src/SettingsDialog.cpp:575
+#: app/src/SettingsDialog.cpp:130 app/src/SettingsDialog.cpp:585
 msgid "Rig"
 msgstr "Трансивер"
 
@@ -5183,10 +5286,31 @@ msgstr ""
 "data2g-host с Руками (Data2G PR #146)."
 
 #: app/src/SettingsDialog.cpp:359
+msgid "Send QRT when Ragtime closes"
+msgstr "Отправлять QRT при закрытии Ragtime"
+
+#: app/src/SettingsDialog.cpp:361
+msgid ""
+"Closing Ragtime broadcasts a QRT first, so other stations show you as "
+"closing down. It waits up to 20 s for it to go; close again to quit at once."
+msgstr "При закрытии Ragtime сначала передаёт QRT, чтобы другие станции показали, что вы закрываетесь. Он ждёт до 20 с, пока QRT уйдёт; закройте ещё раз, чтобы выйти сразу."
+
+#: app/src/SettingsDialog.cpp:364
+msgid "Offer to send a QSY when I pick a frequency"
+msgstr "Предлагать отправить QSY при выборе частоты"
+
+#: app/src/SettingsDialog.cpp:366
+msgid ""
+"Picking a frequency from the dial's list, or Custom..., asks whether to tell "
+"the net where you are going. The QSY goes on the old frequency, and the rig "
+"tunes once it has gone."
+msgstr "При выборе частоты из списка шкалы или «Своя...» Ragtime спрашивает, сообщить ли сети, куда вы уходите. QSY уйдёт на старой частоте, а трансивер перестроится, когда он уйдёт."
+
+#: app/src/SettingsDialog.cpp:369
 msgid "A notification for each message heard on D2G"
 msgstr "Уведомление о каждом сообщении, услышанном в D2G"
 
-#: app/src/SettingsDialog.cpp:361
+#: app/src/SettingsDialog.cpp:371
 msgid ""
 "While Ragtime is in the background, a desktop notification says who sent a "
 "message on D2G and what it says. Unticked, only messages addressed to you (@ "
@@ -5196,7 +5320,7 @@ msgstr ""
 "сообщение в D2G и что в нём. Если снять отметку, уведомляют только сообщения "
 "вам (@ ваш позывной). Сообщения в сеансе уведомляют всегда."
 
-#: app/src/SettingsDialog.cpp:367
+#: app/src/SettingsDialog.cpp:377
 msgid ""
 "A station that asks for repairs says how well it hears you, and what it "
 "lacks goes again in a gear it can copy. Repairs in gears slower than the "
@@ -5209,19 +5333,19 @@ msgstr ""
 "этого эфирного времени за раунд; остальное уходит в следующем раунде, чтобы "
 "другие могли вставить слово."
 
-#: app/src/SettingsDialog.cpp:372
+#: app/src/SettingsDialog.cpp:382
 msgid "Maximum time spent in repairs per round:"
 msgstr "Восстановление за раунд, не более:"
 
-#: app/src/SettingsDialog.cpp:376
+#: app/src/SettingsDialog.cpp:386
 msgid "minutes"
 msgstr "минут"
 
-#: app/src/SettingsDialog.cpp:381
+#: app/src/SettingsDialog.cpp:391
 msgid "None: as slow as a station needs"
 msgstr "Нет: как нужно станции"
 
-#: app/src/SettingsDialog.cpp:400
+#: app/src/SettingsDialog.cpp:410
 msgid ""
 "Repairs never go in a slower gear than this, even for a station that says it "
 "hears you worse: it still gains from what it copies, and the rest of the net "
@@ -5233,15 +5357,15 @@ msgstr ""
 "а остальную сеть не держит самая медленная скорость. Собственная скорость "
 "восстановления файла (его контекстное меню) имеет приоритет."
 
-#: app/src/SettingsDialog.cpp:405
+#: app/src/SettingsDialog.cpp:415
 msgid "Slowest repair gear:"
 msgstr "Мин. скорость восстановления:"
 
-#: app/src/SettingsDialog.cpp:411
+#: app/src/SettingsDialog.cpp:421
 msgid "Close a file's repairs after"
 msgstr "Закрывать восстановление после"
 
-#: app/src/SettingsDialog.cpp:416
+#: app/src/SettingsDialog.cpp:426
 msgid ""
 "Once a file's repairs have taken this much airtime in all, they close, and "
 "stations that ask hear that they have. Re-open repairs on its right-click "
@@ -5251,15 +5375,15 @@ msgstr ""
 "закрывается, и запрашивающие станции об этом узнают. «Снова открыть "
 "восстановление» в его контекстном меню даёт столько же ещё."
 
-#: app/src/SettingsDialog.cpp:424
+#: app/src/SettingsDialog.cpp:434
 msgid "minutes of repair airtime"
 msgstr "мин эфира"
 
-#: app/src/SettingsDialog.cpp:430
+#: app/src/SettingsDialog.cpp:440
 msgid "Let phones sit at this station"
 msgstr "Разрешить телефонам работать за этой станцией"
 
-#: app/src/SettingsDialog.cpp:432
+#: app/src/SettingsDialog.cpp:442
 msgid ""
 "A phone running Raggety, paired with a code in Phones..., shows this "
 "station's chat, ragchews and files and sends through it, over your own "
@@ -5271,7 +5395,7 @@ msgstr ""
 "сети: трансивер и data2g-host остаются у этого Ragtime. Ничего не шифруется, "
 "поэтому только в сети, которой вы доверяете."
 
-#: app/src/SettingsDialog.cpp:437
+#: app/src/SettingsDialog.cpp:447
 msgid ""
 "The TCP port phones connect to. Raggety finds it by itself on the network "
 "(mDNS)."
@@ -5279,28 +5403,28 @@ msgstr ""
 "TCP-порт, к которому подключаются телефоны. Raggety находит его в сети сам "
 "(mDNS)."
 
-#: app/src/SettingsDialog.cpp:438
+#: app/src/SettingsDialog.cpp:448
 msgid "Phones..."
 msgstr "Телефоны..."
 
-#: app/src/SettingsDialog.cpp:439
+#: app/src/SettingsDialog.cpp:449
 msgid "Pair a phone with a code, and see or forget the phones paired"
 msgstr ""
 "Связать телефон по коду, а также посмотреть или забыть связанные телефоны"
 
-#: app/src/SettingsDialog.cpp:446 app/src/SettingsDialog.cpp:577
+#: app/src/SettingsDialog.cpp:456 app/src/SettingsDialog.cpp:587
 msgid "Port"
 msgstr "Порт"
 
-#: app/src/SettingsDialog.cpp:480
+#: app/src/SettingsDialog.cpp:490
 msgid "No rig: Ragtime doesn't know the band"
 msgstr "Нет трансивера: Ragtime не знает диапазон"
 
-#: app/src/SettingsDialog.cpp:482
+#: app/src/SettingsDialog.cpp:492
 msgid "Read the dial from rigctld, already running"
 msgstr "Читать шкалу из rigctld, уже запущенного"
 
-#: app/src/SettingsDialog.cpp:483
+#: app/src/SettingsDialog.cpp:493
 msgid ""
 "Once a second Ragtime asks rigctld the radio's frequency, and while data2g-"
 "host transmits the rig's ALC, SWR and power. It never keys the radio, and "
@@ -5313,21 +5437,21 @@ msgstr ""
 "поскольку rigctld часто общий (fldigi). Ragtime никогда не запускает "
 "rigctld: это делаете вы."
 
-#: app/src/SettingsDialog.cpp:488
+#: app/src/SettingsDialog.cpp:498
 msgid "The computer rigctld runs on"
 msgstr "Компьютер, на котором работает rigctld"
 
-#: app/src/SettingsDialog.cpp:491
+#: app/src/SettingsDialog.cpp:501
 msgid "rigctld's port, 4532 unless you started it with another"
 msgstr "Порт rigctld, 4532, если вы не запускали его с другим"
 
-#: app/src/SettingsDialog.cpp:492 app/src/SettingsDialog.cpp:565
-#: app/src/SettingsDialog.cpp:1008 app/src/SettingsDialog.cpp:1030
-#: app/src/SettingsDialog.cpp:1261 app/src/SettingsDialog.cpp:1274
+#: app/src/SettingsDialog.cpp:502 app/src/SettingsDialog.cpp:575
+#: app/src/SettingsDialog.cpp:1018 app/src/SettingsDialog.cpp:1040
+#: app/src/SettingsDialog.cpp:1271 app/src/SettingsDialog.cpp:1284
 msgid "Test"
 msgstr "Проверить"
 
-#: app/src/SettingsDialog.cpp:493
+#: app/src/SettingsDialog.cpp:503
 msgid ""
 "Connects to rigctld as Ragtime would, trying IPv4 and IPv6, asks which "
 "transmit meters the rig reports, and asks the dial frequency once. It sets "
@@ -5337,12 +5461,12 @@ msgstr ""
 "спрашивает, какие приборы передачи сообщает трансивер, и один раз спрашивает "
 "частоту шкалы. Ничего не задаёт."
 
-#: app/src/SettingsDialog.cpp:496
+#: app/src/SettingsDialog.cpp:506
 #, c-format
 msgid "Open the rig with Hamlib (%s)"
 msgstr "Открыть трансивер через Hamlib (%s)"
 
-#: app/src/SettingsDialog.cpp:497
+#: app/src/SettingsDialog.cpp:507
 msgid ""
 "Ragtime opens the rig itself, as other ham programs do, and reads its dial. "
 "It keys the rig only if you tick Key the rig below. Nothing else may hold "
@@ -5353,47 +5477,47 @@ msgstr ""
 "передачу». Порт трансивера тем временем никто больше занимать не должен, "
 "если его драйвер нельзя открыть дважды."
 
-#: app/src/SettingsDialog.cpp:511
+#: app/src/SettingsDialog.cpp:521
 msgid "at"
 msgstr "на"
 
-#: app/src/SettingsDialog.cpp:513
+#: app/src/SettingsDialog.cpp:523
 msgid "port"
 msgstr "порт"
 
-#: app/src/SettingsDialog.cpp:522
+#: app/src/SettingsDialog.cpp:532
 msgid "Hamlib"
 msgstr "Hamlib"
 
-#: app/src/SettingsDialog.cpp:554
+#: app/src/SettingsDialog.cpp:564
 msgid "Even"
 msgstr "Чёт"
 
-#: app/src/SettingsDialog.cpp:554
+#: app/src/SettingsDialog.cpp:564
 msgid "Mark"
 msgstr "Маркер"
 
-#: app/src/SettingsDialog.cpp:554 app/src/SettingsDialog.cpp:555
+#: app/src/SettingsDialog.cpp:564 app/src/SettingsDialog.cpp:565
 msgid "None"
 msgstr "Нет"
 
-#: app/src/SettingsDialog.cpp:554
+#: app/src/SettingsDialog.cpp:564
 msgid "Odd"
 msgstr "Нечет"
 
-#: app/src/SettingsDialog.cpp:554
+#: app/src/SettingsDialog.cpp:564
 msgid "Space"
 msgstr "Пробел"
 
-#: app/src/SettingsDialog.cpp:555
+#: app/src/SettingsDialog.cpp:565
 msgid "Hardware"
 msgstr "Аппаратный"
 
-#: app/src/SettingsDialog.cpp:556 app/src/SettingsDialog.cpp:557
+#: app/src/SettingsDialog.cpp:566 app/src/SettingsDialog.cpp:567
 msgid "Left alone"
 msgstr "Не трогать"
 
-#: app/src/SettingsDialog.cpp:558
+#: app/src/SettingsDialog.cpp:568
 msgid ""
 "Held on or off while the rig is open: some CAT interfaces draw their power "
 "from it"
@@ -5401,56 +5525,56 @@ msgstr ""
 "Держится включённым или выключенным, пока трансивер открыт: некоторые "
 "интерфейсы CAT питаются от него"
 
-#: app/src/SettingsDialog.cpp:564
+#: app/src/SettingsDialog.cpp:574
 msgid "Never while keyed: some radios answer CAT slowly while they transmit"
 msgstr ""
 "Никогда на передаче: некоторые трансиверы медленно отвечают по CAT во время "
 "передачи"
 
-#: app/src/SettingsDialog.cpp:566
+#: app/src/SettingsDialog.cpp:576
 msgid ""
 "Opens the rig with these settings and reads its dial. It never keys the rig."
 msgstr ""
 "Открывает трансивер с этими настройками и читает его шкалу. Передачу никогда "
 "не включает."
 
-#: app/src/SettingsDialog.cpp:579
+#: app/src/SettingsDialog.cpp:589
 msgid "Serial"
 msgstr "Послед."
 
-#: app/src/SettingsDialog.cpp:588
+#: app/src/SettingsDialog.cpp:598
 msgid "Baud"
 msgstr "Бод"
 
-#: app/src/SettingsDialog.cpp:589
+#: app/src/SettingsDialog.cpp:599
 msgid "Data bits"
 msgstr "Биты данных"
 
-#: app/src/SettingsDialog.cpp:590
+#: app/src/SettingsDialog.cpp:600
 msgid "Stop bits"
 msgstr "Стоп-биты"
 
-#: app/src/SettingsDialog.cpp:591
+#: app/src/SettingsDialog.cpp:601
 msgid "Parity"
 msgstr "Чётность"
 
-#: app/src/SettingsDialog.cpp:592
+#: app/src/SettingsDialog.cpp:602
 msgid "Handshake"
 msgstr "Управление потоком"
 
-#: app/src/SettingsDialog.cpp:596
+#: app/src/SettingsDialog.cpp:606
 msgid "Backend settings"
 msgstr "Настройки драйвера"
 
-#: app/src/SettingsDialog.cpp:603
+#: app/src/SettingsDialog.cpp:613
 msgid "Read the dial every"
 msgstr "Читать шкалу каждые"
 
-#: app/src/SettingsDialog.cpp:609
+#: app/src/SettingsDialog.cpp:619
 msgid "Key the rig when data2g-host keys"
 msgstr "Включать передачу трансивера, когда это делает data2g-host"
 
-#: app/src/SettingsDialog.cpp:611
+#: app/src/SettingsDialog.cpp:621
 msgid ""
 "data2g-host says PTT ON on its command port when it starts a burst and PTT "
 "OFF when it ends, even when it keys nothing itself. With this ticked Ragtime "
@@ -5461,7 +5585,7 @@ msgstr ""
 "отметкой Ragtime включает передачу трансивера при PTT ON и снимает при PTT "
 "OFF."
 
-#: app/src/SettingsDialog.cpp:617
+#: app/src/SettingsDialog.cpp:627
 msgid ""
 "CAT keys the rig by a command on its port; data audio takes the sound from "
 "the rear data port (USB on most rigs). DTR and RTS key it with a line of a "
@@ -5471,11 +5595,11 @@ msgstr ""
 "заднего разъёма данных (USB у большинства трансиверов). DTR и RTS включают "
 "её линией последовательного порта, своего или другого."
 
-#: app/src/SettingsDialog.cpp:622
+#: app/src/SettingsDialog.cpp:632
 msgid "the rig's port"
 msgstr "порт трансивера"
 
-#: app/src/SettingsDialog.cpp:623
+#: app/src/SettingsDialog.cpp:633
 msgid ""
 "The serial port whose DTR or RTS line keys the rig. Empty: the rig's own "
 "port."
@@ -5483,15 +5607,15 @@ msgstr ""
 "Последовательный порт, чья линия DTR или RTS включает передачу. Пусто: "
 "собственный порт трансивера."
 
-#: app/src/SettingsDialog.cpp:624
+#: app/src/SettingsDialog.cpp:634
 msgid "PTT by"
 msgstr "PTT через"
 
-#: app/src/SettingsDialog.cpp:625
+#: app/src/SettingsDialog.cpp:635
 msgid "on"
 msgstr "на"
 
-#: app/src/SettingsDialog.cpp:627
+#: app/src/SettingsDialog.cpp:637
 msgid ""
 "Start data2g-host with --no-rig, so it leaves the rig to Ragtime, and --ptt-"
 "on-delay-ms 300, so the rig is keyed before its audio starts. Ragtime unkeys "
@@ -5502,7 +5626,7 @@ msgstr ""
 "delay-ms 300 (передача включается до звука). Ragtime снимает передачу при "
 "PTT OFF, обрыве связи, отказе трансивера, закрытии и всегда через 180 с."
 
-#: app/src/SettingsDialog.cpp:650
+#: app/src/SettingsDialog.cpp:660
 msgid ""
 "Over 3:1 SWR, stop data2g-host; with Hamlib also unkey the rig and turn its "
 "power to 0"
@@ -5510,7 +5634,7 @@ msgstr ""
 "При КСВ выше 3:1 останавливать data2g-host; с Hamlib также снимать передачу "
 "и ставить мощность на 0"
 
-#: app/src/SettingsDialog.cpp:653
+#: app/src/SettingsDialog.cpp:663
 msgid ""
 "While data2g-host transmits, Ragtime reads the rig's SWR, through rigctld or "
 "Hamlib. With this ticked, two readings in a row over 3:1 and Ragtime tells "
@@ -5530,11 +5654,11 @@ msgstr ""
 "на трансивере. Через rigctld ничего не задаёт, поскольку rigctld часто "
 "общий. Для трансиверов, сообщающих КСВ."
 
-#: app/src/SettingsDialog.cpp:662
+#: app/src/SettingsDialog.cpp:672
 msgid "Receive only outside the US data segments"
 msgstr "Только приём вне сегментов данных США"
 
-#: app/src/SettingsDialog.cpp:664
+#: app/src/SettingsDialog.cpp:674
 msgid ""
 "Data2G bursts are data, and US rules allow data only in parts of each band "
 "(47 CFR 97.305). While this is ticked Ragtime hands data2g-host nothing to "
@@ -5551,11 +5675,11 @@ msgstr ""
 "идущий сеанс сохраняет связь: data2g-host по-прежнему подтверждает "
 "услышанное."
 
-#: app/src/SettingsDialog.cpp:673
+#: app/src/SettingsDialog.cpp:683
 msgid "Let the Ear change the rig's filters"
 msgstr "Ухо может менять фильтры трансивера"
 
-#: app/src/SettingsDialog.cpp:675
+#: app/src/SettingsDialog.cpp:685
 msgid ""
 "With this ticked, dragging the filter's edges in the Ear sets the rig's "
 "filter width and twin PBT, between bursts and never while data2g-host "
@@ -5572,12 +5696,12 @@ msgstr ""
 "команды установки (M и L PBT_IN, PBT_OUT), которые увидит каждая программа, "
 "использующая его."
 
-#: app/src/SettingsDialog.cpp:706
+#: app/src/SettingsDialog.cpp:716
 #, c-format
 msgid "Model %d (not in this Hamlib)"
 msgstr "Модель %d (нет в этой Hamlib)"
 
-#: app/src/SettingsDialog.cpp:737
+#: app/src/SettingsDialog.cpp:747
 msgid ""
 "The backend's own settings, as name=value separated by spaces, as rigctl -C "
 "takes them."
@@ -5585,70 +5709,70 @@ msgstr ""
 "Собственные настройки драйвера, как имя=значение через пробел, как их "
 "принимает rigctl -C."
 
-#: app/src/SettingsDialog.cpp:741
+#: app/src/SettingsDialog.cpp:751
 #, c-format
 msgid "The %s's:"
 msgstr "Настройки %s:"
 
-#: app/src/SettingsDialog.cpp:747
+#: app/src/SettingsDialog.cpp:757
 #, c-format
 msgid "Hamlib model %d"
 msgstr "Модель Hamlib %d"
 
-#: app/src/SettingsDialog.cpp:798
+#: app/src/SettingsDialog.cpp:808
 msgid "Opening the rig..."
 msgstr "Открываем трансивер..."
 
-#: app/src/SettingsDialog.cpp:828
+#: app/src/SettingsDialog.cpp:838
 msgid "{0} answered: {1}"
 msgstr "{0} ответил: {1}"
 
-#: app/src/SettingsDialog.cpp:834 rig/src/HamlibRig.cpp:622
+#: app/src/SettingsDialog.cpp:844 rig/src/HamlibRig.cpp:622
 msgid "; trying again"
 msgstr "; пробуем снова"
 
-#: app/src/SettingsDialog.cpp:840
+#: app/src/SettingsDialog.cpp:850
 msgid "No answer in 15 s"
 msgstr "Нет ответа за 15 с"
 
-#: app/src/SettingsDialog.cpp:861
+#: app/src/SettingsDialog.cpp:871
 #, c-format
 msgid "Connecting to rigctld at %s..."
 msgstr "Подключение к rigctld на %s..."
 
-#: app/src/SettingsDialog.cpp:880
+#: app/src/SettingsDialog.cpp:890
 msgid "power"
 msgstr "мощность"
 
-#: app/src/SettingsDialog.cpp:881
+#: app/src/SettingsDialog.cpp:891
 msgid "no transmit meters"
 msgstr "нет приборов передачи"
 
-#: app/src/SettingsDialog.cpp:882
+#: app/src/SettingsDialog.cpp:892
 msgid "rigctld at {0} answered: {1}; the rig reports {2}"
 msgstr "rigctld на {0} ответил: {1}; трансивер сообщает {2}"
 
-#: app/src/SettingsDialog.cpp:884
+#: app/src/SettingsDialog.cpp:894
 msgid " (rigctld started with --vfo)"
 msgstr " (rigctld запущен с --vfo)"
 
-#: app/src/SettingsDialog.cpp:889
+#: app/src/SettingsDialog.cpp:899
 msgid "Connected to {0}, but {1}"
 msgstr "Подключено к {0}, но {1}"
 
-#: app/src/SettingsDialog.cpp:898
+#: app/src/SettingsDialog.cpp:908
 msgid "Connected to {0}, but rigctld didn't tell the frequency in 10 s"
 msgstr "Подключено к {0}, но rigctld не сообщил частоту за 10 с"
 
-#: app/src/SettingsDialog.cpp:899
+#: app/src/SettingsDialog.cpp:909
 msgid "No answer from rigctld in 10 s"
 msgstr "Нет ответа от rigctld за 10 с"
 
-#: app/src/SettingsDialog.cpp:933
+#: app/src/SettingsDialog.cpp:943
 msgid "Report the stations I hear to PSKReporter"
 msgstr "Сообщать PSKReporter о станциях, которые я слышу"
 
-#: app/src/SettingsDialog.cpp:935
+#: app/src/SettingsDialog.cpp:945
 msgid ""
 "Every Data2G station Ragtime decodes is reported to pskreporter.info, at "
 "most once an hour per band, in one batch every 5 to 6 minutes, as WSJT-X and "
@@ -5659,7 +5783,7 @@ msgstr ""
 "делают WSJT-X и fldigi. Режим показывается как DATA2G, а программа — как "
 "Ragtime."
 
-#: app/src/SettingsDialog.cpp:939
+#: app/src/SettingsDialog.cpp:949
 msgid ""
 "Your callsign, your locator and the stations you hear, with their frequency, "
 "S/N and square, are published on pskreporter.info for anyone to see. Never "
@@ -5669,11 +5793,11 @@ msgstr ""
 "и квадратом, публикуются на pskreporter.info для всех. Никогда — то, что кто-"
 "то сказал."
 
-#: app/src/SettingsDialog.cpp:942
+#: app/src/SettingsDialog.cpp:952
 msgid "Send only the first four characters of my locator"
 msgstr "Отправлять только первые четыре символа моего локатора"
 
-#: app/src/SettingsDialog.cpp:944
+#: app/src/SettingsDialog.cpp:954
 msgid ""
 "CN87 instead of CN87ux: about 100 by 200 km instead of 5 by 10. Other "
 "stations' locators are always sent as four characters."
@@ -5681,23 +5805,23 @@ msgstr ""
 "CN87 вместо CN87ux: примерно 100 на 200 км вместо 5 на 10. Локаторы других "
 "станций всегда отправляются из четырёх символов."
 
-#: app/src/SettingsDialog.cpp:948
+#: app/src/SettingsDialog.cpp:958
 msgid "Antenna"
 msgstr "Антенна"
 
-#: app/src/SettingsDialog.cpp:950
+#: app/src/SettingsDialog.cpp:960
 msgid "optional, such as EFHW at 30 ft"
 msgstr "необязательно, например EFHW на высоте 10 м"
 
-#: app/src/SettingsDialog.cpp:955
+#: app/src/SettingsDialog.cpp:965
 msgid "Who hears me"
 msgstr "Кто меня слышит"
 
-#: app/src/SettingsDialog.cpp:957
+#: app/src/SettingsDialog.cpp:967
 msgid "Show who hears me, from PSKReporter's live feed"
 msgstr "Показывать, кто меня слышит, из живой ленты PSKReporter"
 
-#: app/src/SettingsDialog.cpp:959
+#: app/src/SettingsDialog.cpp:969
 msgid ""
 "Ragtime listens to mqtt.pskreporter.info for spots of your callsign. A "
 "station that reports hearing your Data2G bursts goes into the path log and "
@@ -5709,7 +5833,7 @@ msgstr ""
 "и «Недавние связи», даже если сама не прислала ни одного пакета. Лента "
 "узнаёт ваш позывной и адрес из подписки."
 
-#: app/src/SettingsDialog.cpp:964
+#: app/src/SettingsDialog.cpp:974
 msgid ""
 "Data from PSK Reporter by Philip Gladstone. Live spots from mqtt.pskreporter."
 "info by Tom Fanning M0LTE."
@@ -5717,16 +5841,16 @@ msgstr ""
 "Данные PSK Reporter от Philip Gladstone. Живые споты с mqtt.pskreporter.info "
 "от Tom Fanning M0LTE."
 
-#: app/src/SettingsDialog.cpp:999 app/src/VoiceDeck.cpp:296
+#: app/src/SettingsDialog.cpp:1009 app/src/VoiceDeck.cpp:296
 msgid "Microphone"
 msgstr "Микрофон"
 
-#: app/src/SettingsDialog.cpp:1002 app/src/SettingsDialog.cpp:1024
-#: app/src/SettingsDialog.cpp:1134 app/src/VoiceDeck.cpp:757
+#: app/src/SettingsDialog.cpp:1012 app/src/SettingsDialog.cpp:1034
+#: app/src/SettingsDialog.cpp:1144 app/src/VoiceDeck.cpp:757
 msgid "System default"
 msgstr "Системный"
 
-#: app/src/SettingsDialog.cpp:1006
+#: app/src/SettingsDialog.cpp:1016
 msgid ""
 "Your microphone, for voice messages. The radio's sound card is never "
 "offered: Ragtime never records the band as your voice."
@@ -5734,7 +5858,7 @@ msgstr ""
 "Ваш микрофон для голосовых сообщений. Звуковая карта трансивера никогда не "
 "предлагается: Ragtime никогда не записывает диапазон вместо вашего голоса."
 
-#: app/src/SettingsDialog.cpp:1009
+#: app/src/SettingsDialog.cpp:1019
 msgid ""
 "Records three seconds, says how the level suits sotto, and plays them back "
 "on the speaker below. Say a sentence as you would on the air."
@@ -5742,15 +5866,15 @@ msgstr ""
 "Записывает три секунды, говорит, подходит ли уровень для sotto, и "
 "проигрывает их через динамик ниже. Скажите фразу, как сказали бы в эфире."
 
-#: app/src/SettingsDialog.cpp:1012
+#: app/src/SettingsDialog.cpp:1022
 msgid "The microphone's loudest 10 ms, from -60 to 0 dBFS, while it tests"
 msgstr "Самые громкие 10 мс микрофона, от -60 до 0 dBFS, во время проверки"
 
-#: app/src/SettingsDialog.cpp:1021 app/src/VoiceDeck.cpp:531
+#: app/src/SettingsDialog.cpp:1031 app/src/VoiceDeck.cpp:531
 msgid "Speaker"
 msgstr "Динамик"
 
-#: app/src/SettingsDialog.cpp:1028
+#: app/src/SettingsDialog.cpp:1038
 msgid ""
 "Where voice messages play. The radio's sound card is never offered: Ragtime "
 "never plays to the radio."
@@ -5758,23 +5882,23 @@ msgstr ""
 "Где играют голосовые сообщения. Звуковая карта трансивера никогда не "
 "предлагается: Ragtime никогда не играет в трансивер."
 
-#: app/src/SettingsDialog.cpp:1031
+#: app/src/SettingsDialog.cpp:1041
 msgid "Plays a short chime"
 msgstr "Играет короткий сигнал"
 
-#: app/src/SettingsDialog.cpp:1034
+#: app/src/SettingsDialog.cpp:1044
 msgid "The voice messages' volume, in dB; 0 plays them as they came"
 msgstr "Громкость голосовых сообщений, в дБ; 0 играет их как пришли"
 
-#: app/src/SettingsDialog.cpp:1042 app/src/VoiceDeck.cpp:535
+#: app/src/SettingsDialog.cpp:1052 app/src/VoiceDeck.cpp:535
 msgid "Volume"
 msgstr "Громкость"
 
-#: app/src/SettingsDialog.cpp:1049
+#: app/src/SettingsDialog.cpp:1059
 msgid "Left out: the radio's sound card"
 msgstr "Исключена: звуковая карта трансивера"
 
-#: app/src/SettingsDialog.cpp:1052
+#: app/src/SettingsDialog.cpp:1062
 msgid ""
 "Every card data2g-host records from or plays to is the radio's, with its "
 "other half, and is remembered for when data2g-host isn't running."
@@ -5783,7 +5907,7 @@ msgstr ""
 "трансивера, вместе со своей второй половиной, и запоминается на время, когда "
 "data2g-host не запущен."
 
-#: app/src/SettingsDialog.cpp:1058
+#: app/src/SettingsDialog.cpp:1068
 msgid ""
 "Forgets the cards remembered from before, for a radio you no longer use. The "
 "ones data2g-host uses now stay left out."
@@ -5791,116 +5915,116 @@ msgstr ""
 "Забывает карты, запомненные раньше, для трансивера, которым вы больше не "
 "пользуетесь. Те, что сейчас использует data2g-host, остаются исключёнными."
 
-#: app/src/SettingsDialog.cpp:1096
+#: app/src/SettingsDialog.cpp:1106
 msgid "Looking for the sound cards..."
 msgstr "Ищем звуковые карты..."
 
-#: app/src/SettingsDialog.cpp:1145
+#: app/src/SettingsDialog.cpp:1155
 #, c-format
 msgid "%s  (not plugged in)"
 msgstr "%s  (не подключена)"
 
-#: app/src/SettingsDialog.cpp:1147
+#: app/src/SettingsDialog.cpp:1157
 #, c-format
 msgid "%s  (the radio's: refused)"
 msgstr "%s  (карта трансивера: отклонена)"
 
-#: app/src/SettingsDialog.cpp:1160
+#: app/src/SettingsDialog.cpp:1170
 msgid "data2g-host plays to it"
 msgstr "data2g-host играет в неё"
 
-#: app/src/SettingsDialog.cpp:1160
+#: app/src/SettingsDialog.cpp:1170
 msgid "data2g-host records from it"
 msgstr "data2g-host записывает с неё"
 
-#: app/src/SettingsDialog.cpp:1162
+#: app/src/SettingsDialog.cpp:1172
 msgid "on the card data2g-host uses"
 msgstr "на карте, которую использует data2g-host"
 
-#: app/src/SettingsDialog.cpp:1164
+#: app/src/SettingsDialog.cpp:1174
 msgid "data2g-host used it before"
 msgstr "data2g-host использовал её раньше"
 
-#: app/src/SettingsDialog.cpp:1166
+#: app/src/SettingsDialog.cpp:1176
 msgid "the other half of data2g-host's card"
 msgstr "вторая половина карты data2g-host"
 
-#: app/src/SettingsDialog.cpp:1167
+#: app/src/SettingsDialog.cpp:1177
 msgid "{0}, input: {1}"
 msgstr "{0}, вход: {1}"
 
-#: app/src/SettingsDialog.cpp:1167
+#: app/src/SettingsDialog.cpp:1177
 msgid "{0}, output: {1}"
 msgstr "{0}, выход: {1}"
 
-#: app/src/SettingsDialog.cpp:1191
+#: app/src/SettingsDialog.cpp:1201
 msgid "None seen yet: start data2g-host and it is found"
 msgstr "Пока не видно: запустите data2g-host, и она найдётся"
 
-#: app/src/SettingsDialog.cpp:1206
+#: app/src/SettingsDialog.cpp:1216
 msgid "Connecting..."
 msgstr "Подключение..."
 
-#: app/src/SettingsDialog.cpp:1227
+#: app/src/SettingsDialog.cpp:1237
 msgid "Waiting for permission"
 msgstr "Ждём разрешения"
 
-#: app/src/SettingsDialog.cpp:1228
+#: app/src/SettingsDialog.cpp:1238
 msgid "Allow microphone access in the macOS prompt to begin the test"
 msgstr "Разрешите доступ к микрофону в запросе macOS, чтобы начать проверку"
 
-#: app/src/SettingsDialog.cpp:1247
+#: app/src/SettingsDialog.cpp:1257
 #, c-format
 msgid "Recording %d"
 msgstr "Запись %d"
 
-#: app/src/SettingsDialog.cpp:1316
+#: app/src/SettingsDialog.cpp:1326
 msgid "Say a sentence, as you would on the air..."
 msgstr "Скажите фразу, как сказали бы в эфире..."
 
-#: app/src/SettingsDialog.cpp:1332
+#: app/src/SettingsDialog.cpp:1342
 msgid "Nothing came from the microphone"
 msgstr "С микрофона ничего не пришло"
 
-#: app/src/SettingsDialog.cpp:1345
+#: app/src/SettingsDialog.cpp:1355
 msgid "Playing back"
 msgstr "Воспроизведение"
 
-#: app/src/SettingsDialog.cpp:1441
+#: app/src/SettingsDialog.cpp:1453
 #, c-format
 msgid "Session data on %d"
 msgstr "Данные сеанса на %d"
 
-#: app/src/SettingsDialog.cpp:1476
+#: app/src/SettingsDialog.cpp:1488
 msgid "your callsign (Station)"
 msgstr "ваш позывной (Станция)"
 
-#: app/src/SettingsDialog.cpp:1477
+#: app/src/SettingsDialog.cpp:1489
 msgid "your locator (Station)"
 msgstr "ваш локатор (Станция)"
 
-#: app/src/SettingsDialog.cpp:1478
+#: app/src/SettingsDialog.cpp:1490
 msgid "the dial, from rigctld or Hamlib (Rig)"
 msgstr "шкала, из rigctld или Hamlib (Трансивер)"
 
-#: app/src/SettingsDialog.cpp:1479
+#: app/src/SettingsDialog.cpp:1491
 msgid "Waiting for {0}."
 msgstr "Ждём {0}."
 
-#: app/src/SettingsDialog.cpp:1492
+#: app/src/SettingsDialog.cpp:1504
 msgid "A callsign is letters, digits, / and -, at most 10 characters."
 msgstr "Позывной — это буквы, цифры, / и -, не более 10 символов."
 
-#: app/src/SettingsDialog.cpp:1494
+#: app/src/SettingsDialog.cpp:1506
 msgid "A locator is 4 or 6 characters, such as CN87 or CN87ux."
 msgstr "Локатор — 4 или 6 символов, например CN87 или CN87ux."
 
-#: app/src/SettingsDialog.cpp:1500
+#: app/src/SettingsDialog.cpp:1512
 #, c-format
 msgid "\"%s\" isn't a callsign: list the stations separated by spaces."
 msgstr "«%s» — не позывной: перечислите станции через пробел."
 
-#: app/src/SettingsDialog.cpp:1506
+#: app/src/SettingsDialog.cpp:1518
 msgid "Pick the rig."
 msgstr "Выберите трансивер."
 
@@ -6878,211 +7002,211 @@ msgstr "окт"
 msgid "Sep"
 msgstr "сен"
 
-#: core/src/broadcast/BroadcastChat.cpp:76 core/src/files/FileTraffic.cpp:327
+#: core/src/broadcast/BroadcastChat.cpp:78 core/src/files/FileTraffic.cpp:327
 #: core/src/session/SessionChat.cpp:131
 msgid "Queued"
 msgstr "В очереди"
 
-#: core/src/broadcast/BroadcastChat.cpp:78
+#: core/src/broadcast/BroadcastChat.cpp:80
 #: core/src/broadcast/BroadcastFiles.cpp:111
 msgid "Sending"
 msgstr "Отправка"
 
-#: core/src/broadcast/BroadcastChat.cpp:80
+#: core/src/broadcast/BroadcastChat.cpp:82
 msgid "Waiting for the session to go idle"
 msgstr "Ждём, когда сеанс освободится"
 
-#: core/src/broadcast/BroadcastChat.cpp:84
+#: core/src/broadcast/BroadcastChat.cpp:86
 msgid "Not sent"
 msgstr "Не отправлено"
 
-#: core/src/broadcast/BroadcastChat.cpp:86
+#: core/src/broadcast/BroadcastChat.cpp:88
 #: core/src/broadcast/BroadcastFiles.cpp:117 core/src/files/FileRows.cpp:201
 msgid "Cancelled"
 msgstr "Отменено"
 
-#: core/src/broadcast/BroadcastChat.cpp:88
+#: core/src/broadcast/BroadcastChat.cpp:90
 msgid "Acknowledged"
 msgstr "Подтверждено"
 
-#: core/src/broadcast/BroadcastChat.cpp:100
+#: core/src/broadcast/BroadcastChat.cpp:102
 msgid "Ping {0}, queued"
 msgstr "Пинг {0}, в очереди"
 
-#: core/src/broadcast/BroadcastChat.cpp:102
+#: core/src/broadcast/BroadcastChat.cpp:104
 msgid "Ping {0}, sending"
 msgstr "Пинг {0}, отправка"
 
-#: core/src/broadcast/BroadcastChat.cpp:104
+#: core/src/broadcast/BroadcastChat.cpp:106
 msgid "Ping {0}, held until the session goes idle"
 msgstr "Пинг {0}, задержан, пока сеанс не освободится"
 
-#: core/src/broadcast/BroadcastChat.cpp:106
+#: core/src/broadcast/BroadcastChat.cpp:108
 msgid "Ping {0} not sent"
 msgstr "Пинг {0} не отправлен"
 
-#: core/src/broadcast/BroadcastChat.cpp:108
+#: core/src/broadcast/BroadcastChat.cpp:110
 msgid "Ping {0} cancelled"
 msgstr "Пинг {0} отменён"
 
-#: core/src/broadcast/BroadcastChat.cpp:115
+#: core/src/broadcast/BroadcastChat.cpp:117
 msgid "Pong from {0} in {1} s: "
 msgstr "Понг от {0} за {1} с:"
 
-#: core/src/broadcast/BroadcastChat.cpp:116
+#: core/src/broadcast/BroadcastChat.cpp:118
 msgid "it hears us at {0}"
 msgstr "слышит нас с {0}"
 
-#: core/src/broadcast/BroadcastChat.cpp:117
+#: core/src/broadcast/BroadcastChat.cpp:119
 msgid "it gave no S/N for us"
 msgstr "не сообщил С/Ш для нас"
 
-#: core/src/broadcast/BroadcastChat.cpp:118
+#: core/src/broadcast/BroadcastChat.cpp:120
 msgid ", we hear it at {0}"
 msgstr ", мы слышим его с {0}"
 
-#: core/src/broadcast/BroadcastChat.cpp:119
+#: core/src/broadcast/BroadcastChat.cpp:121
 msgid ", our host gave no S/N for it"
 msgstr ", наш хост не сообщил для него С/Ш"
 
-#: core/src/broadcast/BroadcastChat.cpp:123
+#: core/src/broadcast/BroadcastChat.cpp:125
 msgid "Ping {0}, waiting for its pong"
 msgstr "Пинг {0}, ждём понга"
 
-#: core/src/broadcast/BroadcastChat.cpp:125
+#: core/src/broadcast/BroadcastChat.cpp:127
 msgid "No pong from {0} in {1} s"
 msgstr "Нет понга от {0} за {1} с"
 
-#: core/src/broadcast/BroadcastChat.cpp:127
+#: core/src/broadcast/BroadcastChat.cpp:129
 msgid "{0} pinged us; we hear it at {1}"
 msgstr "{0} пинговал нас; мы слышим его с {1}"
 
-#: core/src/broadcast/BroadcastChat.cpp:128
+#: core/src/broadcast/BroadcastChat.cpp:130
 msgid "{0} pinged us"
 msgstr "{0} пинговал нас"
 
-#: core/src/broadcast/BroadcastChat.cpp:132
+#: core/src/broadcast/BroadcastChat.cpp:134
 msgid ". Pong sent"
 msgstr ". Понг отправлен"
 
-#: core/src/broadcast/BroadcastChat.cpp:134
+#: core/src/broadcast/BroadcastChat.cpp:136
 msgid ". Pong not sent"
 msgstr ". Понг не отправлен"
 
-#: core/src/broadcast/BroadcastChat.cpp:136
+#: core/src/broadcast/BroadcastChat.cpp:138
 msgid ". Pong cancelled"
 msgstr ". Понг отменён"
 
-#: core/src/broadcast/BroadcastChat.cpp:138
+#: core/src/broadcast/BroadcastChat.cpp:140
 msgid ". Pong held until the session goes idle"
 msgstr ". Понг задержан, пока сеанс не освободится"
 
-#: core/src/broadcast/BroadcastChat.cpp:140
+#: core/src/broadcast/BroadcastChat.cpp:142
 msgid ". Pong sending"
 msgstr ". Понг отправляется"
 
-#: core/src/broadcast/BroadcastChat.cpp:146
+#: core/src/broadcast/BroadcastChat.cpp:148
 msgid ". Pong queued"
 msgstr ". Понг в очереди"
 
-#: core/src/broadcast/BroadcastChat.cpp:154
+#: core/src/broadcast/BroadcastChat.cpp:156
 msgid "a call we haven't heard (#{0})"
 msgstr "вызов, который мы не слышали (#{0})"
 
-#: core/src/broadcast/BroadcastChat.cpp:163
+#: core/src/broadcast/BroadcastChat.cpp:165
 msgid "no sessions"
 msgstr "без сеансов"
 
-#: core/src/broadcast/BroadcastChat.cpp:178
+#: core/src/broadcast/BroadcastChat.cpp:180
 msgid "{0} called the roll{1}: "
 msgstr "{0} устроил перекличку{1}:"
 
-#: core/src/broadcast/BroadcastChat.cpp:179
+#: core/src/broadcast/BroadcastChat.cpp:181
 msgid " (Hand channel {0})"
 msgstr " (канал Руки {0})"
 
-#: core/src/broadcast/BroadcastChat.cpp:183
+#: core/src/broadcast/BroadcastChat.cpp:185
 msgid "checking in by Hand"
 msgstr "отмечаемся Рукой"
 
-#: core/src/broadcast/BroadcastChat.cpp:185
+#: core/src/broadcast/BroadcastChat.cpp:187
 msgid "checked in by Hand"
 msgstr "отметились Рукой"
 
-#: core/src/broadcast/BroadcastChat.cpp:187
+#: core/src/broadcast/BroadcastChat.cpp:189
 msgid "our Hand didn't go, the radio was busy"
 msgstr "наша Рука не ушла, трансивер был занят"
 
-#: core/src/broadcast/BroadcastChat.cpp:189
+#: core/src/broadcast/BroadcastChat.cpp:191
 msgid "data2g-host wouldn't send our Hand"
 msgstr "data2g-host не стал отправлять нашу Руку"
 
-#: core/src/broadcast/BroadcastChat.cpp:193
+#: core/src/broadcast/BroadcastChat.cpp:195
 msgid "not answered"
 msgstr "нет ответа"
 
-#: core/src/broadcast/BroadcastChat.cpp:193
+#: core/src/broadcast/BroadcastChat.cpp:195
 msgid "not answered, {0}"
 msgstr "нет ответа, {0}"
 
-#: core/src/broadcast/BroadcastChat.cpp:201
+#: core/src/broadcast/BroadcastChat.cpp:203
 msgid "Your check-in{0}, queued: no roll call, {1}"
 msgstr "Ваша отметка{0}, в очереди: без переклички, {1}"
 
-#: core/src/broadcast/BroadcastChat.cpp:203
+#: core/src/broadcast/BroadcastChat.cpp:205
 msgid "Your check-in{0}, sending: no roll call, {1}"
 msgstr "Ваша отметка{0}, отправка: без переклички, {1}"
 
-#: core/src/broadcast/BroadcastChat.cpp:205
+#: core/src/broadcast/BroadcastChat.cpp:207
 msgid "Your check-in{0}, held until the session goes idle"
 msgstr "Ваша отметка{0}, задержана, пока сеанс не освободится"
 
-#: core/src/broadcast/BroadcastChat.cpp:207
+#: core/src/broadcast/BroadcastChat.cpp:209
 msgid "Your check-in didn't go"
 msgstr "Ваша отметка не ушла"
 
-#: core/src/broadcast/BroadcastChat.cpp:209
+#: core/src/broadcast/BroadcastChat.cpp:211
 msgid "Your check-in cancelled"
 msgstr "Ваша отметка отменена"
 
-#: core/src/broadcast/BroadcastChat.cpp:211
+#: core/src/broadcast/BroadcastChat.cpp:213
 msgid "You checked in{0}, with no roll call: {1}"
 msgstr "Вы отметились{0}, без переклички: {1}"
 
-#: core/src/broadcast/BroadcastChat.cpp:214
+#: core/src/broadcast/BroadcastChat.cpp:216
 msgid "{0} Hand channel"
 msgid_plural "{0} Hand channels"
 msgstr[0] "{0} канал Руки"
 msgstr[1] "{0} канала Руки"
 msgstr[2] "{0} каналов Руки"
 
-#: core/src/broadcast/BroadcastChat.cpp:219
+#: core/src/broadcast/BroadcastChat.cpp:221
 msgid "Your check-in, calling the roll{0} ({1}), queued"
 msgstr "Ваша отметка с перекличкой{0} ({1}), в очереди"
 
-#: core/src/broadcast/BroadcastChat.cpp:221
+#: core/src/broadcast/BroadcastChat.cpp:223
 msgid "Your check-in, calling the roll{0} ({1}), sending"
 msgstr "Ваша отметка с перекличкой{0} ({1}), отправка"
 
-#: core/src/broadcast/BroadcastChat.cpp:223
+#: core/src/broadcast/BroadcastChat.cpp:225
 msgid "Your check-in, calling the roll{0}, held until the session goes idle"
 msgstr "Ваша отметка с перекличкой{0}, задержана, пока сеанс не освободится"
 
-#: core/src/broadcast/BroadcastChat.cpp:225
+#: core/src/broadcast/BroadcastChat.cpp:227
 msgid "Your check-in and roll call didn't go"
 msgstr "Ваша отметка и перекличка не ушли"
 
-#: core/src/broadcast/BroadcastChat.cpp:227
+#: core/src/broadcast/BroadcastChat.cpp:229
 msgid "Your check-in and roll call cancelled"
 msgstr "Ваша отметка и перекличка отменены"
 
-#: core/src/broadcast/BroadcastChat.cpp:232
+#: core/src/broadcast/BroadcastChat.cpp:234
 msgid ""
 "Your check-in went as a plain one: data2g-host wouldn't open a window for "
 "Hands"
 msgstr "Ваша отметка ушла простой: data2g-host не открыл окно для Рук"
 
-#: core/src/broadcast/BroadcastChat.cpp:234
+#: core/src/broadcast/BroadcastChat.cpp:236
 msgid ""
 "Roll call: no window, so no Hands heard. data2g-host gave up waiting for "
 "your check-in to go (it waits 30 s); request a roll call again when the "
@@ -7092,132 +7216,142 @@ msgstr ""
 "отправки вашей отметки (он ждёт 30 с); запросите перекличку снова, когда "
 "канал будет тихим"
 
-#: core/src/broadcast/BroadcastChat.cpp:241
+#: core/src/broadcast/BroadcastChat.cpp:243
 msgid "Roll call{0}: no Hands heard"
 msgstr "Перекличка{0}: Руки не слышны"
 
-#: core/src/broadcast/BroadcastChat.cpp:243
+#: core/src/broadcast/BroadcastChat.cpp:245
 msgid "Roll call{0}: {1} checked in by Hand"
 msgid_plural "Roll call{0}: {1} checked in by Hand"
 msgstr[0] "Перекличка{0}: {1} отметился Рукой"
 msgstr[1] "Перекличка{0}: {1} отметились Рукой"
 msgstr[2] "Перекличка{0}: {1} отметились Рукой"
 
-#: core/src/broadcast/BroadcastChat.cpp:249
+#: core/src/broadcast/BroadcastChat.cpp:251
 msgid "Roll call{0}: listening for Hands ({1})"
 msgstr "Перекличка{0}: слушаем Руки ({1})"
 
-#: core/src/broadcast/BroadcastChat.cpp:250
+#: core/src/broadcast/BroadcastChat.cpp:252
 msgid ", {0} so far"
 msgstr ", пока {0}"
 
-#: core/src/broadcast/BroadcastChat.cpp:253
+#: core/src/broadcast/BroadcastChat.cpp:255
 msgid " (the window's start was missed)"
 msgstr " (начало окна пропущено)"
 
-#: core/src/broadcast/BroadcastChat.cpp:572
-#: core/src/broadcast/BroadcastChat.cpp:668
+#: core/src/broadcast/BroadcastChat.cpp:574
+#: core/src/broadcast/BroadcastChat.cpp:670
 msgid "no callsign set"
 msgstr "позывной не задан"
 
-#: core/src/broadcast/BroadcastChat.cpp:573
+#: core/src/broadcast/BroadcastChat.cpp:575
 msgid "this modem has no Hands (KISS without extensions, not data2g-host)"
 msgstr "у этого модема нет Рук (KISS без расширений, не data2g-host)"
 
-#: core/src/broadcast/BroadcastChat.cpp:576
+#: core/src/broadcast/BroadcastChat.cpp:578
 msgid "Ragtime isn't connected to data2g-host's command port"
 msgstr "Ragtime не подключён к командному порту data2g-host"
 
-#: core/src/broadcast/BroadcastChat.cpp:577
+#: core/src/broadcast/BroadcastChat.cpp:579
 msgid "data2g-host hasn't opened the D2G group yet"
 msgstr "data2g-host ещё не открыл группу D2G"
 
-#: core/src/broadcast/BroadcastChat.cpp:578
+#: core/src/broadcast/BroadcastChat.cpp:580
 msgid "this data2g-host does no Hands: it is older than Data2G PR #146"
 msgstr "этот data2g-host не умеет Руки: он старше Data2G PR #146"
 
-#: core/src/broadcast/BroadcastChat.cpp:579
+#: core/src/broadcast/BroadcastChat.cpp:581
 msgid "data2g-host hasn't said yet whether it does Hands (Data2G PR #146)"
 msgstr "data2g-host ещё не сказал, умеет ли он Руки (Data2G PR #146)"
 
-#: core/src/broadcast/BroadcastChat.cpp:580
+#: core/src/broadcast/BroadcastChat.cpp:582
 msgid "no Hand channels"
 msgstr "нет каналов Руки"
 
-#: core/src/broadcast/BroadcastChat.cpp:581
+#: core/src/broadcast/BroadcastChat.cpp:583
 msgid "a plugin's Hand window is open"
 msgstr "открыто окно Рук плагина"
 
-#: core/src/broadcast/BroadcastChat.cpp:586
+#: core/src/broadcast/BroadcastChat.cpp:588
 msgid "you're in a ragchew, whose bursts don't stop for Hands: leave it first"
 msgstr ""
 "вы в ragchew, пакеты которого не останавливаются ради Рук: сначала покиньте "
 "его"
 
-#: core/src/broadcast/BroadcastChat.cpp:587
+#: core/src/broadcast/BroadcastChat.cpp:589
 msgid "a seal's Hand window is waiting to go"
 msgstr "окно Рук печати ждёт отправки"
 
-#: core/src/broadcast/BroadcastChat.cpp:593
+#: core/src/broadcast/BroadcastChat.cpp:595
 msgid "a roll call of ours is still under way"
 msgstr "наша перекличка ещё идёт"
 
-#: core/src/broadcast/BroadcastChat.cpp:667
+#: core/src/broadcast/BroadcastChat.cpp:669
 msgid "Check in by Hand is off in Settings"
 msgstr "«Отмечаться Рукой» выключено в настройках"
 
-#: core/src/broadcast/BroadcastChat.cpp:669
+#: core/src/broadcast/BroadcastChat.cpp:671
 msgid "data2g-host gave its burst no Hand reference"
 msgstr "data2g-host не дал своему пакету ссылку Руки"
 
-#: core/src/broadcast/BroadcastChat.cpp:671
+#: core/src/broadcast/BroadcastChat.cpp:673
 msgid "we're in a ragchew"
 msgstr "мы в ragchew"
 
-#: core/src/broadcast/BroadcastChat.cpp:676
+#: core/src/broadcast/BroadcastChat.cpp:678
 msgid "Heard {0}'s roll call while a plugin's Hand waits to go: one at a time"
 msgstr "Услышана перекличка {0}, пока Рука плагина ждёт отправки: по одной"
 
-#: core/src/broadcast/BroadcastChat.cpp:677
+#: core/src/broadcast/BroadcastChat.cpp:679
 msgid "a plugin's Hand was still waiting to go"
 msgstr "Рука плагина ещё ждала отправки"
 
-#: core/src/broadcast/BroadcastChat.cpp:682
+#: core/src/broadcast/BroadcastChat.cpp:684
 msgid ""
 "Heard {0}'s roll call while our Hand for {1}'s waits to go: one at a time"
 msgstr ""
 "Услышана перекличка {0}, пока наша Рука для переклички {1} ждёт отправки: по "
 "одной"
 
-#: core/src/broadcast/BroadcastChat.cpp:683
+#: core/src/broadcast/BroadcastChat.cpp:685
 msgid "our Hand for {0}'s roll call was still waiting to go"
 msgstr "наша Рука для переклички {0} ещё ждала отправки"
 
-#: core/src/broadcast/BroadcastChat.cpp:686
+#: core/src/broadcast/BroadcastChat.cpp:688
 msgid "data2g-host has no Hand channels"
 msgstr "у data2g-host нет каналов Руки"
 
-#: core/src/broadcast/BroadcastChat.cpp:694
+#: core/src/broadcast/BroadcastChat.cpp:696
 msgid "our callsign doesn't fit in a Hand"
 msgstr "наш позывной не помещается в Руку"
 
-#: core/src/broadcast/BroadcastChat.cpp:698
+#: core/src/broadcast/BroadcastChat.cpp:700
 msgid "data2g-host couldn't take it"
 msgstr "data2g-host не смог её принять"
 
-#: core/src/broadcast/BroadcastChat.cpp:727
+#: core/src/broadcast/BroadcastChat.cpp:729
 msgid "Checked in by Hand to {0}'s roll call"
 msgstr "Отметились Рукой на перекличке {0}"
 
-#: core/src/broadcast/BroadcastChat.cpp:732
+#: core/src/broadcast/BroadcastChat.cpp:734
 msgid "Our Hand for {0}'s roll call didn't go: the radio was busy"
 msgstr "Наша Рука для переклички {0} не ушла: трансивер был занят"
 
-#: core/src/broadcast/BroadcastChat.cpp:738
+#: core/src/broadcast/BroadcastChat.cpp:740
 msgid "data2g-host wouldn't send our Hand for {0}'s roll call"
 msgstr "data2g-host не стал отправлять нашу Руку для переклички {0}"
 
-#: core/src/broadcast/BroadcastChat.cpp:1288
+#: core/src/broadcast/BroadcastChat.cpp:861
+#: core/src/broadcast/BroadcastChat.cpp:1435
+msgid "QRT, closing down"
+msgstr "QRT, закрывается"
+
+#: core/src/broadcast/BroadcastChat.cpp:878
+#: core/src/broadcast/BroadcastChat.cpp:1437
+msgid "QSY to {0}"
+msgstr "QSY на {0}"
+
+#: core/src/broadcast/BroadcastChat.cpp:1322
 msgid "the link to data2g-host started again before it went"
 msgstr "связь с data2g-host началась заново до отправки"
 
@@ -7469,82 +7603,94 @@ msgstr "Диапазон"
 msgid "Frequency"
 msgstr "Частота"
 
-#: core/src/broadcast/Stations.cpp:85
+#: core/src/broadcast/Stations.cpp:57
+msgid "{0} (500 Hz)"
+msgstr "{0} (500 Гц)"
+
+#: core/src/broadcast/Stations.cpp:58
+msgid "{0} (wide)"
+msgstr "{0} (широкая)"
+
+#: core/src/broadcast/Stations.cpp:93
 msgid "just now"
 msgstr "только что"
 
-#: core/src/broadcast/Stations.cpp:86
+#: core/src/broadcast/Stations.cpp:94
 msgid "{0} s ago"
 msgstr "{0} с назад"
 
-#: core/src/broadcast/Stations.cpp:88 core/src/broadcast/Stations.cpp:306
+#: core/src/broadcast/Stations.cpp:96 core/src/broadcast/Stations.cpp:316
 msgid "{0} min ago"
 msgstr "{0} мин назад"
 
-#: core/src/broadcast/Stations.cpp:94
+#: core/src/broadcast/Stations.cpp:102
 msgid "{0} ago"
 msgstr "{0} назад"
 
-#: core/src/broadcast/Stations.cpp:96
+#: core/src/broadcast/Stations.cpp:104
 msgid "{0} day ago"
 msgid_plural "{0} days ago"
 msgstr[0] "{0} день назад"
 msgstr[1] "{0} дня назад"
 msgstr[2] "{0} дней назад"
 
-#: core/src/broadcast/Stations.cpp:285
+#: core/src/broadcast/Stations.cpp:295
 msgid "Calling"
 msgstr "Вызов"
 
-#: core/src/broadcast/Stations.cpp:286
+#: core/src/broadcast/Stations.cpp:296
 msgid "Our own session with {0}"
 msgstr "Наш собственный сеанс с {0}"
 
-#: core/src/broadcast/Stations.cpp:286
+#: core/src/broadcast/Stations.cpp:296
 msgid "We're calling {0}"
 msgstr "Мы вызываем {0}"
 
-#: core/src/broadcast/Stations.cpp:298
+#: core/src/broadcast/Stations.cpp:308
 msgid "Its QRL {0} named us, but our session with {1} has ended"
 msgstr "Его QRL {0} назвал нас, но наш сеанс с {1} закончился"
 
-#: core/src/broadcast/Stations.cpp:308
+#: core/src/broadcast/Stations.cpp:318
 msgid "From {0}'s QRL {1}, nothing since: probably free again"
 msgstr "По QRL {1} от {0}, с тех пор ничего: вероятно, снова свободен"
 
-#: core/src/broadcast/Stations.cpp:313
+#: core/src/broadcast/Stations.cpp:323
 msgid "From {0}'s QRL, {1}"
 msgstr "По QRL от {0}, {1}"
 
-#: core/src/broadcast/Stations.cpp:321
+#: core/src/broadcast/Stations.cpp:331
 msgid "From {0}'s QRT, {1}"
 msgstr "По QRT от {0}, {1}"
 
-#: core/src/broadcast/Stations.cpp:328
+#: core/src/broadcast/Stations.cpp:340
+msgid "From {0}'s QSY {1}: moved to {2}"
+msgstr "По QSY от {0}, {1}: ушла на {2}"
+
+#: core/src/broadcast/Stations.cpp:347
 msgid "{0}'s Hand says it isn't taking sessions"
 msgstr "Рука {0} говорит, что сеансы не принимаются"
 
-#: core/src/broadcast/Stations.cpp:329
+#: core/src/broadcast/Stations.cpp:348
 msgid "{0}'s check-in says it isn't taking sessions"
 msgstr "Отметка {0} говорит, что сеансы не принимаются"
 
-#: core/src/broadcast/Stations.cpp:335
+#: core/src/broadcast/Stations.cpp:354
 msgid "From {0}'s QRV, {1}"
 msgstr "По QRV от {0}, {1}"
 
-#: core/src/broadcast/Stations.cpp:338
+#: core/src/broadcast/Stations.cpp:357
 msgid "Checked in by Hand to our roll call {0}, with no QRL since"
 msgstr "Отметился Рукой на нашей перекличке {0}, QRL с тех пор нет"
 
-#: core/src/broadcast/Stations.cpp:339
+#: core/src/broadcast/Stations.cpp:358
 msgid "Heard on the D2G group {0}, with no QRL since"
 msgstr "Слышен в группе D2G {0}, QRL с тех пор нет"
 
-#: core/src/broadcast/Stations.cpp:388
+#: core/src/broadcast/Stations.cpp:407
 msgid "automatic"
 msgstr "автоматически"
 
-#: core/src/broadcast/Stations.cpp:401
+#: core/src/broadcast/Stations.cpp:420
 msgid "no locator"
 msgstr "нет локатора"
 
