@@ -138,8 +138,8 @@ and `band`, `canTune`, `hasTuner` and `tunerRefusal` (why `atu-tune`
 won't go now, or ""), `receiveOnly` and `receiveOnlyWhy`, `swrTripped`
 and `swrTrip`, `swr` (the last burst's peak, or null), `autoAlc` and
 `txLevel` (data2g-host's TXPOWER in dB, or null). Raggety on its own has
-no `rig`. A `checkin` is refused while receive only, as Request roll
-call is. Seated at a desktop whose rig has a tuner, the Field desk shows
+no `rig`. A `checkin` while receive only waits Queued, as Request roll
+call does. Seated at a desktop whose rig has a tuner, the Field desk shows
 Antenna tuner with Tune (`atu-tune`), greyed with the reason while the
 desktop won't start it, and while the desktop's SWR trip holds sending,
 SWR trip with the reason and Clear (`clear-trip`), which asks first on the

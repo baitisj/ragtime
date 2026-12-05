@@ -3003,26 +3003,34 @@ void MainFrame::pingStation(const std::string& call)
 
 std::string MainFrame::checkIn()
 {
-    // Not while receive only: a roll call kept till then would open its
-    // window long after it was asked for. The desk and the menu alike.
-    if (held_)
-    {
-        const std::string refusal = subst(tr("No roll call while receive only: {0}"), {heldWhy_});
-        note_ = refusal;
-        showStatus();
-        return refusal;
-    }
+    uint64_t now = HostConnection::nowMs();
     std::string why = chat_.whyNoRollCall();
-    if (!chat_.checkIn(broadcastMode(), HostConnection::nowMs())) return std::string();
+    // For the flight recorder, in English: what the link looked like
+    // when the operator asked (issue #263).
+    std::string facts = std::string(link_.commandConnected() ? "connected" : "not connected")
+                        + (link_.groupOpen() ? ", group open" : ", no group")
+                        + (link_.handsSeen() ? ", Hands seen" : link_.handsMissing() ? ", no Hands" : ", Hands unknown")
+                        + (held_ ? ", receive only" : "") + (paused_ ? ", paused" : "")
+                        + (link_.sessionState() != link::HostLink::SessionState::None ? ", in a ragchew" : "");
+    host_->recorder().note(std::string(why.empty() ? "Request roll call: roll call" : "Request roll call: plain check-in")
+                               + " (" + facts + ")",
+                           now);
+    if (!chat_.checkIn(broadcastMode(), now)) return std::string();
     host_->flush();
-    if (!why.empty()) note_ = subst(tr("Checked in without a roll call: {0}"), {why});
-    else tabs_->SetSelection(TAB_BROADCAST);
+    // Receive only's reason stays up: it is why the burst sits Queued.
+    if (held_) note_ = subst(tr("Receive only: {0}"), {heldWhy_});
+    else if (!why.empty()) note_ = subst(tr("Checked in without a roll call: {0}"), {why});
+    // Either way its row is in the Broadcast tab (issue #263).
+    tabs_->SetSelection(TAB_BROADCAST);
     showStatus();
-    refreshMessages();    return std::string();
+    refreshMessages();
+    return std::string();
 }
 
 void MainFrame::setPaused(bool paused)
 {
+    if (host_ && paused != paused_)
+        host_->recorder().note(paused ? "Pause sending on" : "Pause sending off", HostConnection::nowMs());
     paused_ = paused;
     bar_->setPaused(paused);
     GetMenuBar()->Check(ID_PAUSE, paused);
@@ -5467,6 +5475,10 @@ void MainFrame::applySendGuard()
         std::string place;
         if (prefs_.readsDial() && prefs_.usSegmentsOnly && rig_)
             place = radio::usDataPlace(rig_->dialHz().value_or(0));
+        if (host_)
+            host_->recorder().note(held_ ? (rig_ && rig_->swrTripped() ? "receive only: SWR trip" : "receive only: dial")
+                                         : "sending allowed again",
+                                   HostConnection::nowMs());
         note_ = held_            ? subst(tr("Receive only: {0}"), {heldWhy_})
                 : !place.empty() ? place
                                  : std::string(tr("Sending allowed again"));

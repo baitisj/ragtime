@@ -177,7 +177,7 @@ lost with the ragchew; the `session` event that ends it says so.
 | `no_seals` | Sent sealed, and this plugin may not seal: its manifest doesn't ask for seals, or the operator unticked May seal. Send it unsealed, or not at all |
 | `no_hands` | Asked for a Hand window, and this plugin may not use Hands: its manifest doesn't ask for them, or the operator unticked May raise hands |
 | `bad_hands` | Asked for a Hand window in a ragchew, sealed, or with a `delay_s` or `channels` out of range |
-| `hands_unavailable` | Asked for a Hand window, and data2g-host hasn't shown it does Hands (no Hand reference heard yet, or a KISS modem without extensions), or no channel could be had |
+| `hands_unavailable` | Asked for a Hand window, and data2g-host hasn't shown it does Hands (no OK to `HAND CANCEL` and no Hand reference heard yet, or a KISS modem without extensions), or no channel could be had |
 
 ### Why sending is held
 
