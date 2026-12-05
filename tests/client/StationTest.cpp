@@ -81,7 +81,7 @@ int main()
         // The desktop's rig, as a seated phone sees it.
         client::Rig rig;
         CHECK_EQ(client::rigSnapshot(rig),
-                 std::string("{\"dial\":0,\"band\":\"\",\"canTune\":false,\"receiveOnly\":false,\"receiveOnlyWhy\":\"\","
+                 std::string("{\"dial\":0,\"band\":\"\",\"canTune\":false,\"hasTuner\":false,\"tunerRefusal\":\"\",\"receiveOnly\":false,\"receiveOnlyWhy\":\"\","
                              "\"swrTripped\":false,\"swrTrip\":\"\",\"swr\":null,\"autoAlc\":false,\"txLevel\":null}"));
         rig.dialHz = 14105000;
         rig.canTune = true;

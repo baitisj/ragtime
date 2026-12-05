@@ -4763,6 +4763,8 @@ std::string MainFrame::deskSnapshot(uint64_t now)
     client::Rig rig;
     if (std::optional<uint64_t> hz = rig_->dialHz()) rig.dialHz = *hz;
     rig.canTune = rig_->canTune();
+    rig.hasTuner = rig_->hasTuner();
+    rig.tunerRefusal = rig.hasTuner ? tunerRefusal() : std::string();
     rig.receiveOnly = held_;
     rig.receiveOnlyWhy = heldWhy_;
     rig.swrTripped = rig_->swrTripped();
@@ -4879,6 +4881,11 @@ bool MainFrame::deskAction(const std::string& name, const std::string& value, ui
         bar_->autoAlc->SetValue(on);
         setAutoAlc(on);
         return true;
+    }
+    if (name == "atu-tune")
+    {
+        // The rig's antenna tuner, as the Tune button by the Ear starts it.
+        return startTuner(error);
     }
     if (name == "clear-trip")
     {

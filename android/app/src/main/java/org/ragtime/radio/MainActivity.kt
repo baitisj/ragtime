@@ -499,6 +499,16 @@ private fun HostControls(model: RadioModel, onConnected: () -> Unit, onAbout:()-
         item { Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
             Text("Pause sending");Switch(checked=state.paused,onCheckedChange={model.action("pause",it.toString())},enabled=state.ready)
         } }
+        // The desktop's antenna tuner, when Raggety sits at a desktop whose rig has one:
+        // the same Tune as the button by the desktop's Ear.
+        state.rig?.takeIf { it.hasTuner }?.let { rig-> item { Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
+            Column(Modifier.weight(1f).padding(end=12.dp)) {
+                Text("Antenna tuner")
+                Text(rig.tunerRefusal.ifEmpty { "Starts the rig's tuner at the computer. Sending waits while it matches." },
+                    style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Button(onClick={model.action("atu-tune")},enabled=rig.tunerRefusal.isEmpty(),modifier=Modifier.testTag("atu-tune")) { Text("Tune") }
+        } } }
         // Last, above the note: it is for trying Ragtime out, not for every day.
         // The switch is the demo: on starts it, off ends it, and no button
         // repeats either. Not while in a ragchew on the air, which a slip of

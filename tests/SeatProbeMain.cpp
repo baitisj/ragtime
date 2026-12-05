@@ -112,9 +112,10 @@ void summarize(const std::string& snapshot)
                 count("stations"), count("files"));
     // A desktop's rig, when the snapshot has one.
     if (const json::Value* rig = v.objectAt("rig"))
-        std::printf("  rig: dial %.0f Hz %s, can tune %s, receive only %s, SWR trip %s, Auto ALC %s\n",
+        std::printf("  rig: dial %.0f Hz %s, can tune %s, tuner %s, receive only %s, SWR trip %s, Auto ALC %s\n",
                     rig->numberAt("dial").value_or(0), rig->stringAt("band") ? rig->stringAt("band")->c_str() : "",
                     rig->boolAt("canTune").value_or(false) ? "yes" : "no",
+                    rig->boolAt("hasTuner").value_or(false) ? "yes" : "no",
                     rig->boolAt("receiveOnly").value_or(false) ? "yes" : "no",
                     rig->boolAt("swrTripped").value_or(false) ? "yes" : "no",
                     rig->boolAt("autoAlc").value_or(false) ? "on" : "off");

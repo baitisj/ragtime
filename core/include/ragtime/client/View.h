@@ -28,6 +28,8 @@ struct Rig
 {
     uint64_t dialHz = 0;              // 0: the dial isn't read
     bool canTune = false;             // a qsy would go to the rig now
+    bool hasTuner = false;            // an antenna tuner atu-tune can start,
+    std::string tunerRefusal;         // and why it won't now ("" when it will)
     bool receiveOnly = false;         // sending held, and why
     std::string receiveOnlyWhy;
     bool swrTripped = false;          // the SWR trip holds sending, and its reading

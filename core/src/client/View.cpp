@@ -105,7 +105,8 @@ std::string rigSnapshot(const Rig& rig)
 {
     std::ostringstream out;
     out << "{\"dial\":" << rig.dialHz << ",\"band\":" << json::quoted(rig.dialHz ? radio::bandOf(rig.dialHz) : std::string())
-        << ",\"canTune\":" << json::boolean(rig.canTune) << ",\"receiveOnly\":" << json::boolean(rig.receiveOnly)
+        << ",\"canTune\":" << json::boolean(rig.canTune) << ",\"hasTuner\":" << json::boolean(rig.hasTuner)
+        << ",\"tunerRefusal\":" << json::quoted(rig.tunerRefusal) << ",\"receiveOnly\":" << json::boolean(rig.receiveOnly)
         << ",\"receiveOnlyWhy\":" << json::quoted(rig.receiveOnlyWhy) << ",\"swrTripped\":" << json::boolean(rig.swrTripped)
         << ",\"swrTrip\":" << json::quoted(rig.swrTrip) << ",\"swr\":";
     if (rig.swr)

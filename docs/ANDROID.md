@@ -129,15 +129,19 @@ uploads go to. Its actions are Raggety's (`broadcast`, `session`, `call`,
 `leave`, `abort`, `pause`, `narrow`, `checkin`, the `gear` ones, the file
 ones and the uploads' sends), done as the window's own buttons do them
 but with no box asking: whoever acts is at the desk. A desktop has a rig,
-so it adds three: `qsy` (the dial in Hz, tuned as a hot frequency is,
-never while transmitting), `auto-alc` (`true` or `false`, as the
+so it adds four: `qsy` (the dial in Hz, tuned as a hot frequency is,
+never while transmitting), `atu-tune` (the rig's antenna tuner, as the
+Tune button by the Ear starts it), `auto-alc` (`true` or `false`, as the
 connection bar's box) and `clear-trip` (Settings > Clear the SWR trip,
 with no question). Its snapshot adds `rig`: `dial` (Hz, 0 when not read)
-and `band`, `canTune`, `receiveOnly` and `receiveOnlyWhy`, `swrTripped`
+and `band`, `canTune`, `hasTuner` and `tunerRefusal` (why `atu-tune`
+won't go now, or ""), `receiveOnly` and `receiveOnlyWhy`, `swrTripped`
 and `swrTrip`, `swr` (the last burst's peak, or null), `autoAlc` and
 `txLevel` (data2g-host's TXPOWER in dB, or null). Raggety on its own has
 no `rig`. A `checkin` is refused while receive only, as Request roll
-call is.
+call is. Seated at a desktop whose rig has a tuner, the Field desk shows
+Antenna tuner with Tune (`atu-tune`), greyed with the reason while the
+desktop won't start it (`Rig.kt` reads the member).
 
 **The wire** (`client::Wire` in core, `SeatWire.kt` on the phone). TCP,
 one JSON object a line, UTF-8:

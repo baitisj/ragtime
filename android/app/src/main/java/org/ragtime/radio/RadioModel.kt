@@ -57,7 +57,8 @@ internal data class RadioSnapshot(
     val active: Boolean = false, val phase: Int = 0, val incoming: Boolean = false, val sessionStatus: String = "",
     val broadcast: List<ChatRow> = emptyList(), val session: List<ChatRow> = emptyList(), val stations: List<StationRow> = emptyList(),
     val files:List<TransferRow> = emptyList(),
-    val gear: GearState = GearState()
+    val gear: GearState = GearState(),
+    val rig: RigState? = null
 ) {
     companion object {
         fun parse(text: String): RadioSnapshot {
@@ -78,7 +79,7 @@ internal data class RadioSnapshot(
                         it.getBoolean("receive"),it.getBoolean("decline"),it.getBoolean("cancel"),it.getBoolean("resume"),it.getBoolean("forget"),it.getString("error"),
                         it.optBoolean("picture"),it.optBoolean("voice"))
                 } },
-                gear=GearState.parse(j.optJSONObject("gear")))
+                gear=GearState.parse(j.optJSONObject("gear")),rig=RigState.parse(j.optJSONObject("rig")))
         }
     }
 }
