@@ -8967,3 +8967,52 @@ msgstr "La radio ne répond plus : {0}"
 #: rig/src/HamlibRig.cpp:1053
 msgid "Reading the dial failed: {0}"
 msgstr "La lecture du cadran a échoué : {0}"
+
+#: app/src/MainFrame.cpp:833
+msgid "Tune: {0}"
+msgstr "Accord : {0}"
+
+#: rig/src/HamlibRig.cpp:892
+msgid "Starting the tuner failed: {0}"
+msgstr "Le lancement du coupleur a échoué : {0}"
+
+#: app/src/MainFrame.cpp:5150
+msgid ""
+"Tuning: the rig's tuner is matching the antenna; Ragtime's bursts wait {0} s"
+msgstr ""
+"Accord : le coupleur de la radio accorde l'antenne ; les salves de Ragtime "
+"attendent {0} s"
+
+#: app/src/MainFrame.cpp:5159
+msgid "This rig has no tuner Ragtime can start (Settings > Rig)"
+msgstr ""
+"Cette radio n'a pas de coupleur que Ragtime puisse lancer (Réglages > Radio)"
+
+#: app/src/MainFrame.cpp:5160
+msgid "The tuner was started just now"
+msgstr "Le coupleur vient d'être lancé"
+
+#: app/src/MainFrame.cpp:5161
+msgid "Not while transmitting"
+msgstr "Pas pendant l'émission"
+
+#: app/src/MainFrame.cpp:5162
+msgid "Not while the SWR trip holds: clear it first (click the SWR bar)"
+msgstr ""
+"Pas tant que la protection ROS est déclenchée : réarmez-la d'abord (cliquez "
+"sur la barre ROS)"
+
+#: app/src/MainFrame.cpp:5177
+msgid ""
+"Tune: start the rig's antenna tuner (Hamlib's TUNE operation, G TUNE through "
+"rigctld). The rig keys itself while the tuner matches the antenna; Ragtime's "
+"bursts wait meanwhile"
+msgstr ""
+"Accord : lance le coupleur d'antenne de la radio (l'opération TUNE de "
+"Hamlib, G TUNE par rigctld). La radio passe en émission d'elle-même pendant "
+"que le coupleur accorde l'antenne ; les salves de Ragtime attendent pendant "
+"ce temps"
+
+#: app/src/MainFrame.cpp:5180
+msgid "Tuning: Ragtime's bursts wait {0} s more"
+msgstr "Accord : les salves de Ragtime attendent encore {0} s"

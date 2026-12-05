@@ -8834,3 +8834,50 @@ msgstr "Трансивер перестал отвечать: {0}"
 #: rig/src/HamlibRig.cpp:1053
 msgid "Reading the dial failed: {0}"
 msgstr "Не удалось прочитать шкалу: {0}"
+
+#: app/src/MainFrame.cpp:833
+msgid "Tune: {0}"
+msgstr "Согласование: {0}"
+
+#: rig/src/HamlibRig.cpp:892
+msgid "Starting the tuner failed: {0}"
+msgstr "Не удалось запустить тюнер: {0}"
+
+#: app/src/MainFrame.cpp:5150
+msgid ""
+"Tuning: the rig's tuner is matching the antenna; Ragtime's bursts wait {0} s"
+msgstr ""
+"Согласование: тюнер трансивера согласует антенну; пакеты Ragtime ждут {0} с"
+
+#: app/src/MainFrame.cpp:5159
+msgid "This rig has no tuner Ragtime can start (Settings > Rig)"
+msgstr ""
+"У этого трансивера нет тюнера, который Ragtime может запустить (Настройки > "
+"Трансивер)"
+
+#: app/src/MainFrame.cpp:5160
+msgid "The tuner was started just now"
+msgstr "Тюнер только что запущен"
+
+#: app/src/MainFrame.cpp:5161
+msgid "Not while transmitting"
+msgstr "Не во время передачи"
+
+#: app/src/MainFrame.cpp:5162
+msgid "Not while the SWR trip holds: clear it first (click the SWR bar)"
+msgstr ""
+"Не пока сработала защита по КСВ: сначала сбросьте её (щёлкните полосу КСВ)"
+
+#: app/src/MainFrame.cpp:5177
+msgid ""
+"Tune: start the rig's antenna tuner (Hamlib's TUNE operation, G TUNE through "
+"rigctld). The rig keys itself while the tuner matches the antenna; Ragtime's "
+"bursts wait meanwhile"
+msgstr ""
+"Согласование: запускает антенный тюнер трансивера (операция TUNE в Hamlib, G "
+"TUNE через rigctld). Трансивер сам переходит на передачу, пока тюнер "
+"согласует антенну; пакеты Ragtime тем временем ждут"
+
+#: app/src/MainFrame.cpp:5180
+msgid "Tuning: Ragtime's bursts wait {0} s more"
+msgstr "Согласование: пакеты Ragtime ждут ещё {0} с"

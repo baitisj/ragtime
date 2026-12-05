@@ -84,6 +84,11 @@ public:
     // Tunes the rig ("F"), between bursts: the operator picked it.
     void setFrequency(uint64_t hz);
     const std::string& tuneProblem() const { return reader_.tuneProblem(); }
+    // The rig's antenna tuner ("G ?" listed TUNE), started ("G TUNE")
+    // between bursts when the operator presses the tune button.
+    bool hasTuner() const { return up_ && reader_.hasTuner(); }
+    void startTuner();
+    const std::string& tunerProblem() const { return reader_.tunerProblem(); }
     std::optional<ragtime::radio::RigFilter> filter() const
     {
         return up_ ? reader_.filter() : std::optional<ragtime::radio::RigFilter>();

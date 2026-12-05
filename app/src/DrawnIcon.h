@@ -13,7 +13,8 @@ class wxWindow;
 // The small button icons Ragtime draws itself, in the theme's text colour
 // so they follow light and dark: the gearshift's speedometer and the file
 // buttons' floppy disk and the picture buttons' framed picture, the status bar's moon and sun, the green
-// check on Done, a watched station's bell, the Ear's ear, the microphone deck's microphone, and the plugins' plug.
+// check on Done, a watched station's bell, the Ear's ear and the tune button's antenna, the microphone deck's microphone, and the
+// plugins' plug.
 
 // Draws an icon in a square size wide at the context's origin.
 using IconDrawing = std::function<void(wxGraphicsContext& gc, double size)>;
@@ -54,6 +55,12 @@ wxString bellHtml(const wxWindow* window, int sizeDip, const wxColour& ink);
 // radio hears).
 void drawEarIcon(wxGraphicsContext& gc, double size, const wxColour& ink);
 wxBitmapBundle earIcon(const wxColour& ink, int sizeDip = 18);
+
+// An antenna with a tuning arrow across it (Jeff's drawing, 2026-12-05),
+// on the connection bar's button between the dial and the ear that starts
+// the rig's antenna tuner.
+void drawTunerIcon(wxGraphicsContext& gc, double size, const wxColour& ink);
+wxBitmapBundle tunerIcon(const wxColour& ink, int sizeDip = 18);
 
 // A microphone, on the buttons that open the microphone deck (voice
 // messages), beside the picture buttons.
