@@ -166,6 +166,17 @@ Ragtime's other files
 `~/Library/Application Support/Ragtime` on a Mac). Ragtime reads it
 again whenever it changes. A tune waits until a burst has gone.
 
+**QSY and QRT.** Picking a frequency from the list (or Custom...) asks
+whether to tell the net where you're going: Send QSY, then tune sends
+a QSY naming the new frequency on the one the net is on, and the rig
+tunes once it has gone. Station > Change frequency (QSY)... does the
+same from the menu. "Don't ask again" stops the question, and
+Settings > Station brings it back. Closing Ragtime sends a QRT first,
+so others see you've closed down (Settings > Station turns it off;
+close again to quit without waiting), and Station > Close down (QRT)
+sends one without closing. Other stations show yours as "QSY 7.110" or
+"QRT" until they hear you again, with a line in the Broadcast tab.
+
 **The gearshift.** Data2G's modes as gears, plotted by speed and the
 S/N each needs. The black dashed line is the path: the weakest station
 heard in the last 15 minutes, since a broadcast must reach them all.

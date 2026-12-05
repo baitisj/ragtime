@@ -47,6 +47,8 @@ struct StationPrefs
     std::vector<std::string> autoAccept;   // stations whose files are saved without asking
     bool sealChat = false;      // our broadcast chat is sealed too (files always are)
     bool answerRollCalls = true;    // check in by Hand to the roll calls heard
+    bool qrtOnClose = true;     // a QRT on D2G when Ragtime closes
+    bool askQsy = true;         // offer a QSY when a frequency is picked on the dial
     // A desktop notification for every message heard on D2G with the
     // window in the background; off, only for those addressed to us.
     bool notifyBroadcast = true;

@@ -21,6 +21,7 @@
 #include <wx/button.h>
 #include <wx/checkbox.h>
 #include <wx/clipbrd.h>
+#include <wx/combobox.h>
 #include <wx/config.h>
 #include <wx/datetime.h>
 #include <wx/dialog.h>
@@ -31,6 +32,7 @@
 #include <wx/log.h>
 #include <wx/menu.h>
 #include <wx/msgdlg.h>
+#include <wx/richmsgdlg.h>
 #include <wx/notifmsg.h>
 #include <wx/panel.h>
 #include <wx/persist/toplevel.h>
@@ -125,6 +127,8 @@ enum
     ID_TOOLS_ON_TOP,
     ID_MESSAGE_STATION,
     ID_CHECK_IN,
+    ID_CLOSE_DOWN,
+    ID_QSY,
     ID_PAUSE,
     ID_TAB_BROADCAST,
     ID_TAB_SESSION,
@@ -208,6 +212,10 @@ constexpr int CLOCK_MS = 1000;
 // The tune button: lit, and our bursts held, this long after the rig's
 // tuner starts (an Icom's own tuner takes a few seconds, an AH-4 longer).
 constexpr uint64_t TUNER_HOLD_MS = 10 * 1000;
+// How long closing waits for our QRT to go, and a pick on the dial for
+// our QSY, before going ahead without.
+constexpr uint64_t QRT_WAIT_MS = 20000;
+constexpr uint64_t QSY_WAIT_MS = 60000;
 // A clock tick this much late goes in the flight recorder.
 constexpr int64_t LATE_CLOCK_MS = 2000;
 constexpr int MIN_PANE = 200;
@@ -356,11 +364,8 @@ MainFrame::MainFrame()
     DialMenu::Rig dialRig;
     dialRig.dialHz = [this]() { return rig_ ? rig_->dialHz() : std::nullopt; };
     dialRig.canTune = [this]() { return rig_ && rig_->canTune(); };
-    dialRig.tune = [this](uint64_t hz, const std::string& how) { tuneRig(hz, how); };
-    dialRig.setNarrow = [this](bool narrow) {
-        host_->recorder().note(std::string("500 Hz switch ") + (narrow ? "on" : "off") + " (hot frequency)",
-                               HostConnection::nowMs());
-        setNarrow(narrow);
+    dialRig.tune = [this](uint64_t hz, std::optional<bool> narrow, const std::string& how) {
+        return dialPicked(hz, narrow, how);
     };
     dialMenu_ = std::make_unique<DialMenu>(bar_->dial, hotFrequenciesPath(), std::move(dialRig));
 
@@ -430,6 +435,25 @@ MainFrame::MainFrame()
         {
             e.Veto();
             return;
+        }
+        // A QRT first, so the net knows we've gone (Jeff, 2026-12-05);
+        // closing waits for it to go, up to QRT_WAIT_MS. Closing again
+        // meanwhile quits at once.
+        if (e.CanVeto() && !qrtDone_ && qrtBurst_ == 0 && prefs_.qrtOnClose && whyNoAnnounce().empty())
+        {
+            const uint64_t now = HostConnection::nowMs();
+            qrtBurst_ = chat_.closeDown(broadcastMode(), now);
+            if (qrtBurst_ != 0)
+            {
+                host_->recorder().note("QRT before closing", now);
+                host_->flush();
+                qrtUntilMs_ = now + QRT_WAIT_MS;
+                note_ = tr("Sending QRT before closing; close again to quit now");
+                refreshMessages();
+                showStatus();
+                e.Veto();
+                return;
+            }
         }
         // The plugins are asked to stop first, while what they send
         // through is still here.
@@ -539,6 +563,10 @@ void MainFrame::buildMenus()
     station->Append(ID_CHECK_IN, _("Request &roll call\tCtrl+I"),
                     _("Broadcasts your check-in (callsign, locator and whether you take sessions) and calls the "
                     "roll: every Ragtime that hears it checks in back by Hand"));
+    station->Append(ID_QSY, _("Change &frequency (QSY)..."),
+                    _("Tunes the rig to another frequency, telling the net where you went first"));
+    station->Append(ID_CLOSE_DOWN, _("Close &down (QRT)"),
+                    _("Broadcasts a QRT: other stations show you as closing down until they hear you again"));
     station->AppendSeparator();
     station->Append(ID_CALL, _("&Call...\tCtrl+K"), _("Starts a session (a ragchew) with the station picked in the list, "
                                                 "or one you name"));
@@ -641,6 +669,8 @@ void MainFrame::buildMenus()
     }, ID_TOOLS_ON_TOP);
     Bind(wxEVT_MENU, [this](wxCommandEvent& e) { setPaused(e.IsChecked()); }, ID_PAUSE);
     Bind(wxEVT_MENU, [this](wxCommandEvent&) { checkIn(); }, ID_CHECK_IN);
+    Bind(wxEVT_MENU, [this](wxCommandEvent&) { closeDown(); }, ID_CLOSE_DOWN);
+    Bind(wxEVT_MENU, [this](wxCommandEvent&) { changeFrequency(); }, ID_QSY);
     Bind(wxEVT_MENU, [this](wxCommandEvent&) { showWatchList(); }, ID_WATCH_LIST);
     Bind(wxEVT_MENU, [this](wxCommandEvent&) { callPrompt(); }, ID_CALL);
     Bind(wxEVT_MENU, [this](wxCommandEvent&) { leaveSession(); }, ID_LEAVE);
@@ -681,6 +711,8 @@ void MainFrame::buildMenus()
     Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent& e) { e.Enable(!pickedCall().empty()); },
          ID_MESSAGE_STATION);
     Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent& e) { e.Enable(!prefs_.callsign.empty()); }, ID_CHECK_IN);
+    Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent& e) { e.Enable(whyNoAnnounce().empty()); }, ID_CLOSE_DOWN);
+    Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent& e) { e.Enable(rig_ && rig_->canTune()); }, ID_QSY);
     Bind(wxEVT_MENU, [this](wxCommandEvent&) {
         ReportFacts facts;
         facts.callsign = prefs_.callsign;
@@ -1250,11 +1282,24 @@ void MainFrame::onHostEvents(const std::vector<Event>& events)
                 showMeters();
                 break;
             case Event::Type::Burst:
+            {
+                const bool settled = e.burstState == link::HostLink::BurstState::Sent
+                                     || e.burstState == link::HostLink::BurstState::NotSent;
                 // A burst carrying plugins' App records, settled.
-                if (plugins_ && (e.burstState == link::HostLink::BurstState::Sent
-                                 || e.burstState == link::HostLink::BurstState::NotSent))
+                if (plugins_ && settled)
                     plugins_->burstSettled(e.id, e.burstState == link::HostLink::BurstState::Sent, now);
+                // Our QSY gone: the rig tunes now.
+                if (settled && qsy_ && e.id == qsy_->burst)
+                    finishQsy(e.burstState == link::HostLink::BurstState::Sent ? std::string()
+                                                                               : tr("the QSY didn't go"));
+                // Our QRT gone: Ragtime closes now.
+                if (settled && qrtBurst_ != 0 && e.id == qrtBurst_)
+                {
+                    qrtDone_ = true;
+                    CallAfter([this]() { Close(); });
+                }
                 break;
+            }
             default:
                 break;
         }
@@ -1377,6 +1422,14 @@ void MainFrame::onClock()
         Close(true);
         return;
     }
+    // Waited long enough for our QRT, or our QSY.
+    if (qrtBurst_ != 0 && !qrtDone_ && now >= qrtUntilMs_)
+    {
+        host_->recorder().note("QRT not gone in time: closing anyway", now);
+        qrtDone_ = true;
+        CallAfter([this]() { Close(); });
+    }
+    if (qsy_ && now >= qsy_->untilMs) finishQsy(tr("the QSY hadn't gone after a minute"));
     // Never keyed with no host to say PTT OFF.
     if (host_->state() != HostConnection::State::Connected) rig_->hostLost();
     // The hot frequencies' file, read again when the operator has edited it.
@@ -2999,6 +3052,172 @@ void MainFrame::pingStation(const std::string& call)
     host_->flush();
     tabs_->SetSelection(TAB_BROADCAST);
     refreshMessages();
+}
+
+std::string MainFrame::whyNoAnnounce() const
+{
+    if (prefs_.callsign.empty() || !link_.groupOpen()) return tr("not on D2G");
+    if (held_) return tr("receive only");
+    if (paused_) return tr("sending is paused");
+    if (session_.active()) return tr("our session holds D2G");
+    return std::string();
+}
+
+void MainFrame::closeDown()
+{
+    if (!whyNoAnnounce().empty()) return;
+    const uint64_t now = HostConnection::nowMs();
+    if (chat_.closeDown(broadcastMode(), now) == 0) return;
+    host_->flush();
+    note_ = tr("QRT sent: other stations show you as closing down until they hear you again");
+    tabs_->SetSelection(TAB_BROADCAST);
+    refreshMessages();
+    showStatus();
+}
+
+bool MainFrame::dialPicked(uint64_t hz, std::optional<bool> narrow, const std::string& how)
+{
+    // The wheel's steps never ask: a kHz or ten is no QSY.
+    const std::string why = whyNoAnnounce();
+    if (how == "wheel" || !prefs_.askQsy || !why.empty())
+    {
+        qsyTo(hz, narrow, how, false);
+        return true;
+    }
+    const bool goNarrow = narrow.value_or(gearshift_.narrowOnly());
+    const std::string where =
+        broadcast::qsyWhere(hz, goNarrow ? protocol::Status::Width::Narrow : protocol::Status::Width::Wide);
+    wxRichMessageDialog ask(this,
+                            utf8(subst(tr("Tell the net you're moving to {0}?\n\nThe QSY goes on this frequency, "
+                                          "where they hear you now, and the rig tunes once it has gone."),
+                                       {where})),
+                            _("Change frequency (QSY)"), wxYES_NO | wxCANCEL | wxICON_QUESTION);
+    ask.SetYesNoCancelLabels(_("Send QSY, then tune"), _("Just tune"), _("Cancel"));
+    ask.ShowCheckBox(_("Don't ask again (Settings > Station turns it back on)"));
+    const int answer = ask.ShowModal();
+    if (answer == wxID_CANCEL) return false;
+    if (ask.IsCheckBoxChecked())
+    {
+        prefs_.askQsy = false;
+        saveStationPrefs(prefs_);
+    }
+    qsyTo(hz, narrow, how, answer == wxID_YES);
+    return true;
+}
+
+void MainFrame::changeFrequency()
+{
+    if (!rig_ || !rig_->canTune()) return;
+    const std::vector<radio::HotFrequency> hot =
+        dialMenu_ ? dialMenu_->entries() : std::vector<radio::HotFrequency>();
+    wxDialog dialog(this, wxID_ANY, _("Change frequency (QSY)"));
+    auto* top = new wxBoxSizer(wxVERTICAL);
+    top->Add(new wxStaticText(&dialog, wxID_ANY, _("New frequency (MHz, or say kHz or Hz):")), 0, wxALL, 10);
+    wxArrayString choices;
+    for (const radio::HotFrequency& f : hot)
+    {
+        std::string label = radio::formatMHz(f.hz);
+        if (f.width != radio::HotWidth::Leave) label += " \xc2\xb7 " + radio::hotWidthLabel(f.width);
+        if (!f.note.empty()) label += " \xc2\xb7 " + f.note;
+        choices.Add(utf8(label));
+    }
+    std::optional<uint64_t> dial = rig_->dialHz();
+    auto* frequency = new wxComboBox(&dialog, wxID_ANY, dial ? utf8(radio::formatMHz(*dial)) : wxString(),
+                                     wxDefaultPosition, wxSize(dialog.FromDIP(320), -1), choices, wxCB_DROPDOWN);
+    top->Add(frequency, 0, wxEXPAND | wxLEFT | wxRIGHT, 10);
+    const std::string why = whyNoAnnounce();
+    auto* announce = new wxCheckBox(&dialog, wxID_ANY, _("Send a QSY first, so the net knows where you went"));
+    announce->SetValue(why.empty());
+    announce->Enable(why.empty());
+    announce->SetToolTip(why.empty() ? _("The QSY goes on this frequency, where the net hears you now; the rig tunes "
+                                         "once it has gone, or after a minute")
+                                     : utf8(subst(tr("No QSY can go now: {0}"), {why})));
+    top->Add(announce, 0, wxALL, 10);
+    wxSizer* buttons = dialog.CreateStdDialogButtonSizer(wxOK | wxCANCEL);
+    if (auto* ok = dynamic_cast<wxButton*>(dialog.FindWindow(wxID_OK))) ok->SetLabel(_("Tune"));
+    top->Add(buttons, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 10);
+    dialog.SetSizerAndFit(top);
+    dialog.CentreOnParent();
+    frequency->SetFocus();
+    for (;;)
+    {
+        if (dialog.ShowModal() != wxID_OK) return;
+        std::optional<uint64_t> hz;
+        std::optional<bool> narrow;
+        const int picked = frequency->GetSelection();
+        if (picked != wxNOT_FOUND && (size_t)picked < hot.size() && frequency->GetValue() == choices[(size_t)picked])
+        {
+            hz = hot[(size_t)picked].hz;
+            if (hot[(size_t)picked].width != radio::HotWidth::Leave)
+                narrow = hot[(size_t)picked].width == radio::HotWidth::Narrow;
+        }
+        else
+        {
+            hz = radio::parseFrequency(std::string(frequency->GetValue().utf8_str()));
+        }
+        if (hz)
+        {
+            qsyTo(*hz, narrow, "qsy", announce->IsEnabled() && announce->GetValue());
+            return;
+        }
+        wxMessageBox(wxString::Format(_("\"%s\" isn't a frequency Ragtime can tune to. Type it in MHz, such as 7.066, or "
+                                        "say kHz or Hz, such as 7066 kHz."),
+                                      frequency->GetValue()),
+                     _("Change frequency (QSY)"), wxOK | wxICON_WARNING, &dialog);
+    }
+}
+
+void MainFrame::qsyTo(uint64_t hz, std::optional<bool> narrow, const std::string& how, bool announce)
+{
+    const uint64_t now = HostConnection::nowMs();
+    // A new pick takes the place of a QSY still waiting to go.
+    if (qsy_)
+    {
+        link_.cancel(qsy_->burst);
+        qsy_.reset();
+    }
+    if (announce && whyNoAnnounce().empty())
+    {
+        const bool goNarrow = narrow.value_or(gearshift_.narrowOnly());
+        const uint64_t burst = chat_.announceQsy(
+            hz, goNarrow ? protocol::Status::Width::Narrow : protocol::Status::Width::Wide, broadcastMode(), now);
+        if (burst != 0)
+        {
+            qsy_ = PendingQsy{hz, narrow, how, burst, now + QSY_WAIT_MS};
+            host_->recorder().note("QSY to " + std::to_string(hz) + " Hz: tuning once it has gone", now);
+            host_->flush();
+            note_ = subst(tr("Sending QSY to {0}; the rig tunes once it has gone"), {radio::formatMHz(hz)});
+            tabs_->SetSelection(TAB_BROADCAST);
+            refreshMessages();
+            showStatus();
+            return;
+        }
+        note_ = tr("The QSY couldn't be sent; tuned without it");
+    }
+    tuneRig(hz, how);
+    if (narrow)
+    {
+        host_->recorder().note(std::string("500 Hz switch ") + (*narrow ? "on" : "off") + " (" + how + ")", now);
+        setNarrow(*narrow);
+    }
+    showStatus();
+}
+
+void MainFrame::finishQsy(const std::string& why)
+{
+    if (!qsy_) return;
+    PendingQsy q = *qsy_;
+    qsy_.reset();
+    tuneRig(q.hz, q.how);
+    if (q.narrow)
+    {
+        host_->recorder().note(std::string("500 Hz switch ") + (*q.narrow ? "on" : "off") + " (" + q.how + ")",
+                               HostConnection::nowMs());
+        setNarrow(*q.narrow);
+    }
+    note_ = why.empty() ? subst(tr("QSY sent; tuned to {0}"), {radio::formatMHz(q.hz)})
+                        : subst(tr("Tuned to {0}; {1}"), {radio::formatMHz(q.hz), why});
+    showStatus();
 }
 
 std::string MainFrame::checkIn()
@@ -4880,7 +5099,11 @@ bool MainFrame::deskAction(const std::string& name, const std::string& value, ui
             error = "Ragtime can't tune the rig now";
             return false;
         }
-        tuneRig(hz, "desk");
+        // Announced as a pick on the dial would be (QRT and QSY): with
+        // Settings > Station's QSY offer on, the QSY goes on this
+        // frequency first and the rig tunes once it has gone. The phone
+        // has no question to put, so the setting is its answer.
+        qsyTo(hz, std::nullopt, "desk", prefs_.askQsy);
         return true;
     }
     if (name == "auto-alc")

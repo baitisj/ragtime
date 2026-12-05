@@ -249,6 +249,21 @@ private:
     void pingStation(const std::string& call);
     std::string whyNoPing(const std::string& call) const;
     void setPaused(bool paused);
+    // QRT and QSY on D2G (Jeff, 2026-12-05): why one can't go now, or "".
+    std::string whyNoAnnounce() const;
+    // Station > Close down (QRT).
+    void closeDown();
+    // Station > Change frequency (QSY)...
+    void changeFrequency();
+    // Tune to hz, with the 500 Hz switch set when narrow says, after a QSY
+    // naming it when announce: the tune waits until the QSY has gone (or
+    // QSY_WAIT_MS), as it goes on the frequency the net is on.
+    void qsyTo(uint64_t hz, std::optional<bool> narrow, const std::string& how, bool announce);
+    // The QSY waiting is over: tune; why says what went wrong, or "".
+    void finishQsy(const std::string& why);
+    // A frequency picked on the dial: asks whether to send a QSY first.
+    // False when the operator cancelled.
+    bool dialPicked(uint64_t hz, std::optional<bool> narrow, const std::string& how);
 
     // Broadcast files: Broadcast a file... with
     // the estimate box, each file's card on the Broadcast tab, what its
@@ -523,6 +538,22 @@ private:
     wxBitmapButton* themeButton_ = nullptr;     // light and dark, where the build can switch
 
     uint64_t broadcastFilesVersion_ = 0;
+
+    // A QSY of ours on its way, the tune waiting for it.
+    struct PendingQsy
+    {
+        uint64_t hz = 0;
+        std::optional<bool> narrow;
+        std::string how;
+        uint64_t burst = 0;
+        uint64_t untilMs = 0;
+    };
+    std::optional<PendingQsy> qsy_;
+    // Our QRT going out as Ragtime closes; closing waits for it until
+    // qrtUntilMs_.
+    uint64_t qrtBurst_ = 0;
+    uint64_t qrtUntilMs_ = 0;
+    bool qrtDone_ = false;
 
     bool paused_ = false;       // Pause sending, the operator's
     bool held_ = false;         // receive only: outside the US data segments, or the dial not known

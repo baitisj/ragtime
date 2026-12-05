@@ -288,6 +288,50 @@ void testMessageBothWays()
     CHECK_EQ(a.chat.newestItem(), (uint32_t)4);
 }
 
+// QRT and QSY (Jeff, 2026-12-05): each goes alone, says so in both tabs,
+// and the station list shows it until the station is heard again.
+void testQrtAndQsy()
+{
+    End a("TEST1", "CN87ux"), b("TEST2", "FN31pr");
+    a.link.commandUp(now);
+    b.link.commandUp(now);
+    settle(a, b);
+    a.chat.send("CQ CQ de TEST1", "", now);
+    settle(a, b);
+
+    uint64_t burst = a.chat.announceQsy(7110000, protocol::Status::Width::Narrow, "", now);
+    CHECK(burst != 0);
+    const Message* ours = a.chat.messages().empty() ? nullptr : &a.chat.messages().back();
+    CHECK(ours != nullptr && ours->kind == Message::Kind::Note && ours->ours &&
+          ours->text == "QSY to 7.110 MHz (500 Hz)");
+    settle(a, b);
+    const Message* heard = b.chat.messages().empty() ? nullptr : &b.chat.messages().back();
+    CHECK(heard != nullptr && heard->kind == Message::Kind::Note && heard->from == "TEST1" &&
+          heard->text == "QSY to 7.110 MHz (500 Hz)");
+    const broadcast::Station* s = b.stations.find("TEST1");
+    CHECK(s != nullptr);
+    if (s)
+    {
+        CHECK_EQ(b.stations.status(*s, now).word, std::string("QSY 7.110"));
+        CHECK(!b.stations.status(*s, now).filled);
+    }
+
+    // Heard here again: back.
+    now += 1000;
+    a.chat.send("back on this one", "", now);
+    settle(a, b);
+    s = b.stations.find("TEST1");
+    CHECK(s != nullptr && b.stations.status(*s, now).word == "QRV");
+
+    now += 1000;
+    CHECK(a.chat.closeDown("", now) != 0);
+    settle(a, b);
+    heard = b.chat.messages().empty() ? nullptr : &b.chat.messages().back();
+    CHECK(heard != nullptr && heard->kind == Message::Kind::Note && heard->text == "QRT, closing down");
+    s = b.stations.find("TEST1");
+    CHECK(s != nullptr && b.stations.status(*s, now).word == "QRT");
+}
+
 void testAddressedAndAcknowledged()
 {
     End a("TEST1", "CN87"), b("TEST2", "FN31");
@@ -1303,6 +1347,7 @@ int main()
     testMessageBothWays();
     testAddressedAndAcknowledged();
     testAnAckHoldsFilesOff();
+    testQrtAndQsy();
     testPingAndPong();
     testPongWaitsForItsFigure();
     testPingUnanswered();

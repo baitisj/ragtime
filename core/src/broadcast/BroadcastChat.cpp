@@ -1,6 +1,7 @@
 #include "ragtime/broadcast/BroadcastChat.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <utility>
@@ -8,6 +9,7 @@
 
 #include "ragtime/broadcast/Airtime.h"
 #include "ragtime/broadcast/BroadcastLog.h"
+#include "ragtime/broadcast/Stations.h"
 #include "ragtime/gearbox/Gearbox.h"
 #include "ragtime/radio/Bands.h"
 #include "ragtime/Translate.h"
@@ -846,6 +848,38 @@ bool BroadcastChat::announce(protocol::Status::State state, const std::string& p
     return id != 0;
 }
 
+uint64_t BroadcastChat::closeDown(const std::string& mode, uint64_t nowMs)
+{
+    if (settings_.callsign.empty()) return 0;
+    protocol::Status status;
+    status.state = protocol::Status::State::Qrt;
+    std::vector<uint8_t> frame = protocol::encodeFrame({numbering_.record(status, seconds(nowMs))});
+    if (frame.empty()) return 0;
+    uint64_t id = link_.broadcast({frame}, mode, nowMs, "QRT");
+    if (id == 0) return 0;
+    qrlOut_ = false;
+    addNote(settings_.callsign, std::string(), tr("QRT, closing down"), std::string(), true, nowMs);
+    return id;
+}
+
+uint64_t BroadcastChat::announceQsy(uint64_t hz, protocol::Status::Width width, const std::string& mode,
+                                    uint64_t nowMs)
+{
+    if (settings_.callsign.empty() || hz == 0 || hz > UINT32_MAX) return 0;
+    protocol::Status status;
+    status.state = protocol::Status::State::Qsy;
+    status.qsyHz = (uint32_t)hz;
+    status.qsyWidth = width;
+    std::vector<uint8_t> frame = protocol::encodeFrame({numbering_.record(status, seconds(nowMs))});
+    if (frame.empty()) return 0;
+    uint64_t id = link_.broadcast({frame}, mode, nowMs, "QSY");
+    if (id == 0) return 0;
+    qrlOut_ = false;
+    addNote(settings_.callsign, std::string(), subst(tr("QSY to {0}"), {qsyWhere(hz, width)}), std::string(), true,
+            nowMs);
+    return id;
+}
+
 uint64_t BroadcastChat::ping(const std::string& call, const std::string& mode, uint64_t nowMs)
 {
     std::string to = protocol::normalCallsign(call);
@@ -1392,6 +1426,18 @@ void BroadcastChat::onRecord(const protocol::Record& record, uint64_t nowMs)
     const std::string& from = record.header.callsign;
     if (from.empty() || from == settings_.callsign) return;
     calls_.insert(from);
+
+    // A station closing down or moving says so in the tab as well as in
+    // the station list.
+    if (const protocol::Status* status = record.as<protocol::Status>())
+    {
+        if (status->state == protocol::Status::State::Qrt)
+            addNote(from, std::string(), tr("QRT, closing down"), std::string(), false, nowMs);
+        else if (status->state == protocol::Status::State::Qsy)
+            addNote(from, std::string(), subst(tr("QSY to {0}"), {qsyWhere(status->qsyHz, status->qsyWidth)}),
+                    std::string(), false, nowMs);
+        return;
+    }
 
     if (const protocol::Text* text = record.as<protocol::Text>())
     {

@@ -439,6 +439,14 @@ public:
     bool announce(protocol::Status::State state, const std::string& partner, const std::string& mode,
                   uint64_t nowMs);
 
+    // A QRT (closing down) or a QSY (moving to hz, the dial on USB) to the
+    // group, alone in its burst, with a line of ours in the tab. Returns
+    // the burst, whose Sent or NotSent says it went; 0 when nothing went
+    // (no callsign, or the host took nothing). A QRL of ours still out
+    // needs no QRV after either.
+    uint64_t closeDown(const std::string& mode, uint64_t nowMs);
+    uint64_t announceQsy(uint64_t hz, protocol::Status::Width width, const std::string& mode, uint64_t nowMs);
+
     // Plugins' App records (docs/PLUGINS.md) for the group, in one burst,
     // after a Hello when one is due. Each is numbered here: a sealed one as
     // an item, handed to onItems with the burst so it is sealed. Returns

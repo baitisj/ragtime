@@ -356,6 +356,16 @@ wxWindow* SettingsDialog::stationPage(wxNotebook* book, const StationPrefs& pref
                                  "sessions, all stations at once. Not while you ragchew. Needs data2g-host with "
                                  "Hands (Data2G PR #146)."));
     broadcast->Add(answerRollCalls_, 0, wxLEFT | wxRIGHT | wxBOTTOM, 6);
+    qrtOnClose_ = new wxCheckBox(box, wxID_ANY, _("Send QRT when Ragtime closes"));
+    qrtOnClose_->SetValue(prefs.qrtOnClose);
+    qrtOnClose_->SetToolTip(_("Closing Ragtime broadcasts a QRT first, so other stations show you as closing down. "
+                            "It waits up to 20 s for it to go; close again to quit at once."));
+    broadcast->Add(qrtOnClose_, 0, wxLEFT | wxRIGHT | wxBOTTOM, 6);
+    askQsy_ = new wxCheckBox(box, wxID_ANY, _("Offer to send a QSY when I pick a frequency"));
+    askQsy_->SetValue(prefs.askQsy);
+    askQsy_->SetToolTip(_("Picking a frequency from the dial's list, or Custom..., asks whether to tell the net where "
+                        "you are going. The QSY goes on the old frequency, and the rig tunes once it has gone."));
+    broadcast->Add(askQsy_, 0, wxLEFT | wxRIGHT | wxBOTTOM, 6);
     notifyBroadcast_ = new wxCheckBox(box, wxID_ANY, _("A notification for each message heard on D2G"));
     notifyBroadcast_->SetValue(prefs.notifyBroadcast);
     notifyBroadcast_->SetToolTip(_("While Ragtime is in the background, a desktop notification says who sent a message "
@@ -1415,6 +1425,8 @@ StationPrefs SettingsDialog::prefs() const
     }
     p.sealChat = sealChat_;
     p.answerRollCalls = answerRollCalls_->GetValue();
+    p.qrtOnClose = qrtOnClose_->GetValue();
+    p.askQsy = askQsy_->GetValue();
     p.notifyBroadcast = notifyBroadcast_->GetValue();
     p.picturesAsTheyCome = pictures_->GetValue();
     p.slowRepairMinutes = slowRepair_->GetValue();

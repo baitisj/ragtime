@@ -292,6 +292,19 @@ into the APK, so rebuild it after changing them.
   back); right-click gives Edit... (`$EDITOR` in a terminal, per
   platform: `radio::editorLaunches`) and Custom... (a typed frequency);
   Ctrl with the wheel steps 1 kHz, Shift 10 kHz.
+- QRT and QSY (2026-12-05, Jeff's ask; PROTOCOL.md "Status"): Ragtime
+  sends a QRT as it closes (Settings > Station, on by default; closing
+  waits up to 20 s for it, `QRT_WAIT_MS`) and from Station > Close down
+  (QRT), `BroadcastChat::closeDown`. A pick from the dial's list or
+  Custom... asks whether to send a QSY first (Settings > Station, on by
+  default; "Don't ask again" in the question), and Station > Change
+  frequency (QSY)... picks one with the QSY ticked: the QSY (Status state
+  3, the new dial in Hz and the 500 Hz switch there,
+  `BroadcastChat::announceQsy`) goes on the old frequency, and
+  `MainFrame::qsyTo` tunes once it has gone (`QSY_WAIT_MS`, a minute, at
+  most). Heard, each puts a line in the Broadcast tab and "QRT" or
+  "QSY 7.110" in the station list until the station is heard again. A
+  signal quits at once, with no QRT.
 - Search (2026-11-25, Jeff's ask): Ctrl+F or View > Search... opens a
   Search tab after Files, there only while open (`app/src/SearchPage`).
   `search::HistorySearch` (core) reads the Broadcast log and each
