@@ -24,6 +24,7 @@
 #include "ragtime/broadcast/Seals.h"
 #include "ragtime/broadcast/Stations.h"
 #include "ragtime/broadcast/WatchList.h"
+#include "ragtime/client/Wire.h"
 #include "ragtime/deck/Meters.h"
 #include "ragtime/ear/FilterControl.h"
 #include "ragtime/files/FileRows.h"
@@ -68,6 +69,7 @@ struct PictureGear;
 struct PictureTarget;
 class RecentWorkPane;
 class RigControl;
+class SeatServer;
 class DialMenu;
 class SearchPage;
 class SessionPage;
@@ -85,7 +87,7 @@ class wxSplitterWindow;
 // With Globus off the messages take the full width, the station list
 // becomes a table, and the Globus toggle moves to the right end of the tab
 // strip, unlit.
-class MainFrame : public wxFrame
+class MainFrame : public wxFrame, private ragtime::client::Desk
 {
 public:
     MainFrame();
@@ -226,6 +228,16 @@ private:
     void saveFilesLog(bool force);
     // The newest transfer in one line, for the status bar.
     std::string transfersLine() const;
+
+    // The desktop seat (docs/ANDROID.md, "The desktop seat"): phones
+    // running Raggety, sitting at this station over the LAN, see what the
+    // window's engines hold and act through them (client::Desk).
+    void applySeat();
+    void showPhones();
+    std::string deskSnapshot(uint64_t now) override;
+    bool deskAction(const std::string& name, const std::string& value, uint64_t now, std::string& error) override;
+    std::vector<uint8_t> deskLiveBytes(const std::string& key) override;
+    std::string deskUploadFolder() override;
 
     // Broadcasts.
     bool sendTyped(const std::string& typed);
@@ -428,6 +440,10 @@ private:
     ragtime::files::SessionFiles sessionFiles_;
     ragtime::files::FileHistory history_;
     ragtime::files::FileTraffic fileTraffic_;
+    // This ragchew's finished files, for a seated phone's thread (they are
+    // in the session log for the window's own).
+    std::vector<ragtime::session::Message> sessionFileLines_;
+    std::unique_ptr<SeatServer> seat_;
 
     ConnectionBar* bar_ = nullptr;
     EarFrame* ear_ = nullptr;               // while the Ear is open

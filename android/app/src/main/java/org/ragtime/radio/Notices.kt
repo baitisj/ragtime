@@ -53,10 +53,11 @@ private fun legal(text: String)=text.trim('\n').split(Regex("\n\\s*\n")).map { N
  * Ragtime's own copyright line and MIT text, and the Apache License for the
  * libraries under it. Redo the audit when a dependency changes.
  */
-internal fun licenceParts(ragtime: String, apache: String, openjpeg: String = "", coolchic: String = "", soap: String = ""): List<NoticePart> = buildList {
+internal fun licenceParts(ragtime: String, apache: String, openjpeg: String = "", coolchic: String = "", soap: String = "",
+    sotto: String = "", kissfft: String = ""): List<NoticePart> = buildList {
     add(NoticePart(NoticePart.Kind.Title,"Open source licences"))
     add(NoticePart(NoticePart.Kind.Heading,"Ragtime"))
-    add(NoticePart(NoticePart.Kind.Paragraph,"Ragtime for Android is Ragtime's own code throughout: the engines it shares with the desktop app, and this app around them. It is free software under the MIT License."))
+    add(NoticePart(NoticePart.Kind.Paragraph,"Raggety, Ragtime for Android, is Ragtime's own code throughout: the engines it shares with the desktop app, and this app around them. It is free software under the MIT License."))
     addAll(legal(ragtime))
     // The picture codecs, built into the app's own library.
     if(openjpeg.isNotBlank()) {
@@ -70,8 +71,19 @@ internal fun licenceParts(ragtime: String, apache: String, openjpeg: String = ""
         addAll(legal(coolchic))
         if(soap.isNotBlank()) addAll(legal(soap))
     }
+    // Voice messages: sotto, a library of its own in the APK, opened at run time.
+    if(sotto.isNotBlank()) {
+        add(NoticePart(NoticePart.Kind.Heading,"sotto"))
+        add(NoticePart(NoticePart.Kind.Paragraph,"Voice clips are coded by sotto, a 2,400 bit/s vocoder, under the MIT License. It is its own library in the app, libsotto.so."))
+        addAll(legal(sotto))
+    }
+    if(kissfft.isNotBlank()) {
+        add(NoticePart(NoticePart.Kind.Heading,"KISS FFT"))
+        add(NoticePart(NoticePart.Kind.Paragraph,"sotto's Fourier transforms are Mark Borgerding's KISS FFT, built into libsotto.so, under the 3-clause BSD License."))
+        addAll(legal(kissfft))
+    }
     add(NoticePart(NoticePart.Kind.Heading,"Libraries under the Apache License 2.0"))
-    add(NoticePart(NoticePart.Kind.Bullet,"AndroidX and Jetpack Compose, with Material 3 and the Material icons. The Android Open Source Project."))
+    add(NoticePart(NoticePart.Kind.Bullet,"AndroidX and Jetpack Compose, with Material 3, the Material icons and CameraX. The Android Open Source Project."))
     add(NoticePart(NoticePart.Kind.Bullet,"The Kotlin standard library and kotlinx.coroutines. JetBrains s.r.o. and the Kotlin contributors."))
     add(NoticePart(NoticePart.Kind.Bullet,"JetBrains annotations. JetBrains s.r.o."))
     add(NoticePart(NoticePart.Kind.Bullet,"Guava's ListenableFuture. The Guava Authors."))
@@ -79,7 +91,7 @@ internal fun licenceParts(ragtime: String, apache: String, openjpeg: String = ""
     add(NoticePart(NoticePart.Kind.Heading,"Also inside"))
     add(NoticePart(NoticePart.Kind.Bullet,"The LLVM C++ runtime (libc++, libc++abi, libunwind and compiler-rt), from the Android NDK, under the Apache License 2.0 with LLVM Exceptions."))
     add(NoticePart(NoticePart.Kind.Bullet,"Coastlines, borders and lakes from Natural Earth, which are in the public domain."))
-    add(NoticePart(NoticePart.Kind.Paragraph,"Ragtime does not contain Data2G. The modem is a separate program that you run yourself."))
+    add(NoticePart(NoticePart.Kind.Paragraph,"Raggety does not contain Data2G. The modem is a separate program that you run yourself."))
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -91,7 +103,8 @@ internal fun NoticeSheet(notice: Notice, onDismiss: () -> Unit) {
         when(notice) {
             Notice.Privacy -> noticeParts(asset("privacy.md"))
             Notice.Licences -> licenceParts(asset("licenses/ragtime-mit.txt"),asset("licenses/apache-2.0.txt"),
-                asset("licenses/openjpeg.txt"),asset("licenses/coolchic-bsd-3.txt"),asset("licenses/soap-mit.txt"))
+                asset("licenses/openjpeg.txt"),asset("licenses/coolchic-bsd-3.txt"),asset("licenses/soap-mit.txt"),
+                asset("licenses/sotto-mit.txt"),asset("licenses/kissfft-bsd-3.txt"))
         }
     }
     ModalBottomSheet(onDismissRequest=onDismiss,sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true)) {

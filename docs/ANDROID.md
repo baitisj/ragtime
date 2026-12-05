@@ -1,6 +1,6 @@
-# Android
+# Android: Raggety
 
-Ragtime for Android is a phone app in Kotlin and Compose over the same
+Raggety, Ragtime for Android, is a phone app in Kotlin and Compose over the same
 C++ engines as the desktop: the protocol, the logs, the station list,
 seals and the gearshift are shared, and only the screen is new. It needs
 Android 8 or later and an ARM64 phone.
@@ -8,6 +8,8 @@ Android 8 or later and an ARM64 phone.
 Like the desktop it talks to a separately running Data2G modem and
 neither bundles nor starts one. The modem is a `data2g-host` on the
 network, or Data2G's own Android TNC, a separate app on the same phone.
+Or it sits at a desktop Ragtime on the same network and uses that
+station's engines, modem and radio ([the desktop seat](#the-desktop-seat)).
 
 Building and testing are in [android/README.md](../android/README.md).
 
@@ -16,14 +18,21 @@ Building and testing are in [android/README.md](../android/README.md).
 - Broadcast on D2G, with `@CALL` and acknowledgements, and a ragchew with
   one station, started with Call and ended with Leave.
 - Session files and broadcast files up to 300 KB, with seals and repair.
-- Inline pictures, received and sent.
+- Inline pictures, received and sent, from the photo picker or the
+  camera, in JPEG 2000 or Cool-chic.
 - The gearshift, where the modem gives thresholds.
 - Request roll call.
 - Notifications of calls, `@` lines, ragchew lines and file offers while
   the app is out of sight.
+- Reading the net aloud, each station in a voice of its own, and
+  dictation into the message line.
+- Voice messages, recorded, sent and played, coded with sotto.
 - Demo mode: simulated stations, to try it with no modem.
+- The desktop seat: a second screen for a desktop Ragtime at the shack,
+  over the LAN.
 
-Not yet: voice (a clip arrives as a plain file), reactions, editing a
+Not yet: a voice clip playing while it arrives (it plays once whole),
+reactions, editing a
 line already sent, refusing a call, the dial and rig control, the Ear,
 Globus and Recent work. The app's Hello says what it takes (text,
 status, seals, pings and files), so other stations send it nothing it
@@ -77,18 +86,106 @@ next call refused. A process that Android kills cannot do that; started
 again, Ragtime waits for Connect and never calls the partner back by
 itself.
 
+## The desktop seat
+
+The phone can be a second screen for a desktop Ragtime: the desktop
+keeps the engines, data2g-host, the radio and the history, and Raggety
+shows that station's snapshot and sends its actions over the LAN. It is
+off by default on the desktop.
+
+**On the desktop.** Settings > Station > Phones has "Let phones sit at
+this station" and the TCP port, 8340 by default. Phones... (also View >
+Phones...) shows the pairing code, six digits, and the phones paired,
+with Forget. Pairing works only while that window is open, and the code
+changes after each phone pairs; five wrong codes close pairing until
+the window is opened again. While the seat is on, the desktop answers
+mDNS for `_ragtime._tcp` (`client::Mdns`, a small responder in
+`app/src/SeatServer`), so a phone finds it with no address typed. A
+desktop with no network address to give, or one whose UDP port 5353 is
+taken, says so in Phones..., and the address is typed instead. Up to four
+phones sit at once.
+
+**On the phone.** Settings has "Data2G modem" and "A Ragtime on a
+computer". The second lists the computers found on the network (Android's
+`NsdManager`, `DeskFinder.kt`), or takes an address and port, and the code
+the first time. After that the phone keeps a token for that computer and
+comes back without one; Forget, or the desktop forgetting the phone, asks
+for a code again. The station's callsign is the desktop's. Disconnecting
+leaves the desktop's ragchew alone: it is the desktop's.
+
+**What goes where.** Everything the screen shows comes from the desktop's
+snapshot, the same JSON a phone's own engines give (`client::snapshot`,
+shared by `client::Station` and the desktop's `MainFrame`). A file, a
+picture or a voice clip made on the phone (the picture coded on the phone,
+JPEG 2000 or Cool-chic, the clip coded with sotto) is uploaded first, to
+the desktop's `seat-uploads` folder, and sent from there; a picture,
+voice clip or file the desktop has comes back by its path when the phone
+shows, plays or saves it. Files the desktop receives go to its own
+received folder.
+
+**The wire** (`client::Wire` in core, `SeatWire.kt` on the phone). TCP,
+one JSON object a line, UTF-8:
+
+| From | Message | What |
+|---|---|---|
+| desktop | `hello` | `seat` (1), `program`, `call`, `nonce` (32 hex), `pairing` |
+| phone | `pair` | `name`, `nonce`, `proof` = HMAC(code, `pair|`server nonce`|`phone nonce) |
+| phone | `resume` | `id`, `nonce`, `proof` = HMAC(token, `resume|`server nonce`|`phone nonce) |
+| desktop | `welcome` | `id`, `proof` = HMAC(token, `server|`phone nonce`|`server nonce) |
+| desktop | `refused` | `why`, and `reason`: `not-paired` (forget the token and pair again), `wrong-code`, `pairing-closed` or `protocol`; the connection then closes |
+| desktop | `snap` | `rev`, and `whole` with `snapshot`, or `base` (the last `rev`) with `changed`, the snapshot's top-level members that changed |
+| phone | `resync` | a `snap` that didn't follow on: the whole snapshot again (asked once; parts are let go until it comes) |
+| phone | `act` | `id`, `name`, `value`: an action as Raggety names them |
+| desktop | `done` | `id`, `ok`, `error`, after the `snap` showing what the action did |
+| phone | `get` | `id`, `key` (`s:ID`, `b:ID` or `p:PATH`), `from` |
+| desktop | `bytes` | `id`, `total`, `from`, `data` (base64, 48 KB a chunk), `last`, or `error` |
+| phone | `put` | `id`, `name`, `size`, `from`, `data`, `last`: an upload, 300 KB at most |
+| desktop | `put-done` | `id`, `ok`, `error`, `path` (on the desktop) |
+| either | `ping`, `pong`, `bye` | a ping after 15 s quiet; 45 s of silence ends it |
+
+HMAC is HMAC-SHA256 in lower-case hex, keyed with the code's digits or
+the token's hex as text. On pairing both ends derive the token as
+HMAC(code, `token|`server nonce`|`phone nonce); neither the code nor the
+token crosses the wire, and the desktop's proof shows the phone it knew
+the code too. A phone refuses a desktop whose `seat` isn't its own. The
+desktop sends the snapshot at most four times a second, only when it
+changed, and whole when a member has gone. It lets a phone go that
+hasn't paired or resumed 10 s after connecting, sends a line over 1 MB,
+or is forgotten in Phones... while seated; an upload refused at its
+first chunk is answered once. It serves a `p:` path only if a snapshot
+it sent that phone named it, and sends a file on a phone's say-so only
+from its upload folder.
+
+Nothing is encrypted, which keeps to the spirit of the rule against
+encrypting on the air and is fine on a home network. It also means that
+someone recording the pairing exchange could try the million codes
+against it and learn the token: pair on a network you trust, and Forget
+a phone you no longer use.
+
+**The bench.** `build/tests/ragtime_seat_probe` is a phone without a
+phone: `--find` asks mDNS, `--code` pairs, `--id` and `--token` come
+back, `--say` and `--send-file` act. Point it at a desktop Ragtime on
+`ragtime_fake_air` with the seat on (`[Seat] On=1` in its `--config`
+file). `ragtime_client_seat_test` (ctest) runs the wire with a Station as
+the desk.
+
 ## How it is built
 
-- **The adapter.** `platform/android/AndroidClient` holds the engines
+- **The station.** Core's `client::Station` (`core/src/client/`) holds the engines
   (`HostLink`, `BroadcastChat`, `SessionChat`, `Seals`, `BroadcastFiles`,
   `FileTraffic`, `Stations` and the gearshift) and is socket-free, as
   they are. It takes the bytes that came from the modem and gives back
   the bytes to send, hands the screen one JSON snapshot of everything it
   shows, and takes what the operator does as short strings.
-- **JNI.** `android/app/src/main/cpp/` builds the core, the picture
-  codecs and the adapter into `libragtime_jni.so`.
-- **The worker.** In Kotlin one thread owns the engine and the three
-  nonblocking TCP streams (`HostTransport`, `RadioModel`). Partial writes
+- **JNI.** `android/app/src/main/cpp/` builds the core (the Station
+  with it), the picture codecs and `platform/android/` into
+  `libragtime_jni.so`, and, beside it, `libsotto.so`
+  (`cmake/FetchSotto.cmake`, below).
+- **The worker.** In Kotlin one thread owns the seat (`Seat.kt`):
+  where the engines are, and how the modem is reached. `LocalSeat` has
+  the engines in the app with the three nonblocking TCP streams
+  (`HostTransport`), stepped by `RadioModel`; `RemoteSeat` is sitting at
+  a desktop Ragtime (above). Partial writes
   stay queued. A failed KISS or command stream reconnects both, after 2,
   4, 8, 15 and then 30 seconds; the session data stream retries by
   itself every 5 seconds.
@@ -120,14 +217,45 @@ and sharper as more of it comes. Up to 64 KB it comes without asking;
 bigger ones wait for Receive like any file. A tap shows it alone, with
 pinch to zoom.
 
-To send one, the + beside the entry line offers Picture. Android's photo
-picker needs no permission, and Android itself reads whatever it can
-(JPEG, PNG, WebP, HEIF, GIF, BMP), the right way up. A sheet shows the
-picture as the far end will see it, decoded from the very bytes that
-will go, with its longest side (320, 640 or 1024) and its size on the
-air (4, 8, 16 or 32 KB) to choose, and for a broadcast about how long it
-will take in the gear in effect. It is shrunk with the desktop's
-downscaler and sent as progressive JPEG 2000.
+To send one, the + beside the entry line offers Picture and Camera.
+Android's photo picker needs no permission, and Android itself reads
+whatever it can (JPEG, PNG, WebP, HEIF, GIF, BMP), the right way up.
+Camera takes one still with CameraX (`Camera.kt`), turned the right way
+up, straight into the sheet; nothing is saved to the phone's gallery,
+and the camera permission is asked the first time Camera is picked. A
+phone with no camera has no Camera item.
+
+A sheet shows the picture as the far end will see it, decoded from the
+very bytes that will go, with its crop, its codec, its longest side
+(320, 640 or 1024) and its size on the air (4, 8, 16 or 32 KB) to
+choose, and for a broadcast about how long it will take in the gear in
+effect. It is shrunk with the desktop's downscaler.
+
+**Crops.** Whole, Square and Subject, one tap each (core's
+`picture/Crop`). Neither crop knows what is in the picture; both go by
+where it is busy, on a grid of at most 64 cells along the longer side:
+the edges' strength and each cell's distance in colour from the
+picture's mean, a little weighted to the middle and blurred. Square is
+the biggest square, slid along the long side to where what stands out
+from the background (the grid over its median) sums most, weighed more
+near the square's own middle so the subject lands there. Subject is a
+box from the 8th to the 92nd hundredth of that each way, with a margin
+of a tenth, at least 40% of the shorter side, between 1:2 and 2:1; a
+picture with nothing standing out stays whole.
+
+**Codecs.** JPEG 2000, the default, is coded at once, progressive. Cool-
+chic fits a small network to the one picture, sharper for its bytes,
+and takes minutes of CPU, so it starts at 320 pixels on the long side.
+The fit runs on a native thread of its own (`CoolChicFit` in
+`platform/android/AndroidPictures`, the desktop's own encoder) while
+`FitService`, a foreground service of its own, keeps the phone awake
+and shows its progress in a notification with Stop, so it carries on
+with the screen off or Raggety out of sight. The sheet's preview is
+the picture as the fit has it, every second or so, as the desktop's
+Reception Preview is; settings wait while it fits, Stop keeps the sheet
+with Fit again, and a quiet notice says when the picture is ready if
+Raggety was out of sight. The file is named `.rcc`, as the desktop
+names it; the far end tells the kinds apart by their bytes.
 
 The codecs are the desktop's own (`image/`): OpenJPEG, built into the
 app's library (`cmake/FetchOpenJpeg.cmake`), and the Cool-chic port.
@@ -135,17 +263,25 @@ app's library (`cmake/FetchOpenJpeg.cmake`), and the Cool-chic port.
 out. A picture is decoded on a thread of its own, since a Cool-chic one
 takes seconds.
 
-Not there: sending Cool-chic (fitting one takes minutes of CPU), and the
-stop sign for a picture that is good enough. A picture that is one flat
-colour is not sent: it codes to so few bytes that the shared codec takes
-it for a picture not yet arrived.
+**Out loud.** With Read aloud on, a picture arriving is told once, in
+the narrator's voice, as it starts to come ("K 7 Q T H sent a picture,
+8 kilobytes"): on D2G with Everything, in a ragchew with To me too. A
+long press on a picture offers Describe, which reads the sender's
+caption: the line the sender wrote nearest to it, before or after,
+within two minutes, in the sender's own voice (`Captions` in
+`Speech.kt`). Raggety never guesses at what is in a picture; with no
+such line the narrator says the sender sent no words with it.
+
+Not there: the stop sign for a picture that is good enough. A picture
+that is one flat colour is not sent: it codes to so few bytes that the
+shared codec takes it for a picture not yet arrived.
 
 ## Gearshift
 
 The desktop's gearshift (`core/src/gearbox/`) picks the mode the phone's
 broadcasts go in: lines, check-ins, files and pictures on D2G, and the
 gears a seal's repairs may use. It is fed as the desktop feeds it
-(`platform/android/AndroidGear.cpp`): the modem's `MODES` with their
+(`core/src/client/StationGear.cpp`): the modem's `MODES` with their
 thresholds, the weakest station heard in 15 minutes, and the 500 Hz
 switch. A ragchew's speed is the modem's own affair.
 
@@ -187,6 +323,92 @@ last.
 Settings has the switch, "Notify me of calls and messages", on by
 default. When Android itself is blocking Ragtime's notifications the
 switch says so and offers Android's settings.
+
+## Speech
+
+Raggety reads the net aloud with the phone's own text-to-speech engine,
+in sight or not. Settings > Read aloud picks how much: Off, To me (the
+ragchew, and Broadcast lines addressed to the operator; the default) or
+Everything (every Broadcast line too). The operator's own lines are
+never read, nor what was on the screen when the connection started, nor
+what a new ragchew reads back from its log, and a burst of lines at
+once is cut to its last six. Hush, in the top bar while something is
+being said, stops it and drops what waits. Other sound ducks while a
+line is said.
+
+Each line goes through core's `speech::Lexicon` first
+(`core/include/ragtime/speech/Lexicon.h`): a callsign is spelled ("K C
+2 G", or "Kilo Charlie Two Golf" with "Spell callsigns phonetically"
+on), `@KC2G` is "to K C 2 G", a Q code is spelled, and the common
+abbreviations are said in full ("FB" is "fine business", "73" is
+"seventy-three"). A station's call is said before its line unless it
+said the line before too, in the same place and in the last two
+minutes. A line to another station says so ("to W 1 A W").
+
+**Voice actors.** Each station is read by an actor of its own, so
+stations can be told apart by ear on a busy net (`Speech.kt`, with
+`Speaker.kt` doing the speaking). An actor is one of the engine's
+voices on the phone (never one that needs the network) in the phone's
+language and any accent of it, at one of six pitches and three paces.
+The engine's own voice as it stands is the narrator's, for Raggety's
+own words ("K 7 Q T H called you", "K 7 Q T H sent a picture"), and
+plays no station. A new station
+gets the best actor that no station heard in the last month plays,
+else one that no station heard in the last hour plays: every voice at
+its own pitch and pace first, then the other pitches and paces. Where
+it starts among the voices comes from the callsign (FNV-1a), so a
+station tends to sound the same on every phone. A station keeps its
+actor from day to day (`cast.json` in the app's files) unless another
+station heard in the last hour has it. Settings > Voice actors... lists
+the stations with how each sounds; Hear says "This is" and the call in
+that voice, Next picks the next actor and keeps it for that station,
+and Auto lets Raggety cast it again. An actor the operator picked is
+nobody else's.
+
+**Dictation.** The microphone button beside the message line listens
+for one utterance with the phone's speech recogniser (`Dictation.kt`),
+on the phone where Android can (12 and later), told to expect the
+phonetic alphabet, the commands and the calls about (Android 13 and
+later). The words so far show under the line. What it heard goes
+through `speech::fromDictation` ("kilo charlie two golf" is KC2G, "at"
+before a call is `@`, "seventy three" is 73) and is added to the draft;
+nothing is sent by dictating. Said on their own, three phrases are
+commands: "send it" presses Send (and the narrator says "Sent"),
+"scratch that" clears the draft, and "read it back" has the narrator
+read the draft. Reading aloud stops while it listens. The microphone
+permission is asked for the first time the button is pressed.
+
+## Voice
+
+Voice messages are the desktop's (docs/PROTOCOL.md, "Voice"): a clip
+is a `.sot` file of sotto's frames, file kind `0x03`, sent and
+repaired as any file. The + beside the entry line has Voice clip, which
+opens a sheet: the Rate (2400, 1200, 600 or 400 bit/s, codecs 2 to 5;
+the last one picked is kept), Record and Stop, the clip's length and
+bytes, Hear it (the clip decoded from the very bytes that will go, as
+the far end will hear it), Send and Throw away. On Broadcast the clip
+goes to the net; in a ragchew it is offered to the partner. A clip is
+at most five minutes. A clip of nothing but silence is not sent.
+
+The microphone is read at the best rate the phone gives (48 kHz where
+it can) with Android's noise suppressor on where the phone has one, then
+the clip goes through core's `voice::Chain` (the high-pass, the
+leveller and the limiter, aimed at sotto's levels; the desktop's
+RNNoise is not in the app) and sotto's encoder at 16 kHz. A voice clip
+among the messages, or on a Files card, has Play once its file is
+whole; it plays at 16 kHz through the speaker, and reading aloud stops
+while it does. Clips playing as they arrive, the desktop's
+`voice::ArrivalPlayer`, are still to come.
+
+**sotto in the APK.** sotto is MIT, with KISS FFT (BSD-3) built in, and
+needs only libm. As on the desktop it is a library of its own, never
+linked into Raggety: `cmake/FetchSotto.cmake` fetches sotto with git at
+the commit `packaging/sotto.sh` pins and builds `libsotto.so` as sotto's
+own Makefile does for `VARIANT=v3.8` (the same sources, defines and
+`-ffp-contract=off`, so its frames match every other Ragtime's). `voice::Sotto`
+opens `libsotto.so` at run time from the app's own library folder, and
+takes it only if it says "sotto v3.8, shape 9-9-8-8". A build without it
+says so in the voice sheet.
 
 ## Demo mode
 

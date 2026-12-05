@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -98,6 +99,8 @@ private fun RadioApp(model: RadioModel) {
         picturePicker.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
     }
     var attach by remember { mutableStateOf(false) }
+    // The camera (Camera.kt): open while this holds where its still goes ("" for D2G).
+    var camera by remember { mutableStateOf<String?>(null) }
     var gears by rememberSaveable { mutableStateOf(false) }
     val saver=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri:Uri?->
         if(uri!=null)model.exportFile(exportPath,exportName,uri)
@@ -108,6 +111,60 @@ private fun RadioApp(model: RadioModel) {
     fun pickFile(target:String) { pickTarget=target;pickStation=model.settings.call;picker.launch(arrayOf("*/*")) }
     fun saveFile(row:TransferRow) { exportPath=row.path;exportName=row.name;saver.launch(row.name) }
     val chat=view=="Conversations"||view=="Field desk"
+    fun send(sendingThread:String) {
+        val draft=if(sendingThread=="Broadcast")broadcastDraft else sessionDraft
+        if(draft.isBlank())return
+        model.action(if(sendingThread=="Broadcast")"broadcast" else "session",draft) { ok ->
+            if(ok) { if(sendingThread=="Broadcast"&&broadcastDraft==draft)broadcastDraft="" else if(sendingThread=="Ragchew"&&sessionDraft==draft)sessionDraft="" }
+        }
+    }
+    // Dictation into the entry line (Dictation.kt). It only fills the draft;
+    // "send it", said on its own, is the operator pressing Send.
+    val context=LocalContext.current
+    val hasCamera=remember { context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY) }
+    val dictation=remember { Dictation(context) }
+    DisposableEffect(Unit) { onDispose { dictation.cancel() } }
+    var listening by remember { mutableStateOf(false) }
+    var heardSoFar by remember { mutableStateOf("") }
+    var dictationNote by remember { mutableStateOf("") }
+    fun listen() {
+        if(!dictation.available()) { dictationNote="This phone has no speech recogniser";return }
+        model.hush()
+        val into=thread
+        val ready=state.ready&&(into=="Broadcast"||state.phase==2)
+        listening=true;heardSoFar="";dictationNote=""
+        dictation.listen(state.stations.map { it.call }+state.peer,partial={ heardSoFar=it },heard={ words,spoken->
+            listening=false;heardSoFar=""
+            val current=if(into=="Broadcast")broadcastDraft else sessionDraft
+            when(spoken) {
+                Spoken.Words -> {
+                    val joined=DictationText.join(current,words)
+                    if(joined.toByteArray().size>2000)dictationNote="That would make the line too long"
+                    else if(into=="Broadcast")broadcastDraft=joined else sessionDraft=joined
+                }
+                Spoken.Scratch -> { if(into=="Broadcast")broadcastDraft="" else sessionDraft="";dictationNote="Scratched" }
+                Spoken.ReadBack -> model.readBack(current.ifBlank { "Nothing to read." })
+                Spoken.Send -> if(current.isBlank())model.readBack("Nothing to send.")
+                    else if(!ready)model.readBack("Not sent: there is no connection.")
+                    else { send(into);model.readBack("Sent.") }
+            }
+        },failed={ listening=false;heardSoFar="";dictationNote=it })
+    }
+    val microphone=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted->
+        if(granted)listen() else dictationNote="Raggety needs the microphone to take dictation"
+    }
+    val voiceMicrophone=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted->
+        if(!granted) { model.cancelVoice();dictationNote="Raggety needs the microphone to record a voice clip" }
+    }
+    // Asked the first time the camera is wanted, and never before.
+    val cameraPermission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted->
+        if(granted)camera=pickTarget else dictationNote="Raggety needs the camera to take a picture"
+    }
+    fun openCamera(target:String) {
+        pickTarget=target;pickStation=model.settings.call
+        if(androidx.core.content.ContextCompat.checkSelfPermission(context,Manifest.permission.CAMERA)==android.content.pm.PackageManager.PERMISSION_GRANTED)camera=target
+        else cameraPermission.launch(Manifest.permission.CAMERA)
+    }
     // A notification's tap lands on what it was about.
     LaunchedEffect(model.openRequest) {
         when(model.openRequest) {
@@ -125,6 +182,8 @@ private fun RadioApp(model: RadioModel) {
             // Demo mode says so across the very top, status bar and all.
             if(demo) DemoBanner(onClick={radio=true})
             TopAppBar(windowInsets=if(demo)WindowInsets(0,0,0,0) else TopAppBarDefaults.windowInsets,title={Text(view)},navigationIcon={if(returnTo!=null)IconButton(onClick={view=returnTo!!;returnTo=null}){Icon(Icons.Default.ArrowBack,"Back to $returnTo")}},actions={
+                // Reading aloud stops at once, and what waits to be read is dropped.
+                if(model.speaking)TextButton(onClick={model.hush()},modifier=Modifier.testTag("hush")) { Text("Hush") }
                 IconButton(onClick={radio=true}) { Icon(Icons.Default.Settings,"Settings") }
             })
             Surface(color=MaterialTheme.colorScheme.surfaceContainer) {
@@ -205,7 +264,7 @@ private fun RadioApp(model: RadioModel) {
                 LaunchedEffect(thread,rows.lastOrNull()?.id) { if(rows.isNotEmpty())listState.scrollToItem(rows.lastIndex) }
                 LazyColumn(Modifier.weight(1f).fillMaxWidth(),state=listState,contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(if(view=="Field desk")8.dp else 16.dp)) {
                     if(rows.isEmpty())item { Text(if(thread=="Broadcast")"Broadcast messages will appear here. @CALL addresses a station on the public net." else "Session history appears here when you call a station.",color=MaterialTheme.colorScheme.onSurfaceVariant) }
-                    items(rows,key={it.id}) { row -> MessageRow(row,view=="Field desk",model,state.files) { view="Files";returnTo=null } }
+                    items(rows,key={it.id}) { row -> MessageRow(row,thread,view=="Field desk",model,state.files) { view="Files";returnTo=null } }
                 }
                 val canSend=state.ready && (thread=="Broadcast"||state.phase==2)
                 Row(Modifier.fillMaxWidth().padding(12.dp),verticalAlignment=Alignment.Bottom,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -214,20 +273,30 @@ private fun RadioApp(model: RadioModel) {
                         DropdownMenu(expanded=attach,onDismissRequest={attach=false}) {
                             val target=if(thread=="Broadcast")"" else state.peer
                             DropdownMenuItem(text={Text("Picture")},onClick={attach=false;pickPicture(target)})
+                            if(hasCamera)DropdownMenuItem(text={Text("Camera")},onClick={attach=false;openCamera(target)},modifier=Modifier.testTag("attach-camera"))
                             DropdownMenuItem(text={Text("File")},onClick={attach=false;pickFile(target)})
+                            DropdownMenuItem(text={Text("Voice clip")},onClick={
+                                attach=false;model.startVoice(target,model.settings.call)
+                                if(androidx.core.content.ContextCompat.checkSelfPermission(context,Manifest.permission.RECORD_AUDIO)!=android.content.pm.PackageManager.PERMISSION_GRANTED)
+                                    voiceMicrophone.launch(Manifest.permission.RECORD_AUDIO)
+                            })
                         }
                     }
                     OutlinedTextField(value=if(thread=="Broadcast")broadcastDraft else sessionDraft,
                         onValueChange={if(it.toByteArray().size<=2000){if(thread=="Broadcast")broadcastDraft=it else sessionDraft=it}},
                         modifier=Modifier.weight(1f),maxLines=4,label={Text(if(thread=="Broadcast")"To everyone on D2G" else "To ${state.peer.ifEmpty { "station" }}")})
                     val draft=if(thread=="Broadcast")broadcastDraft else sessionDraft
-                    FilledIconButton(enabled=canSend&&draft.isNotBlank(),onClick={
-                        val sendingThread=thread
-                        model.action(if(sendingThread=="Broadcast")"broadcast" else "session",draft) { ok ->
-                            if(ok) { if(sendingThread=="Broadcast"&&broadcastDraft==draft)broadcastDraft="" else if(sendingThread=="Ragchew"&&sessionDraft==draft)sessionDraft="" }
-                        }
-                    }) { Icon(Icons.Default.Send,"Send message") }
+                    val mic=painterResource(R.drawable.ic_mic)
+                    if(listening)FilledTonalIconButton(onClick={dictation.stop()},modifier=Modifier.testTag("dictate")) { Icon(mic,"Stop dictating") }
+                    else IconButton(onClick={
+                        if(androidx.core.content.ContextCompat.checkSelfPermission(context,Manifest.permission.RECORD_AUDIO)==android.content.pm.PackageManager.PERMISSION_GRANTED)listen()
+                        else microphone.launch(Manifest.permission.RECORD_AUDIO)
+                    },modifier=Modifier.testTag("dictate")) { Icon(mic,"Dictate") }
+                    FilledIconButton(enabled=canSend&&draft.isNotBlank(),onClick={ send(thread) }) { Icon(Icons.Default.Send,"Send message") }
                 }
+                if(listening||dictationNote.isNotEmpty())
+                    Text(if(listening)"Listening… $heardSoFar" else dictationNote,Modifier.fillMaxWidth().padding(start=16.dp,end=16.dp,bottom=8.dp),
+                        style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=2)
             } else {
                 FilesPage(model,onPick={pickFile(it)},onSave={saveFile(it)})
             }
@@ -236,6 +305,9 @@ private fun RadioApp(model: RadioModel) {
     // Material's sheet falls back to its half-open stop whenever its content
     // changes height, as the Demo mode switch makes it: this form has no
     // half-open stop to fall back to.
+    camera?.let { target ->
+        CameraCapture(onTaken={ still -> camera=null;model.pictureFrom(still,Camera.stillName(),target,pickStation) },onClose={ camera=null })
+    }
     if(radio) ModalBottomSheet(onDismissRequest={radio=false},sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true)) {
         HostControls(model,onConnected={
             radio=false;tips=true
@@ -244,6 +316,7 @@ private fun RadioApp(model: RadioModel) {
             onAskNotifications={ if(Build.VERSION.SDK_INT>=33)notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS) })
     }
     model.pictureDraft?.let { PictureSheet(model,it) }
+    model.voiceDraft?.let { VoiceSheet(model,it) }
     if(gears) GearSheet(model) { gears=false }
     if(about) AboutRagtime(onNotice={notice=it}) { about=false }
     notice?.let { NoticeSheet(it) { notice=null } }
@@ -281,7 +354,7 @@ private fun FieldStatus(state: RadioSnapshot, onGear: () -> Unit) {
 }
 
 @Composable
-private fun MessageRow(row: ChatRow, compact: Boolean, model: RadioModel, files: List<TransferRow>, onFile:()->Unit) {
+private fun MessageRow(row: ChatRow, place: String, compact: Boolean, model: RadioModel, files: List<TransferRow>, onFile:()->Unit) {
     if(row.kind==2) { HorizontalDivider();return }
     val clock=remember { SimpleDateFormat("HH:mm",Locale.ROOT).apply { timeZone=TimeZone.getTimeZone("UTC") } }
     Surface(color=if(row.ours&&!compact)MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,shape=MaterialTheme.shapes.medium) {
@@ -293,13 +366,17 @@ private fun MessageRow(row: ChatRow, compact: Boolean, model: RadioModel, files:
             Text((if(row.to.isNotEmpty())"@${row.to} " else "")+row.text)
             // An inline picture, under its line: sharper each time more of it has come.
             if(row.pictureSource.isNotEmpty()) InlinePicture(model,row.pictureSource,
-                files.firstOrNull { it.key==row.file }?.done ?: 1L,"Picture from ${row.from}",maxWidth=if(compact)160 else 280)
+                files.firstOrNull { it.key==row.file }?.done ?: 1L,"Picture from ${row.from}",maxWidth=if(compact)160 else 280,
+                onDescribe={ model.describePicture(row,place) })
+            // A voice clip, once its file is whole.
+            if(row.voice&&row.path.isNotEmpty()) VoiceButton(model,row.path)
             if(row.kind==1)TextButton(onClick=onFile) { Text("View in Files") }
             if(row.state.isNotEmpty())Text(row.state,style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HostControls(model: RadioModel, onConnected: () -> Unit, onAbout:()->Unit, onPrivacy:()->Unit, asked:Int, onAskNotifications:()->Unit) {
     val state=model.snapshot
@@ -308,6 +385,12 @@ private fun HostControls(model: RadioModel, onConnected: () -> Unit, onAbout:()-
     var locator by rememberSaveable { mutableStateOf(model.settings.locator) }
     var kiss by rememberSaveable { mutableStateOf(model.settings.kiss.toString()) }
     var command by rememberSaveable { mutableStateOf(model.settings.command.toString()) }
+    // Where the engines are: Raggety's own, to a Data2G modem, or a desktop
+    // Ragtime's, sitting at it over the LAN.
+    var desk by rememberSaveable { mutableStateOf(model.settings.desk) }
+    var deskHost by rememberSaveable { mutableStateOf(model.settings.deskHost) }
+    var deskPort by rememberSaveable { mutableStateOf(model.settings.deskPort.toString()) }
+    var code by rememberSaveable { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
     var demoError by remember { mutableStateOf("") }
     // The switch shows what is so: on while the demo runs, however it was
@@ -317,32 +400,47 @@ private fun HostControls(model: RadioModel, onConnected: () -> Unit, onAbout:()-
     LazyColumn(Modifier.fillMaxWidth().imePadding(),contentPadding=PaddingValues(start=24.dp,end=24.dp,bottom=32.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
         item { Text("Settings",style=MaterialTheme.typography.headlineSmall) }
         item {
-            Text("Ragtime Android ${BuildConfig.VERSION_NAME} · build ${BuildConfig.VERSION_CODE}",style=MaterialTheme.typography.bodySmall)
-            TextButton(onClick=onAbout) { Text("About Ragtime & release notes") }
+            Text("Raggety ${BuildConfig.VERSION_NAME} · build ${BuildConfig.VERSION_CODE}",style=MaterialTheme.typography.bodySmall)
+            TextButton(onClick=onAbout) { Text("About Raggety & release notes") }
         }
-        item { Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+        item { Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected=!desk,enabled=!demo,onClick={desk=false;error=""},label={Text("Data2G modem")},modifier=Modifier.testTag("seat-modem"))
+            FilterChip(selected=desk,enabled=!demo,onClick={desk=true;error=""},label={Text("A Ragtime on a computer")},modifier=Modifier.testTag("seat-desk"))
+        } }
+        if(desk&&!demo) {
+            item { DeskControls(model,deskHost,{deskHost=it},deskPort,{deskPort=it},code,{code=it}) }
+            if(error.isNotEmpty())item { Text(error,color=MaterialTheme.colorScheme.error) }
+            item { Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                Button(onClick={try {
+                    model.connect(HostSettings(host,call,locator,kiss.toIntOrNull()?:0,command.toIntOrNull()?:0,false,true,deskHost,deskPort.toIntOrNull()?:0,code))
+                    code="";onConnected()
+                } catch(e:IllegalArgumentException){error=e.message?:"Check settings"}}) { Text("Connect") }
+                OutlinedButton(onClick={model.disconnect()},enabled=state.connection!="Disconnected") { Text("Disconnect") }
+            } }
+        }
+        if(!desk||demo)item { Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
             OutlinedTextField(call,{call=it},Modifier.weight(1f),label={Text("Callsign")},singleLine=true)
             OutlinedTextField(locator,{locator=it},Modifier.weight(1f),label={Text("Locator (optional)")},singleLine=true)
         } }
         // Said where the operator types them, not only in a policy.
-        item { Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+        if(!desk||demo)item { Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
             Text("Your callsign and locator go out with everything you send. Anyone listening can receive it.",Modifier.weight(1f),
                 style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
             TextButton(onClick=onPrivacy) { Text("Privacy") }
         } }
-        item { OutlinedTextField(host,{host=it},Modifier.fillMaxWidth(),label={Text("Host name or IP address")},singleLine=true,enabled=!demo,
+        if(!desk||demo)item { OutlinedTextField(host,{host=it},Modifier.fillMaxWidth(),label={Text("Host name or IP address")},singleLine=true,enabled=!demo,
             // Data2G on this phone: its address and the ports it listens on unless told otherwise.
             trailingIcon={TextButton(enabled=!demo,onClick={
                 host=HostSettings.LOCALHOST;kiss=HostSettings.LOCAL_KISS.toString();command=HostSettings.LOCAL_COMMAND.toString()
             }) { Text("localhost") }}) }
-        item { Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+        if(!desk||demo)item { Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
             OutlinedTextField(kiss,{kiss=it},Modifier.weight(1f),label={Text("KISS port")},singleLine=true,enabled=!demo,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
             OutlinedTextField(command,{command=it},Modifier.weight(1f),label={Text("Command port")},singleLine=true,enabled=!demo,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
         } }
-        if(error.isNotEmpty())item { Text(error,color=MaterialTheme.colorScheme.error) }
+        if(error.isNotEmpty()&&(!desk||demo))item { Text(error,color=MaterialTheme.colorScheme.error) }
         // Connect applies the callsign, locator, host and ports above it and
         // connects to that modem, so it sits right under them.
-        if(!demo)item { Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+        if(!demo&&!desk)item { Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
             Button(onClick={try { model.connect(HostSettings(host,call,locator,kiss.toIntOrNull()?:0,command.toIntOrNull()?:0,false));onConnected() }catch(e:IllegalArgumentException){error=e.message?:"Check settings"}}) { Text("Connect") }
             OutlinedButton(onClick={model.disconnect()},enabled=state.connection!="Disconnected") { Text("Disconnect") }
         } }
@@ -354,7 +452,7 @@ private fun HostControls(model: RadioModel, onConnected: () -> Unit, onAbout:()-
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
                 Column(Modifier.weight(1f).padding(end=12.dp)) {
                     Text("Notify me of calls and messages")
-                    Text(if(model.alertsOn&&!allowed)"Android is blocking Ragtime's notifications." else "When a station calls you, writes to you or offers a file while Ragtime is in the background.",
+                    Text(if(model.alertsOn&&!allowed)"Android is blocking Raggety's notifications." else "When a station calls you, writes to you or offers a file while Raggety is in the background.",
                         style=MaterialTheme.typography.bodySmall,color=if(model.alertsOn&&!allowed)MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                     if(model.alertsOn&&!allowed)TextButton(contentPadding=PaddingValues(0.dp),onClick={
                         context.startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
@@ -366,6 +464,34 @@ private fun HostControls(model: RadioModel, onConnected: () -> Unit, onAbout:()-
                     if(on)onAskNotifications()
                 })
             }
+        }
+        // The net read aloud, each station in a voice of its own.
+        item {
+            var actors by rememberSaveable { mutableStateOf(false) }
+            Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                Text("Read aloud")
+                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    ReadMode.values().forEach { mode->
+                        FilterChip(selected=model.readMode==mode,onClick={model.chooseReadMode(mode)},label={Text(mode.label)},modifier=Modifier.testTag("read-${mode.name}"))
+                    }
+                }
+                val problem=model.speechProblem
+                Text(when {
+                    problem.isNotEmpty() -> problem
+                    model.readMode==ReadMode.Off -> "Raggety reads nothing aloud."
+                    model.readMode==ReadMode.Mine -> "Ragchews, and Broadcast lines to you, each station in a voice of its own. Hush in the top bar stops it."
+                    else -> "Every line on Broadcast and in ragchews, each station in a voice of its own. Hush in the top bar stops it."
+                },style=MaterialTheme.typography.bodySmall,color=if(problem.isNotEmpty())MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
+                    Column(Modifier.weight(1f).padding(end=12.dp)) {
+                        Text("Spell callsigns phonetically")
+                        Text("Kilo Charlie Two Golf, not K C 2 G.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Switch(checked=model.phonetics,onCheckedChange={model.choosePhonetics(it)})
+                }
+                TextButton(onClick={actors=true},enabled=model.readMode!=ReadMode.Off,contentPadding=PaddingValues(0.dp)) { Text("Voice actors…") }
+            }
+            if(actors)CastDialog(model,state.stations.map { it.call },onDismiss={actors=false})
         }
         item { Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
             Text("500 Hz modes only");Switch(checked=state.narrow,onCheckedChange={model.action("narrow",it.toString())},enabled=state.ready)
@@ -395,8 +521,78 @@ private fun HostControls(model: RadioModel, onConnected: () -> Unit, onAbout:()-
         } }
         // Said beside the switch: the fields it complains of are a screen away.
         if(demoError.isNotEmpty())item { Text(demoError,color=MaterialTheme.colorScheme.error) }
-        item { Text(if(demo)"Demo mode keeps its own history, apart from your station's, and starts fresh each time." else "The modem runs on your separate Data2G host. Ragtime keeps running when you switch to other apps. If you have notifications enabled, you can tap the notification to reopen Ragtime, or tap Disconnect on the notification to end the connection.",style=MaterialTheme.typography.bodySmall) }
+        item { Text(if(demo)"Demo mode keeps its own history, apart from your station's, and starts fresh each time."
+            else if(desk)"The computer's Ragtime keeps data2g-host, the radio and the history; Raggety shows them and sends through it, with its callsign. Raggety keeps running when you switch to other apps."
+            else "The modem runs on your separate Data2G host. Raggety keeps running when you switch to other apps. If you have notifications enabled, you can tap the notification to reopen Raggety, or tap Disconnect on the notification to end the connection.",style=MaterialTheme.typography.bodySmall) }
     }
+}
+
+/**
+ * Sitting at a desktop Ragtime: the computers found on the network, or one
+ * typed; its port; and the code its Phones window shows, the first time.
+ */
+@Composable
+private fun DeskControls(model:RadioModel,host:String,onHost:(String)->Unit,port:String,onPort:(String)->Unit,code:String,onCode:(String)->Unit) {
+    val context=LocalContext.current
+    var found by remember { mutableStateOf<List<FoundDesk>>(emptyList()) }
+    DisposableEffect(Unit) {
+        val finder=DeskFinder(context) { found=it }
+        finder.start()
+        onDispose { finder.stop() }
+    }
+    var forgotten by remember { mutableStateOf(0) }
+    val paired=remember(host,port,forgotten,model.snapshot.connection) { model.deskPaired(host,port.toIntOrNull() ?: 0) }
+    Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+        Text("A desktop Ragtime with \"Let phones sit at this station\" ticked (Settings > Station) can be used from here, over your own network.",
+            style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        if(found.isEmpty())Text("Looking for Ragtime on this network…",style=MaterialTheme.typography.bodySmall)
+        else Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            found.take(3).forEach { d->
+                FilterChip(selected=d.host==host&&d.port.toString()==port,onClick={onHost(d.host);onPort(d.port.toString())},label={Text(d.name)})
+            }
+        }
+        Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+            OutlinedTextField(host,onHost,Modifier.weight(2f),label={Text("Computer's address")},singleLine=true)
+            OutlinedTextField(port,onPort,Modifier.weight(1f),label={Text("Port")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
+        }
+        if(paired) Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
+            Text("Paired with this computer.",Modifier.weight(1f))
+            TextButton(onClick={model.forgetDesk(host,port.toIntOrNull() ?: 0);forgotten++}) { Text("Forget") }
+        } else {
+            OutlinedTextField(code,{ v->onCode(v.filter { it.isDigit() }.take(6)) },Modifier.fillMaxWidth().testTag("seat-code"),label={Text("Pairing code")},singleLine=true,
+                keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.NumberPassword))
+            Text("Open View > Phones… in Ragtime on the computer and type the six digits it shows. Nothing between the phone and the computer is encrypted: pair on a network you trust.",
+                style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** Settings > Voice actors: who sounds like whom, heard and changed. */
+@Composable
+private fun CastDialog(model: RadioModel, heard: List<String>, onDismiss: () -> Unit) {
+    // Counted, so the list is read again after each change.
+    var changes by remember { mutableStateOf(0) }
+    val rows=remember(changes,heard) { model.castRows(heard) }
+    AlertDialog(onDismissRequest=onDismiss,title={Text("Voice actors")},
+        text={ Column {
+            Text("Each station is read in a voice of its own, kept from day to day. Next tries another and keeps it for that station.",
+                style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            if(rows.isEmpty())Text("Stations appear here once they are heard.",Modifier.padding(top=12.dp))
+            LazyColumn(Modifier.heightIn(max=420.dp).padding(top=8.dp)) {
+                items(rows,key={ it.call }) { row->
+                    Row(Modifier.fillMaxWidth().padding(vertical=4.dp),verticalAlignment=Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(row.call,fontWeight=FontWeight.Bold)
+                            Text(if(row.pinned)"${row.sound} (your pick)" else row.sound,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        TextButton(onClick={model.hearActor(row.call);changes++}) { Text("Hear") }
+                        TextButton(onClick={model.nextActor(row.call);changes++}) { Text("Next") }
+                        if(row.pinned)TextButton(onClick={model.autoActor(row.call);changes++}) { Text("Auto") }
+                    }
+                }
+            }
+        } },
+        confirmButton={TextButton(onClick=onDismiss){Text("Done")}})
 }
 
 @Composable
