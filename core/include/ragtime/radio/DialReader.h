@@ -41,6 +41,14 @@
 // 7066000"), never while keyed, answered by an RPRT; then the dial is read
 // again at once. A newer frequency replaces one not yet sent.
 //
+// After the meters it asks "G ?" once (or "G currVFO ?"): rigctld answers
+// with the rig's VFO operations on one line ("CPY XCHG ... TUNE"), then
+// an RPRT. TUNE there means the rig can start its antenna tuner. The
+// tuner is started only when the operator presses the connection bar's
+// tune button (Jeff, 2026-12-05): "G TUNE" (or "G currVFO TUNE"), never
+// while keyed, answered by an RPRT. The rig then keys itself while its
+// tuner matches.
+//
 // The only other thing it sets: the receive filter, when the Ear asks
 // (setFilter) with "Let the Ear change the rig's filters" ticked (Jeff,
 // 2026-10-26, for his rig held by a shared rigctld). Never while keyed:
@@ -154,6 +162,18 @@ public:
     const std::string& tuneProblem() const { return tuneProblem_; }
     uint64_t tunes() const { return tunes_; }
 
+    // The rig can start its antenna tuner: "G ?" listed TUNE on this
+    // connection.
+    bool hasTuner() const { return tuner_ == true; }
+    // Start the rig's antenna tuner ("G TUNE"), between bursts: the
+    // operator pressed the tune button. A press while one waits is the
+    // same press.
+    void startTuner(uint64_t nowMs);
+    // Why the last start was refused ("rigctld refused G TUNE: RPRT -11"),
+    // or empty; starts sent.
+    const std::string& tunerProblem() const { return tunerProblem_; }
+    uint64_t tunerStarts() const { return tunerStarts_; }
+
     // The dial in Hz; none until rigctld has answered, or once a reading
     // has gone stale.
     std::optional<uint64_t> dialHz(uint64_t nowMs) const;
@@ -192,6 +212,8 @@ private:
         Mode,
         Set,        // a filter setting, answered by an RPRT
         Tune,       // "F", answered by an RPRT
+        Ops,        // "G ?", answered by the operations and an RPRT
+        Tuner,      // "G TUNE", answered by an RPRT
     };
     enum class State
     {
@@ -215,6 +237,7 @@ private:
     void answered(uint64_t nowMs);
     void onLine(const std::string& line, uint64_t nowMs);
     void vfoAnswer(const std::string& line);
+    void opsLine(const std::string& line, uint64_t nowMs);
     void meterValue(int meter, double value);
     void meterFailed(int meter, int code);
 
@@ -260,6 +283,12 @@ private:
     std::string tuneLine_;                  // the "F" out
     std::string tuneProblem_;
     uint64_t tunes_ = 0;
+    bool opsAsked_ = false;                 // "G ?" asked on this connection
+    std::optional<bool> tuner_;             // its answer: TUNE listed
+    bool tunerWrite_ = false;               // "G TUNE" to send
+    std::string tunerLine_;                 // the "G TUNE" out
+    std::string tunerProblem_;
+    uint64_t tunerStarts_ = 0;
     std::string partial_;
     std::string out_;
     std::string problem_;

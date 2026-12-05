@@ -8728,3 +8728,52 @@ msgstr "Das Funkgerät antwortet nicht mehr: {0}"
 #: rig/src/HamlibRig.cpp:1053
 msgid "Reading the dial failed: {0}"
 msgstr "Lesen der Skala fehlgeschlagen: {0}"
+
+#: app/src/MainFrame.cpp:833
+msgid "Tune: {0}"
+msgstr "Abstimmen: {0}"
+
+#: rig/src/HamlibRig.cpp:892
+msgid "Starting the tuner failed: {0}"
+msgstr "Den Tuner zu starten ist fehlgeschlagen: {0}"
+
+#: app/src/MainFrame.cpp:5150
+msgid ""
+"Tuning: the rig's tuner is matching the antenna; Ragtime's bursts wait {0} s"
+msgstr ""
+"Abstimmen: Der Tuner des Funkgeräts passt die Antenne an; Ragtimes Bursts "
+"warten {0} s"
+
+#: app/src/MainFrame.cpp:5159
+msgid "This rig has no tuner Ragtime can start (Settings > Rig)"
+msgstr ""
+"Dieses Funkgerät hat keinen Tuner, den Ragtime starten kann (Einstellungen > "
+"Funkgerät)"
+
+#: app/src/MainFrame.cpp:5160
+msgid "The tuner was started just now"
+msgstr "Der Tuner wurde gerade gestartet"
+
+#: app/src/MainFrame.cpp:5161
+msgid "Not while transmitting"
+msgstr "Nicht während des Sendens"
+
+#: app/src/MainFrame.cpp:5162
+msgid "Not while the SWR trip holds: clear it first (click the SWR bar)"
+msgstr ""
+"Nicht, solange die SWR-Auslösung gilt: erst zurücksetzen (auf den SWR-Balken "
+"klicken)"
+
+#: app/src/MainFrame.cpp:5177
+msgid ""
+"Tune: start the rig's antenna tuner (Hamlib's TUNE operation, G TUNE through "
+"rigctld). The rig keys itself while the tuner matches the antenna; Ragtime's "
+"bursts wait meanwhile"
+msgstr ""
+"Abstimmen: startet den Antennentuner des Funkgeräts (Hamlibs TUNE-Operation, "
+"G TUNE über rigctld). Das Funkgerät tastet sich selbst, während der Tuner "
+"die Antenne anpasst; Ragtimes Bursts warten so lange"
+
+#: app/src/MainFrame.cpp:5180
+msgid "Tuning: Ragtime's bursts wait {0} s more"
+msgstr "Abstimmen: Ragtimes Bursts warten noch {0} s"

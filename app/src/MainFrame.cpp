@@ -200,6 +200,9 @@ const int STATUS_FIELDS = canSwitchTheme() ? 5 : 4;
 std::string pluginEnding(ragtime::session::SessionChat::Ending ending);
 
 constexpr int CLOCK_MS = 1000;
+// The tune button: lit, and our bursts held, this long after the rig's
+// tuner starts (an Icom's own tuner takes a few seconds, an AH-4 longer).
+constexpr uint64_t TUNER_HOLD_MS = 10 * 1000;
 // A clock tick this much late goes in the flight recorder.
 constexpr int64_t LATE_CLOCK_MS = 2000;
 constexpr int MIN_PANE = 200;
@@ -824,6 +827,12 @@ void MainFrame::buildLayout()
     // The connection bar.
     bar_->narrow->Bind(wxEVT_TOGGLEBUTTON, [this](wxCommandEvent& e) { setNarrow(e.IsChecked()); });
     bar_->ear->Bind(wxEVT_TOGGLEBUTTON, [this](wxCommandEvent& e) { setEar(e.IsChecked()); });
+    bar_->tuner->Bind(wxEVT_TOGGLEBUTTON, [this](wxCommandEvent&) {
+        std::string why;
+        if (startTuner(why)) return;
+        note_ = subst(tr("Tune: {0}"), {why});
+        showStatus();
+    });
     bar_->pause->Bind(wxEVT_TOGGLEBUTTON, [this](wxCommandEvent& e) { setPaused(e.IsChecked()); });
     bar_->swrBar->onClear([this]() { clearSwrTrip(); });
     bar_->autoAlc->SetValue(loadBool(keys::AUTO_ALC, false));
@@ -1155,6 +1164,7 @@ void MainFrame::onHostEvents(const std::vector<Event>& events)
                 bar_->tx->setOn(e.on);
                 rig_->hostPtt(e.on);
                 if (ear_) ear_->setTransmitting(e.on);
+                showTuner();
                 break;
             case Event::Type::ModeUsed:
                 // An ACK burst's mode is no gear of ours.
@@ -1351,6 +1361,7 @@ void MainFrame::onClock()
     // The hot frequencies' file, read again when the operator has edited it.
     dialMenu_->poll();
     applySendGuard();
+    showTuner();
     if (now > trimmedMs_ + 60 * 60 * 1000)
     {
         pathLog_.trim(now);
@@ -4793,6 +4804,7 @@ void MainFrame::onDial()
     chat_.setDial(dial);
     applySendGuard();
     showDial();
+    showTuner();
     showMeters();
 }
 
@@ -5118,6 +5130,60 @@ void MainFrame::tuneRig(uint64_t hz, const std::string& how)
     rig_->tune(hz);
     host_->recorder().note("rig tune " + std::to_string(hz) + " Hz (" + how + ")", HostConnection::nowMs());
     showDial();
+}
+
+bool MainFrame::startTuner(std::string& why)
+{
+    // The rig keys itself while its tuner matches; our bursts wait
+    // meanwhile, so data2g-host doesn't key over it.
+    why = tunerRefusal();
+    if (!why.empty())
+    {
+        showTuner();
+        return false;
+    }
+    const uint64_t now = HostConnection::nowMs();
+    rig_->startTuner();
+    tunerUntilMs_ = now + TUNER_HOLD_MS;
+    link_.holdForTuner(tunerUntilMs_);
+    host_->recorder().note("rig tuner started", now);
+    note_ = subst(tr("Tuning: the rig's tuner is matching the antenna; Ragtime's bursts wait {0} s"),
+                  {std::to_string(TUNER_HOLD_MS / 1000)});
+    showStatus();
+    showTuner();
+    return true;
+}
+
+std::string MainFrame::tunerRefusal() const
+{
+    if (!rig_->hasTuner()) return tr("This rig has no tuner Ragtime can start (Settings > Rig)");
+    if (HostConnection::nowMs() < tunerUntilMs_) return tr("The tuner was started just now");
+    if (bar_->tx->isOn() || rig_->keying()) return tr("Not while transmitting");
+    if (rig_->swrTripped()) return tr("Not while the SWR trip holds: clear it first (click the SWR bar)");
+    return std::string();
+}
+
+void MainFrame::showTuner()
+{
+    // Shown only for a rig that has a tuner to start.
+    if (!rig_->hasTuner())
+    {
+        bar_->setTuner(false, false, false, wxString());
+        return;
+    }
+    const uint64_t now = HostConnection::nowMs();
+    const bool tuning = now < tunerUntilMs_;
+    const std::string why = tunerRefusal();
+    std::string tip = tr("Tune: start the rig's antenna tuner (Hamlib's TUNE operation, G TUNE through rigctld). The "
+                         "rig keys itself while the tuner matches the antenna; Ragtime's bursts wait meanwhile");
+    if (tuning)
+        tip += "\n\n" + subst(tr("Tuning: Ragtime's bursts wait {0} s more"),
+                               {std::to_string((tunerUntilMs_ - now + 999) / 1000)});
+    else if (!why.empty())
+        tip += "\n\n" + why;
+    if (const std::string problem = rig_->tunerProblem(); !problem.empty()) tip += "\n" + problem;
+    // Lit while it tunes, and pressable then too (a press says why not).
+    bar_->setTuner(true, why.empty() || tuning, tuning, utf8(tip));
 }
 
 std::string MainFrame::sendRefusal() const

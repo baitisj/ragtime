@@ -23,6 +23,10 @@
 // It tunes the rig only when the operator picks a frequency on the dial
 // (setFrequency), never while the rig transmits, then reads the dial back
 // at once: the radio stays the source of truth for frequency.
+// It starts the rig's antenna tuner only when the operator presses the
+// tune button (startTuner: Hamlib's RIG_OP_TUNE, rigctl's "G TUNE", on a
+// rig whose backend lists it), never while the rig transmits; the rig then
+// keys itself while its tuner matches.
 // PTT is the only other thing it sets when told to (PttFollower, with "Key the
 // rig when data2g-host keys" ticked), the SWR trip the only thing that sets
 // the power, and the Ear the only thing that sets the receive filter
@@ -141,6 +145,13 @@ public:
         uint64_t tunes = 0;
         std::string tuneProblem;
 
+        // The rig can start its antenna tuner (its backend lists
+        // RIG_OP_TUNE), once open.
+        bool hasTuner = false;
+        // Goes up with each start of the tuner, and why the last failed.
+        uint64_t tunerStarts = 0;
+        std::string tunerProblem;
+
         // The SWR trip, from the trip until clearSwrTrip().
         bool swrTripped = false;
         // What was done: "SWR 3.6: Ragtime unkeyed the rig and set its
@@ -180,6 +191,9 @@ public:
     // Tunes the rig to hz as soon as it isn't transmitting, then reads the
     // dial back. A newer frequency replaces one not yet set.
     void setFrequency(uint64_t hz);
+    // Starts the rig's antenna tuner (RIG_OP_TUNE) as soon as the rig isn't
+    // transmitting. A press while one waits is the same press.
+    void startTuner();
     // Settings > Rig's SWR trip, on or off, from now.
     void setSwrTrip(bool on);
     // The operator cleared a trip: the rig may be keyed again. Its power

@@ -89,6 +89,12 @@ void RigConnection::setFrequency(uint64_t hz)
     write();
 }
 
+void RigConnection::startTuner()
+{
+    reader_.startTuner(HostConnection::nowMs());
+    write();
+}
+
 std::optional<uint64_t> RigConnection::dialHz() const
 {
     return reader_.dialHz(HostConnection::nowMs());
