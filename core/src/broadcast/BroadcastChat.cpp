@@ -192,6 +192,25 @@ std::string rollCallLine(const Message& m)
         }
         return head + (m.answerWhy.empty() ? tr("not answered") : subst(tr("not answered, {0}"), {m.answerWhy}));
     }
+    if (m.roll == Message::Roll::NoWindow && !m.answerWhy.empty())
+    {
+        // A plain check-in from the start: no roll called, and why.
+        switch (m.state)
+        {
+            case State::Queued:
+                return subst(tr("Your check-in{0}, queued: no roll call, {1}"), {place, m.answerWhy});
+            case State::Sending:
+                return subst(tr("Your check-in{0}, sending: no roll call, {1}"), {place, m.answerWhy});
+            case State::Held:
+                return subst(tr("Your check-in{0}, held until the session goes idle"), {place});
+            case State::NotSent:
+                return tr("Your check-in didn't go");
+            case State::Cancelled:
+                return tr("Your check-in cancelled");
+            default:
+                return subst(tr("You checked in{0}, with no roll call: {1}"), {place, m.answerWhy});
+        }
+    }
     const std::string channels = subst(trn("{0} Hand channel", "{0} Hand channels", (unsigned long)m.rollChannels),
                                        {std::to_string(m.rollChannels)});
     switch (m.state)
@@ -462,11 +481,33 @@ bool BroadcastChat::checkIn(const std::string& mode, uint64_t nowMs)
     uint32_t time = seconds(nowMs);
     if (!canCallRoll())
     {
+        // A plain check-in, a Hello alone, with a row that says why it
+        // calls no roll: with none, Request roll call looked dead (issue
+        // #263).
+        std::string why = whyNoRollCall();
         std::vector<uint8_t> frame = protocol::encodeFrame({helloRecord(time)});
         if (frame.empty()) return false;
+        uint64_t burst = broadcast({frame}, mode, nowMs, "check-in");
+        if (burst == 0) return false;
         helloSent_ = true;
         helloMs_ = nowMs;
-        return broadcast({frame}, mode, nowMs, "check-in") != 0;
+        Message m;
+        m.id = nextId_++;
+        m.kind = Message::Kind::RollCall;
+        m.ours = true;
+        m.from = settings_.callsign;
+        m.atMs = nowMs;
+        m.time = time;
+        m.state = State::Queued;
+        m.burst = burst;
+        m.mode = mode;
+        m.roll = Message::Roll::NoWindow;
+        m.answerWhy = why;
+        m.dialHz = dialHz_;
+        messages_.push_back(m);
+        trim();
+        version_++;
+        return true;
     }
 
     // A round number of our own, never 0, never the last one.
@@ -530,7 +571,8 @@ std::string BroadcastChat::whyNoRollCall() const
 {
     if (settings_.callsign.empty()) return tr("no callsign set");
     if (link_.plainKiss()) return tr("this modem has no Hands (KISS without extensions, not data2g-host)");
-    if (!link_.handsSeen()) return tr("data2g-host hasn't shown it does Hands yet (Data2G PR #146)");
+    if (link_.handsMissing()) return tr("this data2g-host does no Hands: it is older than Data2G PR #146");
+    if (!link_.handsSeen()) return tr("data2g-host hasn't said yet whether it does Hands (Data2G PR #146)");
     if (link_.handChannels() <= 0) return tr("no Hand channels");
     if (pluginWindowOpen()) return tr("a plugin's Hand window is open");
     // Data2G keeps a ragchew's bursts going through a Hand window, ours

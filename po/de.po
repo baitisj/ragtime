@@ -6947,9 +6947,36 @@ msgstr ""
 "dieses Modem hat keine Hände (KISS ohne Erweiterungen, kein data2g-host)"
 
 #: core/src/broadcast/BroadcastChat.cpp:533
-msgid "data2g-host hasn't shown it does Hands yet (Data2G PR #146)"
-msgstr ""
-"data2g-host hat noch nicht gezeigt, dass es Hände kann (Data2G PR #146)"
+msgid "this data2g-host does no Hands: it is older than Data2G PR #146"
+msgstr "dieser data2g-host kann keine Hände: er ist älter als Data2G PR #146"
+
+#: core/src/broadcast/BroadcastChat.cpp
+msgid "data2g-host hasn't said yet whether it does Hands (Data2G PR #146)"
+msgstr "data2g-host hat noch nicht gesagt, ob es Hände kann (Data2G PR #146)"
+
+#: core/src/broadcast/BroadcastChat.cpp
+msgid "Your check-in{0}, queued: no roll call, {1}"
+msgstr "Ihre Anmeldung{0}, wartend: ohne Namensaufruf, {1}"
+
+#: core/src/broadcast/BroadcastChat.cpp
+msgid "Your check-in{0}, sending: no roll call, {1}"
+msgstr "Ihre Anmeldung{0}, wird gesendet: ohne Namensaufruf, {1}"
+
+#: core/src/broadcast/BroadcastChat.cpp
+msgid "Your check-in{0}, held until the session goes idle"
+msgstr "Ihre Anmeldung{0}, zurückgehalten, bis die Sitzung ruht"
+
+#: core/src/broadcast/BroadcastChat.cpp
+msgid "Your check-in didn't go"
+msgstr "Ihre Anmeldung ging nicht raus"
+
+#: core/src/broadcast/BroadcastChat.cpp
+msgid "Your check-in cancelled"
+msgstr "Ihre Anmeldung abgebrochen"
+
+#: core/src/broadcast/BroadcastChat.cpp
+msgid "You checked in{0}, with no roll call: {1}"
+msgstr "Sie haben sich angemeldet{0}, ohne Namensaufruf: {1}"
 
 #: core/src/broadcast/BroadcastChat.cpp:534
 msgid "no Hand channels"

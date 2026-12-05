@@ -623,8 +623,10 @@ by Hand on its own: it answers someone's roll call.
   `HAND LISTEN` before the burst can go. The tag that seeds the Hands'
   CRC is byte 4 of SHA-256 over net control's callsign, a zero byte and
   the round, big-endian, so a Hand can't be credited to another
-  station's roll call. A check-in goes as a plain Hello, with no RollCall,
-  until the host has shown it does Hands (a REF for any burst), while
+  station's roll call. A check-in goes as a plain Hello, with no RollCall
+  (and a row in the Broadcast tab that says why), until the host has
+  shown it does Hands (an OK to `HAND CANCEL` as the link comes up, or
+  a REF for any burst; docs/DATA2G.md, "Hands"), while
   a roll call of ours is still under way, and from a ragchew: Data2G
   keeps a session's bursts going through a Hand window, ours and the
   partner's, and they land over the Hands. The host keeps one window at
