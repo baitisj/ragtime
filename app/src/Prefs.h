@@ -78,6 +78,11 @@ struct StationPrefs
     bool spotFeed = false;
     bool spotFourCharLocator = false;
     std::string spotAntenna;
+    // The desktop seat (docs/ANDROID.md, "The desktop seat"): a phone
+    // running Raggety may sit at this station over the LAN, on this TCP
+    // port. Off by default.
+    bool seatOn = false;
+    int seatPort = 8340;
 
     bool readsDial() const { return rig.source != ragtime::radio::RigSource::None; }
 };
@@ -184,6 +189,13 @@ std::string sentPicturesDir();
 // again: beside the --config file (<config>.sent-voice), or
 // appDataDir()/sent-voice; each in a folder of its own, as pictures are.
 std::string sentVoiceDir();
+// What phones seated here upload to send (pictures, voice, files): beside
+// the --config file (<config>.seat-uploads), or appDataDir()/seat-uploads.
+std::string seatUploadsDir();
+// The phones paired with the desktop seat, as client::Pairing::save
+// writes them. Under a key named so that Help > Save a report leaves it out.
+std::string loadSeatPhones();
+void saveSeatPhones(const std::string& text);
 // The hot frequencies the dial's dropdown lists, the operator's to edit
 // (radio::parseHotFrequencies): beside the --config file
 // (<config>.frequencies.txt), or appDataDir()/frequencies.txt.

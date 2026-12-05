@@ -44,7 +44,8 @@ class RadioService : Service() {
                 .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"Ragtime:connection").apply { setReferenceCounted(false) }
             model.startConnection(HostSettings(intent.getStringExtra("host") ?: "",intent.getStringExtra("call") ?: "",
                 intent.getStringExtra("locator") ?: "",intent.getIntExtra("kiss",8100),intent.getIntExtra("command",8300),
-                intent.getBooleanExtra("demo",false)))
+                intent.getBooleanExtra("demo",false),intent.getBooleanExtra("desk",false),intent.getStringExtra("deskHost") ?: "",
+                intent.getIntExtra("deskPort",SeatWire.DEFAULT_PORT),intent.getStringExtra("code") ?: ""))
             handler.removeCallbacks(update);handler.postDelayed(update,500)
         } catch(e:Exception) { model.connectionFailed(e.message ?: "Could not start connection service");stopSelf() }
         return START_NOT_STICKY
@@ -58,7 +59,7 @@ class RadioService : Service() {
     private fun notification(text:String):Notification {
         val open=PendingIntent.getActivity(this,0,Intent(this,MainActivity::class.java),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val stop=PendingIntent.getService(this,1,Intent(this,RadioService::class.java).setAction(STOP),PendingIntent.FLAG_IMMUTABLE)
-        return Notification.Builder(this,CHANNEL).setContentTitle(if(model.settings.demo)"Ragtime demo mode" else "Ragtime connected")
+        return Notification.Builder(this,CHANNEL).setContentTitle(if(model.settings.demo)"Raggety demo mode" else if(model.settings.desk)"Raggety at the computer's Ragtime" else "Raggety connected")
             .setContentText(text).setSmallIcon(R.drawable.ic_stat_ragtime).setContentIntent(open)
             .setOngoing(true).setOnlyAlertOnce(true)
             .addAction(Notification.Action.Builder(null,if(model.settings.demo)"End demo" else "Disconnect",stop).build()).build()
@@ -70,7 +71,8 @@ class RadioService : Service() {
         internal fun connect(context:Context,value:HostSettings) {
             ContextCompat.startForegroundService(context,Intent(context,RadioService::class.java).setAction(START)
                 .putExtra("host",value.host).putExtra("call",value.call).putExtra("locator",value.locator)
-                .putExtra("kiss",value.kiss).putExtra("command",value.command).putExtra("demo",value.demo))
+                .putExtra("kiss",value.kiss).putExtra("command",value.command).putExtra("demo",value.demo)
+                .putExtra("desk",value.desk).putExtra("deskHost",value.deskHost).putExtra("deskPort",value.deskPort).putExtra("code",value.code))
         }
     }
 }

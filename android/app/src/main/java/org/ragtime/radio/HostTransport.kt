@@ -7,9 +7,24 @@ import java.nio.channels.SelectionKey
 import java.nio.channels.Selector
 import java.nio.channels.SocketChannel
 
+/**
+ * Where Raggety connects: a Data2G modem (host and ports), demo mode, or
+ * (desk) a desktop Ragtime on the LAN to sit at, by its address and port,
+ * with the pairing code it shows the first time (RemoteSeat).
+ */
 internal data class HostSettings(val host: String = "", val call: String = "", val locator: String = "", val kiss: Int = 8100, val command: Int = 8300,
-                                 val demo: Boolean = false) {
+                                 val demo: Boolean = false, val desk: Boolean = false, val deskHost: String = "",
+                                 val deskPort: Int = SeatWire.DEFAULT_PORT, val code: String = "") {
     fun validated(): HostSettings {
+        if(desk && !demo) {
+            // The computer's Ragtime sends with its own callsign.
+            val address = deskHost.trim()
+            require(address.isNotBlank() && !address.contains(Regex("[\\s/]"))) { "Enter the computer's name or IP address" }
+            require(deskPort in 1..65535) { "Enter the port Ragtime listens on for phones (8340)" }
+            val digits = code.filter { !it.isWhitespace() }
+            require(digits.isEmpty() || digits.matches(Regex("[0-9]{6}"))) { "The pairing code is six digits" }
+            return copy(deskHost = address, code = digits, call = call.trim().uppercase(java.util.Locale.ROOT), locator = locator.trim().uppercase(java.util.Locale.ROOT))
+        }
         // Demo mode needs no host and will do without a callsign.
         val normalized = call.trim().uppercase(java.util.Locale.ROOT).ifEmpty { if(demo) DEMO_CALL else "" }
         require(normalized.matches(Regex("[A-Z0-9/-]{1,10}"))) { "Enter a callsign of 1–10 letters, digits, / or -" }
