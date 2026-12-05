@@ -81,6 +81,8 @@ void HamlibRig::setFilter(const radio::RigFilter&) {}
 
 void HamlibRig::setFrequency(uint64_t) {}
 
+void HamlibRig::startTuner() {}
+
 void HamlibRig::setSwrTrip(bool) {}
 
 void HamlibRig::clearSwrTrip() {}

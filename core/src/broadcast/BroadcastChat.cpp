@@ -1,6 +1,7 @@
 #include "ragtime/broadcast/BroadcastChat.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <utility>
@@ -8,6 +9,7 @@
 
 #include "ragtime/broadcast/Airtime.h"
 #include "ragtime/broadcast/BroadcastLog.h"
+#include "ragtime/broadcast/Stations.h"
 #include "ragtime/gearbox/Gearbox.h"
 #include "ragtime/radio/Bands.h"
 #include "ragtime/Translate.h"
@@ -191,6 +193,25 @@ std::string rollCallLine(const Message& m)
                 break;
         }
         return head + (m.answerWhy.empty() ? tr("not answered") : subst(tr("not answered, {0}"), {m.answerWhy}));
+    }
+    if (m.roll == Message::Roll::NoWindow && !m.answerWhy.empty())
+    {
+        // A plain check-in from the start: no roll called, and why.
+        switch (m.state)
+        {
+            case State::Queued:
+                return subst(tr("Your check-in{0}, queued: no roll call, {1}"), {place, m.answerWhy});
+            case State::Sending:
+                return subst(tr("Your check-in{0}, sending: no roll call, {1}"), {place, m.answerWhy});
+            case State::Held:
+                return subst(tr("Your check-in{0}, held until the session goes idle"), {place});
+            case State::NotSent:
+                return tr("Your check-in didn't go");
+            case State::Cancelled:
+                return tr("Your check-in cancelled");
+            default:
+                return subst(tr("You checked in{0}, with no roll call: {1}"), {place, m.answerWhy});
+        }
     }
     const std::string channels = subst(trn("{0} Hand channel", "{0} Hand channels", (unsigned long)m.rollChannels),
                                        {std::to_string(m.rollChannels)});
@@ -462,11 +483,33 @@ bool BroadcastChat::checkIn(const std::string& mode, uint64_t nowMs)
     uint32_t time = seconds(nowMs);
     if (!canCallRoll())
     {
+        // A plain check-in, a Hello alone, with a row that says why it
+        // calls no roll: with none, Request roll call looked dead (issue
+        // #263).
+        std::string why = whyNoRollCall();
         std::vector<uint8_t> frame = protocol::encodeFrame({helloRecord(time)});
         if (frame.empty()) return false;
+        uint64_t burst = broadcast({frame}, mode, nowMs, "check-in");
+        if (burst == 0) return false;
         helloSent_ = true;
         helloMs_ = nowMs;
-        return broadcast({frame}, mode, nowMs, "check-in") != 0;
+        Message m;
+        m.id = nextId_++;
+        m.kind = Message::Kind::RollCall;
+        m.ours = true;
+        m.from = settings_.callsign;
+        m.atMs = nowMs;
+        m.time = time;
+        m.state = State::Queued;
+        m.burst = burst;
+        m.mode = mode;
+        m.roll = Message::Roll::NoWindow;
+        m.answerWhy = why;
+        m.dialHz = dialHz_;
+        messages_.push_back(m);
+        trim();
+        version_++;
+        return true;
     }
 
     // A round number of our own, never 0, never the last one.
@@ -530,7 +573,12 @@ std::string BroadcastChat::whyNoRollCall() const
 {
     if (settings_.callsign.empty()) return tr("no callsign set");
     if (link_.plainKiss()) return tr("this modem has no Hands (KISS without extensions, not data2g-host)");
-    if (!link_.handsSeen()) return tr("data2g-host hasn't shown it does Hands yet (Data2G PR #146)");
+    // Before asking about Hands: with no link up, blaming PR #146 sent
+    // the operator after the wrong thing (issue #263).
+    if (!link_.commandConnected()) return tr("Ragtime isn't connected to data2g-host's command port");
+    if (!link_.groupOpen()) return tr("data2g-host hasn't opened the D2G group yet");
+    if (link_.handsMissing()) return tr("this data2g-host does no Hands: it is older than Data2G PR #146");
+    if (!link_.handsSeen()) return tr("data2g-host hasn't said yet whether it does Hands (Data2G PR #146)");
     if (link_.handChannels() <= 0) return tr("no Hand channels");
     if (pluginWindowOpen()) return tr("a plugin's Hand window is open");
     // Data2G keeps a ragchew's bursts going through a Hand window, ours
@@ -798,6 +846,38 @@ bool BroadcastChat::announce(protocol::Status::State state, const std::string& p
         qrlOut_ = id != 0;
     }
     return id != 0;
+}
+
+uint64_t BroadcastChat::closeDown(const std::string& mode, uint64_t nowMs)
+{
+    if (settings_.callsign.empty()) return 0;
+    protocol::Status status;
+    status.state = protocol::Status::State::Qrt;
+    std::vector<uint8_t> frame = protocol::encodeFrame({numbering_.record(status, seconds(nowMs))});
+    if (frame.empty()) return 0;
+    uint64_t id = link_.broadcast({frame}, mode, nowMs, "QRT");
+    if (id == 0) return 0;
+    qrlOut_ = false;
+    addNote(settings_.callsign, std::string(), tr("QRT, closing down"), std::string(), true, nowMs);
+    return id;
+}
+
+uint64_t BroadcastChat::announceQsy(uint64_t hz, protocol::Status::Width width, const std::string& mode,
+                                    uint64_t nowMs)
+{
+    if (settings_.callsign.empty() || hz == 0 || hz > UINT32_MAX) return 0;
+    protocol::Status status;
+    status.state = protocol::Status::State::Qsy;
+    status.qsyHz = (uint32_t)hz;
+    status.qsyWidth = width;
+    std::vector<uint8_t> frame = protocol::encodeFrame({numbering_.record(status, seconds(nowMs))});
+    if (frame.empty()) return 0;
+    uint64_t id = link_.broadcast({frame}, mode, nowMs, "QSY");
+    if (id == 0) return 0;
+    qrlOut_ = false;
+    addNote(settings_.callsign, std::string(), subst(tr("QSY to {0}"), {qsyWhere(hz, width)}), std::string(), true,
+            nowMs);
+    return id;
 }
 
 uint64_t BroadcastChat::ping(const std::string& call, const std::string& mode, uint64_t nowMs)
@@ -1346,6 +1426,18 @@ void BroadcastChat::onRecord(const protocol::Record& record, uint64_t nowMs)
     const std::string& from = record.header.callsign;
     if (from.empty() || from == settings_.callsign) return;
     calls_.insert(from);
+
+    // A station closing down or moving says so in the tab as well as in
+    // the station list.
+    if (const protocol::Status* status = record.as<protocol::Status>())
+    {
+        if (status->state == protocol::Status::State::Qrt)
+            addNote(from, std::string(), tr("QRT, closing down"), std::string(), false, nowMs);
+        else if (status->state == protocol::Status::State::Qsy)
+            addNote(from, std::string(), subst(tr("QSY to {0}"), {qsyWhere(status->qsyHz, status->qsyWidth)}),
+                    std::string(), false, nowMs);
+        return;
+    }
 
     if (const protocol::Text* text = record.as<protocol::Text>())
     {

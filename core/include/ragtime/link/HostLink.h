@@ -328,6 +328,12 @@ public:
     // this and the hold before it.
     void holdForHands(uint64_t untilMs) { handsHoldMs_ = std::max(handsHoldMs_, untilMs); }
     uint64_t handsHold() const { return handsHoldMs_; }
+    // The rig's antenna tuner was started (the tune button): none of our
+    // bursts starts before untilMs, so data2g-host doesn't key over the
+    // carrier the tuner matches on. Keeps the later of this and the hold
+    // before it.
+    void holdForTuner(uint64_t untilMs) { tunerHoldMs_ = std::max(tunerHoldMs_, untilMs); }
+    uint64_t tunerHold() const { return tunerHoldMs_; }
 
     // Pause sending: queued bursts stay queued. One the host has goes on.
     void setPaused(bool paused, uint64_t nowMs);
@@ -341,9 +347,13 @@ public:
     // the narrow setting, else BW2300), so 8 or 40. The host's --kiss-bw
     // doesn't narrow them.
     int handChannels() const;
-    // The host has shown it does Hands: a Hand reference has come (a REF
-    // line or frame, for any burst it decoded) since the link came up.
+    // The host has shown it does Hands since the link came up: it answered
+    // HAND CANCEL (asked once DATA2G ON is taken) with OK, or a Hand
+    // reference has come (a REF line or frame, for any burst it decoded).
     bool handsSeen() const { return handsSeen_; }
+    // The host answered HAND CANCEL, asked as the link came up, with WRONG:
+    // it is older than Data2G PR #146 and does no Hands.
+    bool handsMissing() const { return handsMissing_; }
     // HAND SEND: answer heard burst ref (a HandRef's or a Heard frame's
     // id) with a Hand in channel, delayS after the burst's end (Data2G's
     // advice: about 3 s), shifted by its offset; tag (0-255) and the
@@ -527,7 +537,8 @@ private:
     std::optional<Window> window_;
     void handEnded(uint64_t nowMs, bool expired);
     void handLost(uint64_t burst);
-    bool handsSeen_ = false;            // a REF since the command port came up
+    bool handsSeen_ = false;            // HAND CANCEL's OK, or a REF, since the command port came up
+    bool handsMissing_ = false;         // HAND CANCEL's WRONG, and no REF
     std::vector<ModeInfo> modesComing_;
     std::vector<std::string> channelsComing_;  // the MODES answer's CHANNELS
 
@@ -560,6 +571,7 @@ private:
     uint32_t spreadSeed_ = 0;           // for spreadMs; 0: not seeded yet
     uint64_t yieldHoldMs_ = 0;          // yielding bursts wait until then
     uint64_t handsHoldMs_ = 0;          // every burst waits until then: a Hand window heard
+    uint64_t tunerHoldMs_ = 0;          // every burst waits until then: the rig's tuner started
 
     SessionState session_ = SessionState::None;
     std::string peer_;

@@ -144,11 +144,12 @@ into the APK, so rebuild it after changing them.
   jobs build, test and keep it for Apple Silicon and Intel. He is credited in the README's Contributors and the About box.
 - The Android port (2026-11-21) is Tim Vetter's too: a phone app in
   Kotlin and Compose (`android/`) over the same core, with none of the
-  wx app in it. `platform/android/` is its socket-free adapter
-  (`android::AndroidClient`: `HostLink`, `BroadcastChat`, `SessionChat`,
+  wx app in it. Its engines sit behind core's `client::Station`
+  (`core/src/client/`, socket-free: `HostLink`, `BroadcastChat`, `SessionChat`,
   `Seals`, `BroadcastFiles`, `FileTraffic`, `Stations` and the
   gearshift, giving the screen one JSON snapshot and taking actions as
-  strings), reached through JNI; the Kotlin side has the three TCP
+  strings), reached through JNI, with `platform/android/` for the
+  picture codecs' bridge and demo mode; the Kotlin side has the three TCP
   streams on one worker thread (`HostTransport`, `RadioModel`) and a
   foreground service that keeps the connection while the app is out of
   sight (`RadioService`). Four views share that one connection:
@@ -158,8 +159,8 @@ into the APK, so rebuild it after changing them.
   and repair, inline pictures (JPEG 2000 sent, Cool-chic shown too; the
   picked picture is read by Android), the gearshift from the host's
   `MODES` thresholds alone (no thresholds file), Request roll call,
-  and notifications of calls, `@` lines and file offers. Not yet: voice
-  (clips arrive as files), reactions, edits, refusing a call, the dial
+  and notifications of calls, `@` lines and file offers. Not yet:
+  reactions, edits, refusing a call, the dial
   and rig, the Ear, Globus and Recent work. Its Hello says what it
   takes: `takes` in `BroadcastChat`'s and `SessionChat`'s settings, the
   desktop's still `TAKES_ALL_V0`. Demo mode (a switch in Settings, for
@@ -171,8 +172,37 @@ into the APK, so rebuild it after changing them.
   Data2G's own Android TNC, a separate app on the phone. It has its own
   `versionName` and `versionCode` (`android/app/build.gradle.kts`,
   0.2.0 build 3), not the project's version; it is debug-signed, built
-  for ARM64 only, tested on one phone so far, in no CI job and not on
-  Google Play.
+  for ARM64 only, tested on one phone so far, and not on Google Play;
+  the full CI run's `android` job builds it. Since 2026-11-29 it is
+  being grown into Raggety (Jeff's name): the same app, with the Raggety
+  name on the launcher and About, and its Hello naming Raggety. It reads
+  the net aloud (Settings > Read aloud; `Speech.kt` and `Speaker.kt`), each
+  station in a voice actor of its own, through core's `speech::Lexicon`
+  (docs/ANDROID.md, "Speech"), and takes dictation (`Dictation.kt`).
+  Pictures come from the photo picker or the camera (CameraX, `Camera.kt`),
+  with Whole, Square and Subject crops (core's `picture/Crop`) and
+  JPEG 2000 or Cool-chic: a Cool-chic fit runs on a native thread
+  (`CoolChicFit` in `platform/android/AndroidPictures`) while `FitService`
+  keeps the phone awake with a progress notification; arriving pictures
+  are told aloud and Describe reads the sender's caption (`Captions`;
+  docs/ANDROID.md, "Pictures").
+  It records, sends and plays voice clips (`Voice.kt`, `VoiceSheet.kt`;
+  docs/ANDROID.md, "Voice"): `cmake/FetchSotto.cmake` builds libsotto
+  from the pin as a library of its own in the APK (MIT with KISS FFT,
+  since sotto da438c7 no Codec 2), opened at run time, and core's `client::Station` takes `voice-broadcast`
+  and `voice-offer` and marks voice rows.
+  Since 2026-12-01 it can sit at a desktop Ragtime on the LAN (the
+  desktop seat, docs/ANDROID.md): core's `client::View` is the snapshot
+  and the keyed file and gear actions, shared by `client::Station` and
+  `MainFrame` (a `client::Desk`); `client::Wire` is the line protocol
+  (pairing by a six-digit code and HMAC-SHA256, the token never sent,
+  snapshots whole then in parts, actions, byte requests and uploads),
+  `client::Mdns` the `_ragtime._tcp` packets. On the desktop
+  `app/src/SeatServer` (wxSocketServer and a plain UDP socket for mDNS)
+  and `PhonesDialog`, off by default (Settings > Station > Phones, View >
+  Phones...); on the phone `RemoteSeat.kt` over `SeatWire.kt`, found by
+  `DeskFinder.kt`. The bench's `ragtime_seat_probe` is a phone without a
+  phone.
 - Data2G PR #118 (CLEANTXBUFFER, DATA2G ON) gives cuts, for 0.2.0:
   `HostLink` asks for DATA2G ON (WRONG from an older host is fine),
   `SessionChat` cuts and mends the stream from `session::StreamLog`,
@@ -209,7 +239,12 @@ into the APK, so rebuild it after changing them.
   `BroadcastChat::answerRollCall`), unless in a ragchew or turned off in
   Settings; the row lists who answered, and since 2026-12-01 (issue #234, from W7GTM) says the band and dial it was on, as the station list's Band and Frequency columns do for where each station was last heard (the dial from rigctld or Hamlib, `setDial` on `BroadcastChat` and `Stations`). Everyone answers every round: no
   clock check and no `in` list since 2026-11-15, only one roll call of
-  ours at a time. A window the host gives up on (30 s
+  ours at a time. Since 2026-12-05 (issue #263) `HostLink` asks the
+  host `HAND CANCEL` once `DATA2G ON` is taken: OK means it does Hands
+  (`handsSeen`), WRONG that it is too old (`handsMissing`), so a roll
+  call needn't wait for a burst heard; a check-in that calls no roll
+  still gets a row saying why (no command port or D2G group first), and
+  the flight recorder notes each one with receive only and Pause. A window the host gives up on (30 s
   armed with the burst not gone) is armed again while the burst waits,
   else the row says no window (`HostLink`'s `HandLost`, `Roll::Lost`). Since 2026-11-16 a seal goes with a SealRound (`0x45`) and a Hand window, and a station missing something under it asks by Hand (PROTOCOL.md "Repairs by Hand", an early version); since 2026-11-26 (#185) the seal's listening window stays open until the Hand window ends and a listening window after it, a file's seal goes again once when nobody asks, not twice, and a station keeps its request bursts until a Hand window it heard of (a SealRound or a roll call) is over (`Seals::handsQuietUntilMs_`); since 2026-11-28 a file's seal (with its SealRound) rides in the burst that ends its first pass when it fits (`Seals::sendFileEnd`), not in a keying of its own straight after. Since 2026-12-01 (Jeff, with Data2G's fronts making every keying dearer) a Seal and its SealRound share one frame, so the FSK floor modes get repairs by Hand too; a seal over chat, due after 60 s quiet, rides at the end of our next burst through `BroadcastChat::onSealRide` (alone after `Seals::RIDE_QUIET_MS`, 3 minutes); and a seal not yet due rides free in a burst's spare bytes (`broadcast::addToBurst`). Net control's traffic round is
   Stage 2, still to build.
@@ -257,6 +292,19 @@ into the APK, so rebuild it after changing them.
   back); right-click gives Edit... (`$EDITOR` in a terminal, per
   platform: `radio::editorLaunches`) and Custom... (a typed frequency);
   Ctrl with the wheel steps 1 kHz, Shift 10 kHz.
+- QRT and QSY (2026-12-05, Jeff's ask; PROTOCOL.md "Status"): Ragtime
+  sends a QRT as it closes (Settings > Station, on by default; closing
+  waits up to 20 s for it, `QRT_WAIT_MS`) and from Station > Close down
+  (QRT), `BroadcastChat::closeDown`. A pick from the dial's list or
+  Custom... asks whether to send a QSY first (Settings > Station, on by
+  default; "Don't ask again" in the question), and Station > Change
+  frequency (QSY)... picks one with the QSY ticked: the QSY (Status state
+  3, the new dial in Hz and the 500 Hz switch there,
+  `BroadcastChat::announceQsy`) goes on the old frequency, and
+  `MainFrame::qsyTo` tunes once it has gone (`QSY_WAIT_MS`, a minute, at
+  most). Heard, each puts a line in the Broadcast tab and "QRT" or
+  "QSY 7.110" in the station list until the station is heard again. A
+  signal quits at once, with no QRT.
 - Search (2026-11-25, Jeff's ask): Ctrl+F or View > Search... opens a
   Search tab after Files, there only while open (`app/src/SearchPage`).
   `search::HistorySearch` (core) reads the Broadcast log and each
@@ -798,7 +846,7 @@ into the APK, so rebuild it after changing them.
   Custom..., or Ctrl or Shift with the wheel), through rigctld (`F`) or
   Hamlib, never while transmitting. Ragtime reads the dial and the
   transmit meters from
-  rigctld (`\chk_vfo`, `f`, `+m`, `+l` levels, `+u MN` and
+  rigctld (`\chk_vfo`, `f`, `G ?`, `+m`, `+l` levels, `+u MN` and
   `+p DSP_IF_NOTCH_W` only: the operator's
   rigctld is shared), or from the rig it
   opens with Hamlib, where PTT is the only thing it sets unasked, the SWR
@@ -811,8 +859,14 @@ into the APK, so rebuild it after changing them.
   Kenwood, `L NOTCHF`, the notch in Hz, where there is no NOTCHF_RAW, and
   `L IF`, IF SHIFT, where there is no PBT, Jeff 2026-11-26; the notch's
   width, `P DSP_IF_NOTCH_W`, where the rig has that control, Jeff
-  2026-11-28); it and a picked
-  frequency are the only set commands Ragtime ever sends rigctld. It
+  2026-11-28). The tune button between the dial and the ear (Jeff,
+  2026-12-05) starts
+  the rig's antenna tuner when pressed, never while transmitting or with
+  the SWR trip tripped: Hamlib's `RIG_OP_TUNE`, `G TUNE` through
+  rigctld, shown only for a rig whose backend lists TUNE, and our bursts
+  wait 10 s while it matches (`HostLink::holdForTuner`). The Ear's
+  filter, a picked frequency and the tune button are the only set
+  commands Ragtime ever sends rigctld. It
   never keys through rigctld (NET rigctl is left out of the Hamlib
   list).
 
@@ -820,19 +874,19 @@ into the APK, so rebuild it after changing them.
 
 | Path | What |
 | --- | --- |
-| `core/` | `ragtime_core`, the socket-free library: no wx, no sockets in the engines, all unit-tested. Headers in `core/include/ragtime/`, sources in `core/src/`, one subfolder per area: `protocol/`, `link/`, `text/`, `files/` (package B; G adds `FileRows`, `FileTraffic`), `globus/` (C), `gearbox/` (D), `broadcast/` (E, with `BroadcastLog`; H adds `Airtime`, `Seals`, `BroadcastFiles`), `session/` (F, and `SessionLog`; `StreamLog` for cuts), `history/` (the chat logs' rolled files, read back a page at a time), `search/` (the Search tab's search over the logs), `radio/` (the dial from rigctld, the US data segments, the path log, Recent work, the rig settings, the PTT follower and the hot frequencies), `picture/` (inline pictures with no codec: the image, DPID downscaling, EXIF orientation, what fits a number of seconds), `ear/` (the Ear's spectrum, finding data2g-host's sound card in PipeWire's graph, the host's process by its port, Data2G's passbands, the filter's edges from the noise, the filter model, its trials and Calibrate), `voice/` (the `.sot` voice file, the pitch strip, voice airtime; and the voice chain from the microphone to sotto: high-pass, leveller, limiter, resampler, P.56 and the Level check, with the noise reducer handed in; the microphones and speakers with the radio's card left out, and the microphone Test's verdict; no codec), `spot/` (PSKReporter: the IPFIX datagrams, the spotting rules, an MQTT client with no sockets and the feed's spots). Add sources to `core/CMakeLists.txt` |
+| `core/` | `ragtime_core`, the socket-free library: no wx, no sockets in the engines, all unit-tested. Headers in `core/include/ragtime/`, sources in `core/src/`, one subfolder per area: `protocol/`, `link/`, `text/`, `files/` (package B; G adds `FileRows`, `FileTraffic`), `globus/` (C), `gearbox/` (D), `broadcast/` (E, with `BroadcastLog`; H adds `Airtime`, `Seals`, `BroadcastFiles`), `session/` (F, and `SessionLog`; `StreamLog` for cuts), `history/` (the chat logs' rolled files, read back a page at a time), `search/` (the Search tab's search over the logs), `client/` (`Station`: one station's engines behind a JSON snapshot and string actions, for Raggety and, later, a phone seated on a desktop), `speech/` (`Lexicon`: ham chat as words a voice says well, and dictation back into ham text, for Raggety's speech), `radio/` (the dial from rigctld, the US data segments, the path log, Recent work, the rig settings, the PTT follower and the hot frequencies), `picture/` (inline pictures with no codec: the image, DPID downscaling, EXIF orientation, what fits a number of seconds, and the square and subject crops), `ear/` (the Ear's spectrum, finding data2g-host's sound card in PipeWire's graph, the host's process by its port, Data2G's passbands, the filter's edges from the noise, the filter model, its trials and Calibrate), `voice/` (the `.sot` voice file, the pitch strip, voice airtime; and the voice chain from the microphone to sotto: high-pass, leveller, limiter, resampler, P.56 and the Level check, with the noise reducer handed in; the microphones and speakers with the radio's card left out, and the microphone Test's verdict; no codec), `spot/` (PSKReporter: the IPFIX datagrams, the spotting rules, an MQTT client with no sockets and the feed's spots). Add sources to `core/CMakeLists.txt` |
 | `denoise/` | `ragtime_denoise`: RNNoise as the voice chain's `voice::Denoiser` (`denoise::makeRnNoise`). RNNoise 0.1.1 (BSD-3) is fetched with git at configure time and its C built here without our warning flags; `-DFETCHCONTENT_SOURCE_DIR_RNNOISE=<checkout>` builds offline, and `-DRAGTIME_RNNOISE=OFF` gives a stand-in that makes none |
 | `audio/` | `ragtime_audio`: `audio::VoiceAudio`, voice's microphone and speaker (PipeWire or WASAPI, never the radio's card); `audio::EarAudio`, the Ear's listener, PipeWire loaded with `dlopen` (never linked) on its own thread, or on Windows WASAPI in shared mode (`WasapiEar.cpp`) on a thread of its own; `processListeningOn` (the host's process by its port: /proc, or Windows' TCP table); on macOS Core Audio, from `platform/macos/`; with `-DRAGTIME_PIPEWIRE=OFF` stand-ins that say the Ear can't listen and voice can't record |
 | `platform/macos/` | The Mac's own code (Tim Vetter's port): Core Audio voice and Ear (`CoreAudioVoice.mm`, `CoreAudioEar.mm`, devices, the radio's devices left out by the modem processes using them), the microphone permission, `/dev/cu.*` serial ports and where sotto's dylib is looked for. The audio and rig libraries pick these sources only on Apple (`docs/MACOS.md`) |
-| `platform/android/` | The Android app's native half (Tim Vetter's port), socket-free: `AndroidClient` (the engines behind one snapshot and string actions; `AndroidFiles.cpp`, `AndroidGear.cpp` and `AndroidPictures.*` are its files, gearshift and picture coding) and `DemoAir` (demo mode's net: `tests/FakeHost.*` and made-up stations, stepped on a thread of its own). Built into `libragtime_jni.so` by `android/app/src/main/cpp/`, and into the `tests/android/` tests on the desktop |
+| `platform/android/` | The Android app's own native code (Tim Vetter's port): `AndroidPictures` (picture coding, pixels in and out) and `DemoAir` (demo mode's net: `tests/FakeHost.*` and made-up stations, stepped on a thread of its own). Built with core's `client::Station` (the engines behind one snapshot and string actions, `core/src/client/`) into `libragtime_jni.so` by `android/app/src/main/cpp/`, and into the `tests/android/` tests on the desktop; `tests/client/` tests the Station |
 | `image/` | `ragtime_image`: the picture codecs, `image::load` (JPEG 2000, WebP, HEIF from disk), `image::encode` and `image::decode` (JPEG 2000 only, from the air). Kept out of core (no codecs there); with `-DRAGTIME_PICTURES=OFF` a stand-in that says pictures can't be made or shown. `cmake/BuildImageLibs.cmake` builds the four libraries statically for Windows (`-DRAGTIME_BUILD_IMAGE_LIBS=ON`) |
 | `rig/` | `ragtime_rig`: `rig::HamlibRig`, the rig opened with Hamlib on a thread of its own, Hamlib's rig list and the serial ports. Kept out of core (no ports there); with `-DRAGTIME_HAMLIB=OFF` a stand-in that says Hamlib is missing |
 | `app/` | The wxWidgets app (`app/src/`). It draws and wires; logic goes in core. `MainFrame` is the one main window and owns the engines; `HostConnection` (data2g-host) and `RigConnection` (rigctld: questions, and the Ear's filter settings) and `SpotConnection` (PSKReporter's UDP and its MQTT feed) are the only code with sockets, and `RigControl` holds the rig as Settings > Rig has it; `Prefs` holds every wxConfig key, and `appDataDir()` is where Ragtime keeps its own files (never wx's `GetUserDataDir()`: on Linux that is `~/.Ragtime`, the settings file); `app/src/globus/` is the Globus pane (`GlobusPanel`, `GlobusView`, `GlobusToggle`) |
-| `android/` | The Android app, a Gradle project of its own (`android/README.md`): Kotlin and Compose in `app/src/main/java/org/ragtime/radio/` (`MainActivity` draws the four views, `RadioModel` owns the worker and the state, `HostTransport` the sockets, `RadioService` the foreground service, `NativeCore` the JNI calls), the JNI library in `app/src/main/cpp/` (`Jni.cpp`, with a CMake of its own over core, `ragtime_image` and `platform/android/`), device tests in `app/src/androidTest/` and JVM tests in `app/src/test/`. The top-level CMake build never enters it |
+| `android/` | The Android app, a Gradle project of its own (`android/README.md`): Kotlin and Compose in `app/src/main/java/org/ragtime/radio/` (`MainActivity` draws the four views, `RadioModel` owns the worker and the state, `Seat` is where the engines are (`LocalSeat`: in the app, over `HostTransport`'s sockets), `RadioService` the foreground service, `NativeCore` the JNI calls), the JNI library in `app/src/main/cpp/` (`Jni.cpp`, with a CMake of its own over core, `ragtime_image` and `platform/android/`), device tests in `app/src/androidTest/` and JVM tests in `app/src/test/`. The top-level CMake build never enters it |
 | `plugins/` | Code for plugins, which run outside Ragtime: `python/ragtime_plugin/` (the Python package, `Plugin` and `FakeRagtime`; standard library only, Python 3.8 or later), its tests in `python/tests/` (ctest `ragtime_python_plugin_sdk_test`) `python/examples/hello/` (the Hello template plugin, with its `plugin.json`), and `python/telautograph/` (Telautograph, the whiteboard: `telautograph/` its code, `tests/` ctest's `ragtime_telautograph_test`, README.md its bytes) |
 | `tests/` | ctest unit tests for core, plain executables on `tests/Check.h` (`CHECK`, `CHECK_EQ`). Add one with `ragtime_test(<name> <source>)` in `tests/CMakeLists.txt`. `FakeHost.*` is a fake data2g-host on loopback sockets (POSIX, so its test and the bench build only `if(UNIX)`); `FakeAirMain.cpp` is the bench `ragtime_fake_air`, and `ReplayHost.*` its `--replay`; `VoiceSynth.h` makes synthetic voices for the voice tests, and `VoiceChainMain.cpp` is `ragtime_voice_chain` (a WAV through the voice chain); `ChatListTest.cpp`, `KeptRowsListTest.cpp`, `RecentWorkPaneTest.cpp` and `PictureReaderTest.cpp` are the wx tests, on real windows (`ragtime_widget_test` in `app/CMakeLists.txt`); `macos/` has the Mac's own tests (Core Audio, sotto in a bundle, the app quitting cleanly); `android/` has the Android adapter's tests (`ragtime_android_*_test`: the client, files, the gearshift, pictures and demo mode on fake hosts, with no phone; `Phone.h` is their pretend phone), built `if(UNIX)` |
 | `tools/` | Reference scripts: `icon/` (`make_leaf_svg.py` draws the icon, the Maple Leaf Rag's leaf going digital, as `app/res/ragtime.svg`; `make_icons.sh` renders its PNG and ICO; `make_android_icon.py` makes the Android app's vector icons from the same SVG), `globe/` (sunlit globe renderer, and the generators of the map tables in `core/src/globus/`: coasts and borders from Natural Earth, the big lakes from `ne_110m_lakes.geojson`, state and province lines from Natural Earth's 1:10m admin-1 lines, fetched for the run, for the countries in `gen_admin1_lines.py`), `gearbox/` (ladders), `ear/` (`pretend_radio.sh`, a pretend radio and data2g-host recorder in PipeWire for the Ear, and `make_radio_noise.py`, its audio), `ham_table/` (text table 0 generator and corpus: `gen_table.py --check`), `gcc16/check.py` (GCC 16 check), `android-smoke.sh` (builds the Android app and runs its device tests against a `ragtime_fake_air` you started), `codecs/` (the 2026-10-29 test of Ragtime's JPEG 2000 against JPEG XL, CompressAI and Cool-chic at 1.6 and 4 kB: scripts, bitstreams and results, its README says how to run them; not built) |
-| `cmake/` | CMake helpers. `ragtime_warnings(<target>)` gives every target `-Wall -Wextra` and, with `RAGTIME_WERROR` (on by default), `-Werror`; `Toolchain-mingw64.cmake` (the Windows cross build), `BuildWxWidgets.cmake` (wxWidgets 3.2.9, 3.2.11 on the Mac, cloned and built statically with `-DRAGTIME_BUILD_WX=ON`), `BuildHamlib.cmake` (Hamlib 4.7.2, as Data2G's packages carry, cloned and built statically with autotools, `-DRAGTIME_BUILD_HAMLIB=ON`, for the AppImage, Windows and the Mac; its poll thread, on by default since 4.6, is turned off when the rig opens), `BuildImageLibs.cmake` (OpenJPEG 2.5.3, libwebp 1.4.0, libde265 1.0.15 and libheif 1.18.2 cloned and built statically, `-DRAGTIME_BUILD_IMAGE_LIBS=ON`), `EmbedFile.cmake` (the window icon built in), `BuildSotto.cmake` (libsotto built when configuring, if missing), `FetchOpenJpeg.cmake` (OpenJPEG 2.5.3 alone, cloned and built in, `-DRAGTIME_FETCH_OPENJPEG=ON`: JPEG 2000 with no WebP or HEIF, as the Android app builds its pictures) |
+| `cmake/` | CMake helpers. `ragtime_warnings(<target>)` gives every target `-Wall -Wextra` and, with `RAGTIME_WERROR` (on by default), `-Werror`; `Toolchain-mingw64.cmake` (the Windows cross build), `BuildWxWidgets.cmake` (wxWidgets 3.2.9, 3.2.11 on the Mac, cloned and built statically with `-DRAGTIME_BUILD_WX=ON`), `BuildHamlib.cmake` (Hamlib 4.7.2, as Data2G's packages carry, cloned and built statically with autotools, `-DRAGTIME_BUILD_HAMLIB=ON`, for the AppImage, Windows and the Mac; its poll thread, on by default since 4.6, is turned off when the rig opens), `BuildImageLibs.cmake` (OpenJPEG 2.5.3, libwebp 1.4.0, libde265 1.0.15 and libheif 1.18.2 cloned and built statically, `-DRAGTIME_BUILD_IMAGE_LIBS=ON`), `EmbedFile.cmake` (the window icon built in), `BuildSotto.cmake` (libsotto built when configuring, if missing), `FetchOpenJpeg.cmake` (OpenJPEG 2.5.3 alone, cloned and built in, `-DRAGTIME_FETCH_OPENJPEG=ON`: JPEG 2000 with no WebP or HEIF, as the Android app builds its pictures), `FetchSotto.cmake` (libsotto fetched at the pin and built as a library of its own, for the Android app) |
 | `packaging/` | Release recipes: `linux/make-appimage.sh` (with `ragtime.desktop`), `windows/make-zip.sh` (with the zip's `README.txt`), `macos/make-zip.sh` (on a Mac; the bundle's CMake, `Info.plist.in`, the icon, `check-bundle.py`, `entitlements.plist` and `build-sotto.sh` for the dylibs are beside it; Developer ID signing and notarization with `MACOS_SIGN_IDENTITY` and `MACOS_NOTARY_PROFILE`). All write to `dist/`, named by `release-name.sh`. `sotto.sh` pins sotto's commit and `build-sotto.sh` builds libsotto (needing only libm; its licences, sotto's and KISS FFT's, go beside it) |
 | `docs/` | The specs and how-tos: the protocol, Data2G, the gearshift, seals, Cool-chic, the flight recorder, the Mac and Android. Change them in the same PR as the code they describe. `docs/images/readme/` holds the README's screenshots, taken on the bench (`ragtime_fake_air`) at 1366×768 and squeezed with `pngquant`; retake one when its screen changes much |
 | `po/` | The translations: `LINGUAS` (the languages), `de.po`, `es.po`, `fr.po` and `ru.po` (German, Spanish, French, Russian), `ragtime.pot` (the template, from `ragtime_pot`) and `Translations.cmake` (compiling them, and the `ragtime_pot` and `ragtime_po_update` targets) |
@@ -880,14 +934,16 @@ only when started by hand (Actions > Build and test > Run workflow, or
 the GitHub `actions_run_trigger` tool on the branch): Ubuntu, the same
 build and tests in the `gcc:16` image with `-Werror` at `-O2`
 (RelWithDebInfo) and `-O3` (Release), the Windows cross build with the
-unit tests run under Wine, the AppImage, and the macOS app on GitHub's
-Apple Silicon and Intel runners. The last three keep the zips and the
-AppImage as the run's artifacts. Start a full run on a PR that
+unit tests run under Wine, the AppImage, the macOS app on GitHub's
+Apple Silicon and Intel runners, and the Android app (Raggety:
+`packaging/android/make-apk.sh`, with lint and the JVM's tests). The
+last four keep the zips, the AppImage and the APK as the run's
+artifacts. Start a full run on a PR that
 changes CMake, packaging or platform code, and always on a release PR.
 Before pushing C++, run `tools/gcc16/check.py` (needs Docker): it
-compiles every source in `gcc:16` at both levels without apt. No CI
-job builds the Android app; the Ubuntu jobs do build and run its
-adapter's tests (`tests/android/`).
+compiles every source in `gcc:16` at both levels without apt. The
+Ubuntu jobs also build and run the native tests of the Android app
+(`tests/client/`, `tests/android/`); only the full run builds the APK.
 
 **The bench.** `build/tests/ragtime_fake_air` runs two fake data2g-hosts
 on one shared air (A: KISS 8100, commands 8300; B: 8110 and 8310) and a
@@ -934,7 +990,9 @@ in three; `--rig-vfo` plays a rigctld started with `--vfo`;
 `--rig-yaesu` plays a Yaesu, with no PBT and the notch in Hz (`+l
 NOTCHF`, `L NOTCHF`) instead of NOTCHF_RAW, IF SHIFT (`+l IF`, `L IF`)
 and an FT-891's widths, and an FTX-1's notch width (`+p DSP_IF_NOTCH_W`,
-`P DSP_IF_NOTCH_W 0` or `1`, 1 at first); it answers
+`P DSP_IF_NOTCH_W 0` or `1`, 1 at first); it lists TUNE for `G ?` and
+takes the tune button's `G TUNE` (`--rig-no-tuner`: a rig without a
+tuner, so no button); it answers
 the meters too, its SWR 1.3 or `--rig-swr X`, an ALC that follows host
 A's `TXPOWER` for Auto ALC, and the S-meter, -40 dB over S9 or
 `--rig-noise DB`) and prints anything it is

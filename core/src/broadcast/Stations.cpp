@@ -51,6 +51,14 @@ int statusRank(const StatusView& view)
 
 } // namespace
 
+std::string qsyWhere(uint64_t hz, protocol::Status::Width width)
+{
+    std::string where = radio::formatMHz(hz);
+    if (width == protocol::Status::Width::Narrow) return subst(tr("{0} (500 Hz)"), {where});
+    if (width == protocol::Status::Width::Wide) return subst(tr("{0} (wide)"), {where});
+    return where;
+}
+
 std::string columnLabel(Column column)
 {
     return tr(COLUMN_NAMES[(int)column].label);
@@ -261,6 +269,8 @@ void Stations::onRecord(const protocol::Record& record, uint64_t nowMs)
         s.statusHeard = true;
         s.state = status->state;
         s.partner = status->state == protocol::Status::State::Qrl ? status->partner : std::string();
+        s.qsyHz = status->state == protocol::Status::State::Qsy ? status->qsyHz : 0;
+        s.qsyWidth = status->qsyWidth;
         s.statusMs = nowMs;
     }
     else
@@ -319,6 +329,15 @@ StatusView Stations::status(const Station& s, uint64_t nowMs) const
         view.word = "QRT";
         view.filled = false;
         view.how = subst(tr("From {0}'s QRT, {1}"), {s.call, ago});
+        return view;
+    }
+    // A QSY: gone to another frequency, until it is heard here again.
+    if (s.statusHeard && s.state == State::Qsy && s.lastTrafficMs <= s.statusMs)
+    {
+        std::string mhz = radio::formatMHz(s.qsyHz);
+        view.word = "QSY " + mhz.substr(0, mhz.find(' '));
+        view.filled = false;
+        view.how = subst(tr("From {0}'s QSY {1}: moved to {2}"), {s.call, ago, qsyWhere(s.qsyHz, s.qsyWidth)});
         return view;
     }
     if (s.helloHeard && !s.acceptsSessions)

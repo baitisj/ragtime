@@ -11,7 +11,7 @@
 
 #include "Check.h"
 #include "DemoAir.h"
-#include "Phone.h"
+#include "client/Phone.h"
 
 using namespace ragtime;
 using namespace ragtime_test;

@@ -4,15 +4,21 @@
 #include <memory>
 #include <mutex>
 #include <stdexcept>
+#include <string>
+#include <vector>
 
-#include "AndroidClient.h"
 #include "AndroidPictures.h"
 #include "DemoAir.h"
+#include "ragtime/client/Station.h"
+#include "ragtime/speech/Lexicon.h"
+#include "ragtime/voice/Chain.h"
+#include "ragtime/voice/Sotto.h"
+#include "ragtime/voice/Voice.h"
 
 namespace
 {
 std::mutex mutex;
-std::map<jlong, std::unique_ptr<ragtime::android::AndroidClient>> clients;
+std::map<jlong, std::unique_ptr<ragtime::client::Station>> clients;
 jlong nextId = 1;
 
 std::vector<uint8_t> bytes(JNIEnv* env, jbyteArray array)
@@ -49,7 +55,12 @@ Java_org_ragtime_radio_NativeCore_create(JNIEnv* env, jobject, jbyteArray call, 
     try
     {
         std::lock_guard<std::mutex> lock(mutex);
-        auto client = std::make_unique<ragtime::android::AndroidClient>(string(env, call), string(env, locator), string(env, path), (uint64_t)now, string(env,version));
+        // The Hello names Raggety and its build; pictures come without asking
+        // only where this library has the codecs to show them.
+        const ragtime::client::Station::Options options{"Raggety " + string(env, version),
+                                                        ragtime::android::picturesAvailable()};
+        auto client = std::make_unique<ragtime::client::Station>(string(env, call), string(env, locator), string(env, path),
+                                                                 (uint64_t)now, options);
         auto id = nextId++;
         clients.emplace(id, std::move(client));
         return id;
@@ -127,6 +138,236 @@ Java_org_ragtime_radio_NativeCore_decodePicture(JNIEnv* env, jobject, jbyteArray
     }
     catch (const std::exception& e) { fail(env, e); }
     catch (...) { env->ThrowNew(env->FindClass("java/lang/IllegalStateException"), "The picture could not be read"); }
+    return nullptr;
+}
+// The sheet's crops: x, y, width and height in the pixels given.
+extern "C" JNIEXPORT jintArray JNICALL
+Java_org_ragtime_radio_NativeCore_cropPicture(JNIEnv* env, jobject, jbyteArray rgba, jint width, jint height, jint mode)
+{
+    try
+    {
+        const auto pixels = bytes(env, rgba);
+        if (width <= 0 || height <= 0 || pixels.size() != (size_t)width * (size_t)height * 4)
+            throw std::invalid_argument("The picture's pixels do not match its size");
+        const auto r = ragtime::android::cropPicture(pixels.data(), width, height, mode);
+        const jint out[4] = {r[0], r[1], r[2], r[3]};
+        auto result = env->NewIntArray(4);
+        if (result) env->SetIntArrayRegion(result, 0, 4, out);
+        return result;
+    }
+    catch (const std::exception& e) { fail(env, e); }
+    return nullptr;
+}
+// Cool-chic fits, each on a thread of its own (AndroidPictures.h's
+// CoolChicFit), by a number the app holds until it closes the fit.
+namespace
+{
+std::mutex fitMutex;
+std::map<jlong, std::shared_ptr<ragtime::android::CoolChicFit>> fits;
+jlong nextFit = 1;
+std::shared_ptr<ragtime::android::CoolChicFit> fitOf(jlong id)
+{
+    std::lock_guard<std::mutex> hold(fitMutex);
+    auto found = fits.find(id);
+    if (found == fits.end()) throw std::invalid_argument("No such fit");
+    return found->second;
+}
+} // namespace
+extern "C" JNIEXPORT jlong JNICALL
+Java_org_ragtime_radio_NativeCore_fitStart(JNIEnv* env, jobject, jbyteArray rgba, jint width, jint height, jint maxSide, jint maxBytes)
+{
+    try
+    {
+        const auto pixels = bytes(env, rgba);
+        if (width <= 0 || height <= 0 || pixels.size() != (size_t)width * (size_t)height * 4)
+            throw std::invalid_argument("The picture's pixels do not match its size");
+        auto fit = std::make_shared<ragtime::android::CoolChicFit>(pixels.data(), width, height, maxSide,
+                                                                    (uint64_t)std::max(0, (int)maxBytes));
+        std::lock_guard<std::mutex> hold(fitMutex);
+        const jlong id = nextFit++;
+        fits[id] = std::move(fit);
+        return id;
+    }
+    catch (const std::exception& e) { fail(env, e); }
+    return 0;
+}
+extern "C" JNIEXPORT jdouble JNICALL
+Java_org_ragtime_radio_NativeCore_fitDone(JNIEnv* env, jobject, jlong id)
+{
+    try { return fitOf(id)->done(); }
+    catch (const std::exception& e) { fail(env, e); }
+    return 0.0;
+}
+extern "C" JNIEXPORT jboolean JNICALL
+Java_org_ragtime_radio_NativeCore_fitFinished(JNIEnv* env, jobject, jlong id)
+{
+    try { return fitOf(id)->finished() ? JNI_TRUE : JNI_FALSE; }
+    catch (const std::exception& e) { fail(env, e); }
+    return JNI_TRUE;
+}
+// The picture as the fit has it, as decodePicture gives one; empty when
+// nothing has changed since last asked.
+extern "C" JNIEXPORT jbyteArray JNICALL
+Java_org_ragtime_radio_NativeCore_fitPreview(JNIEnv* env, jobject, jlong id)
+{
+    try { return array(env, fitOf(id)->preview()); }
+    catch (const std::exception& e) { fail(env, e); }
+    return nullptr;
+}
+// The stream once finished (empty before); a fit that failed throws its reason.
+extern "C" JNIEXPORT jbyteArray JNICALL
+Java_org_ragtime_radio_NativeCore_fitResult(JNIEnv* env, jobject, jlong id)
+{
+    try
+    {
+        auto fit = fitOf(id);
+        if (!fit->finished()) return array(env, {});
+        std::string error;
+        const auto stream = fit->result(error);
+        if (stream.empty()) throw std::runtime_error(error.empty() ? "Cool-chic could not fit the picture" : error);
+        return array(env, stream);
+    }
+    catch (const std::exception& e) { fail(env, e); }
+    return nullptr;
+}
+extern "C" JNIEXPORT void JNICALL
+Java_org_ragtime_radio_NativeCore_fitCancel(JNIEnv* env, jobject, jlong id)
+{
+    try { fitOf(id)->cancel(); }
+    catch (const std::exception& e) { fail(env, e); }
+}
+// Drops the fit, cancelling it and waiting for its thread (a step or two),
+// outside the lock.
+extern "C" JNIEXPORT void JNICALL
+Java_org_ragtime_radio_NativeCore_fitClose(JNIEnv*, jobject, jlong id)
+{
+    std::shared_ptr<ragtime::android::CoolChicFit> fit;
+    {
+        std::lock_guard<std::mutex> hold(fitMutex);
+        auto found = fits.find(id);
+        if (found == fits.end()) return;
+        fit = std::move(found->second);
+        fits.erase(found);
+    }
+    fit->cancel();
+    fit.reset();
+}
+// Speech (core's speech::Lexicon): a line as words the voice says well, and
+// what the recogniser heard as ham text. Pure functions: no client, no lock.
+extern "C" JNIEXPORT jbyteArray JNICALL
+Java_org_ragtime_radio_NativeCore_speakable(JNIEnv* env, jobject, jbyteArray text, jboolean phonetics)
+{
+    try
+    {
+        ragtime::speech::SpeakOptions options;
+        options.phonetics = phonetics == JNI_TRUE;
+        const auto said = ragtime::speech::speakable(string(env, text), options);
+        return array(env, std::vector<uint8_t>(said.begin(), said.end()));
+    }
+    catch (const std::exception& e) { fail(env, e); }
+    return nullptr;
+}
+extern "C" JNIEXPORT jbyteArray JNICALL
+Java_org_ragtime_radio_NativeCore_dictated(JNIEnv* env, jobject, jbyteArray heard)
+{
+    try
+    {
+        const auto text = ragtime::speech::fromDictation(string(env, heard));
+        return array(env, std::vector<uint8_t>(text.begin(), text.end()));
+    }
+    catch (const std::exception& e) { fail(env, e); }
+    return nullptr;
+}
+// Voice messages: libsotto, built beside this library into the APK and
+// loaded at run time (ragtime/voice/Sotto.h), never linked. No client and
+// no lock: each call makes its own encoder or decoder.
+extern "C" JNIEXPORT jbyteArray JNICALL
+Java_org_ragtime_radio_NativeCore_voiceProblem(JNIEnv* env, jobject)
+{
+    const auto& sotto = ragtime::voice::Sotto::library();
+    const std::string why = sotto.available() ? "" : sotto.info().why;
+    return array(env, std::vector<uint8_t>(why.begin(), why.end()));
+}
+extern "C" JNIEXPORT jintArray JNICALL
+Java_org_ragtime_radio_NativeCore_voiceSends(JNIEnv* env, jobject)
+{
+    const auto& sotto = ragtime::voice::Sotto::library();
+    std::vector<jint> codecs;
+    if (sotto.available())
+        for (uint8_t codec : sotto.info().sends) codecs.push_back(codec);
+    auto result = env->NewIntArray((jsize)codecs.size());
+    if (result && !codecs.empty()) env->SetIntArrayRegion(result, 0, (jsize)codecs.size(), codecs.data());
+    return result;
+}
+// A .sot file, or as much of it as has come, to its sound: 16 kHz mono,
+// sample 0 the clip's start. Empty when there is nothing to play.
+extern "C" JNIEXPORT jshortArray JNICALL
+Java_org_ragtime_radio_NativeCore_decodeVoice(JNIEnv* env, jobject, jbyteArray coded)
+{
+    try
+    {
+        const auto file = bytes(env, coded);
+        ragtime::voice::Clip clip;
+        std::vector<int16_t> sound;
+        if (ragtime::voice::readSot(file, clip) == ragtime::voice::ReadResult::Ok && !clip.frames.empty())
+            if (auto decoder = ragtime::voice::Sotto::library().decoder(clip.codec))
+                sound = decoder->decodeClip(clip.frames, clip.good);
+        auto result = env->NewShortArray((jsize)sound.size());
+        if (result && !sound.empty())
+            env->SetShortArrayRegion(result, 0, (jsize)sound.size(), reinterpret_cast<const jshort*>(sound.data()));
+        return result;
+    }
+    catch (const std::exception& e) { fail(env, e); }
+    return nullptr;
+}
+// The microphone's clip, at its own rate, through the voice chain (the
+// high-pass, the leveller and the limiter, aimed at sotto's levels; the
+// phone's own noise suppressor stands in for RNNoise) and sotto, as the
+// .sot file to send: empty for nothing but silence, or a clip too long.
+extern "C" JNIEXPORT jbyteArray JNICALL
+Java_org_ragtime_radio_NativeCore_encodeVoice(JNIEnv* env, jobject, jshortArray pcm, jint rate, jint codec)
+{
+    try
+    {
+        if (!pcm) throw std::invalid_argument("Missing sound");
+        if (rate < 8000 || rate > 96000) throw std::invalid_argument("Unusable sample rate");
+        const auto& sotto = ragtime::voice::Sotto::library();
+        if (!sotto.available()) throw std::runtime_error(sotto.info().why);
+        if (!sotto.sends((uint8_t)codec)) throw std::invalid_argument("This libsotto cannot send that rate");
+        const jsize count = env->GetArrayLength(pcm);
+        std::vector<int16_t> in((size_t)count);
+        env->GetShortArrayRegion(pcm, 0, count, reinterpret_cast<jshort*>(in.data()));
+        ragtime::voice::Chain chain(rate);
+        auto settings = chain.settings();
+        settings.noiseIn = false;
+        chain.setSettings(settings);
+        chain.startClip();
+        auto encoder = sotto.encoder((uint8_t)codec);
+        if (!encoder) throw std::runtime_error("libsotto gave no encoder");
+        std::vector<ragtime::voice::SottoFrame> frames;
+        std::vector<float> block, out;
+        std::vector<int16_t> samples;
+        auto code = [&] {
+            samples.resize(out.size());
+            ragtime::voice::toPcm16(out.data(), out.size(), samples.data());
+            encoder->push(samples.data(), samples.size(), frames);
+            out.clear();
+        };
+        constexpr size_t STEP = 4800;
+        for (size_t at = 0; at < in.size(); at += STEP)
+        {
+            const size_t n = std::min(STEP, in.size() - at);
+            block.resize(n);
+            for (size_t i = 0; i < n; i++) block[i] = in[at + i] / 32768.0f;
+            chain.process(block.data(), n, out);
+            code();
+        }
+        chain.finish(out);
+        code();
+        encoder->flush(frames);
+        return array(env, ragtime::voice::makeSot(frames, ragtime::voice::PauseGate(), (uint8_t)codec));
+    }
+    catch (const std::exception& e) { fail(env, e); }
     return nullptr;
 }
 // Demo mode's net: one at a time, on a thread of its own. Returns its

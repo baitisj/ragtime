@@ -114,7 +114,8 @@ wxChoice* wordChoice(wxWindow* parent, const std::vector<wxString>& words, int s
 SettingsDialog::SettingsDialog(wxWindow* parent, const StationPrefs& prefs,
                                const std::vector<std::pair<std::string, std::string>>& gears,
                                std::function<std::string(const radio::RigSettings&)> openRig, Page page,
-                               std::optional<double> txLevel, std::function<void(double)> setTxLevel)
+                               std::optional<double> txLevel, std::function<void(double)> setTxLevel,
+                               std::function<void()> openPhones)
     : wxDialog(parent, wxID_ANY, _("Settings"))
     , setTxLevel_(std::move(setTxLevel))
     , txLevelTimer_(this)
@@ -123,6 +124,7 @@ SettingsDialog::SettingsDialog(wxWindow* parent, const StationPrefs& prefs,
     , testTimer_(this)
     , rigctldTimer_(this)
 {
+    openPhones_ = std::move(openPhones);
     auto* book = new wxNotebook(this, wxID_ANY);
     book->AddPage(stationPage(book, prefs, gears, txLevel), _("Station"));
     book->AddPage(rigPage(book, prefs), _("Rig"));
@@ -354,6 +356,16 @@ wxWindow* SettingsDialog::stationPage(wxNotebook* book, const StationPrefs& pref
                                  "sessions, all stations at once. Not while you ragchew. Needs data2g-host with "
                                  "Hands (Data2G PR #146)."));
     broadcast->Add(answerRollCalls_, 0, wxLEFT | wxRIGHT | wxBOTTOM, 6);
+    qrtOnClose_ = new wxCheckBox(box, wxID_ANY, _("Send QRT when Ragtime closes"));
+    qrtOnClose_->SetValue(prefs.qrtOnClose);
+    qrtOnClose_->SetToolTip(_("Closing Ragtime broadcasts a QRT first, so other stations show you as closing down. "
+                            "It waits up to 20 s for it to go; close again to quit at once."));
+    broadcast->Add(qrtOnClose_, 0, wxLEFT | wxRIGHT | wxBOTTOM, 6);
+    askQsy_ = new wxCheckBox(box, wxID_ANY, _("Offer to send a QSY when I pick a frequency"));
+    askQsy_->SetValue(prefs.askQsy);
+    askQsy_->SetToolTip(_("Picking a frequency from the dial's list, or Custom..., asks whether to tell the net where "
+                        "you are going. The QSY goes on the old frequency, and the rig tunes once it has gone."));
+    broadcast->Add(askQsy_, 0, wxLEFT | wxRIGHT | wxBOTTOM, 6);
     notifyBroadcast_ = new wxCheckBox(box, wxID_ANY, _("A notification for each message heard on D2G"));
     notifyBroadcast_->SetValue(prefs.notifyBroadcast);
     notifyBroadcast_->SetToolTip(_("While Ragtime is in the background, a desktop notification says who sent a message "
@@ -422,11 +434,37 @@ wxWindow* SettingsDialog::stationPage(wxNotebook* book, const StationPrefs& pref
     capRow->Add(new wxStaticText(box, wxID_ANY, _("minutes of repair airtime")), 0, wxALIGN_CENTER_VERTICAL);
     broadcast->Add(capRow, 0, wxLEFT | wxRIGHT | wxBOTTOM, 6);
 
+    // The desktop seat: Raggety on a phone, sitting at this station.
+    auto* phones = new wxStaticBoxSizer(wxVERTICAL, page, _("Phones"));
+    box = phones->GetStaticBox();
+    seatOn_ = new wxCheckBox(box, wxID_ANY, _("Let phones sit at this station"));
+    seatOn_->SetValue(prefs.seatOn);
+    seatOn_->SetToolTip(_("A phone running Raggety, paired with a code in Phones..., shows this station's chat, "
+                          "ragchews and files and sends through it, over your own network: this Ragtime keeps "
+                          "data2g-host and the radio. Nothing is encrypted, so only on a network you trust."));
+    seatPort_ = new wxSpinCtrl(box, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS, 1024, 65535,
+                               prefs.seatPort);
+    seatPort_->SetToolTip(_("The TCP port phones connect to. Raggety finds it by itself on the network (mDNS)."));
+    auto* phonesButton = new wxButton(box, wxID_ANY, _("Phones..."));
+    phonesButton->SetToolTip(_("Pair a phone with a code, and see or forget the phones paired"));
+    phonesButton->Enable(openPhones_ != nullptr);
+    phonesButton->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
+        if (openPhones_) openPhones_();
+    });
+    auto* seatRow = new wxBoxSizer(wxHORIZONTAL);
+    seatRow->Add(seatOn_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 12);
+    seatRow->Add(new wxStaticText(box, wxID_ANY, _("Port")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
+    seatRow->Add(seatPort_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 12);
+    seatRow->AddStretchSpacer();
+    seatRow->Add(phonesButton, 0, wxALIGN_CENTER_VERTICAL);
+    phones->Add(seatRow, 0, wxEXPAND | wxALL, 6);
+
     // Two columns, so it stays short enough for a 1366x768 screen: the
     // station and its connection on the left, what it sends on the right.
     auto* left = new wxBoxSizer(wxVERTICAL);
     left->Add(station, 0, wxEXPAND | wxTOP, 12);
     left->Add(host, 0, wxEXPAND | wxTOP, 12);
+    left->Add(phones, 0, wxEXPAND | wxTOP, 12);
     auto* right = new wxBoxSizer(wxVERTICAL);
     right->Add(files, 0, wxEXPAND | wxTOP, 12);
     right->Add(broadcast, 0, wxEXPAND | wxTOP, 12);
@@ -1387,6 +1425,8 @@ StationPrefs SettingsDialog::prefs() const
     }
     p.sealChat = sealChat_;
     p.answerRollCalls = answerRollCalls_->GetValue();
+    p.qrtOnClose = qrtOnClose_->GetValue();
+    p.askQsy = askQsy_->GetValue();
     p.notifyBroadcast = notifyBroadcast_->GetValue();
     p.picturesAsTheyCome = pictures_->GetValue();
     p.slowRepairMinutes = slowRepair_->GetValue();
@@ -1394,6 +1434,8 @@ StationPrefs SettingsDialog::prefs() const
     p.repairFloor = floor > 0 && (size_t)floor < floorModes_.size() ? floorModes_[(size_t)floor] : std::string();
     p.repairCap = repairCap_->GetValue();
     p.repairCapMinutes = repairCapMinutes_->GetValue();
+    p.seatOn = seatOn_->GetValue();
+    p.seatPort = seatPort_->GetValue();
     p.rig = rig();
     p.usSegmentsOnly = p.readsDial() && usSegmentsOnly_->GetValue();
     p.voice.microphone = pickedMicrophone();

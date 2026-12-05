@@ -27,6 +27,7 @@ const char* const TXPOWER = "TXPOWER";
 const char* const TIMEOUT = "TIMEOUT";
 const char* const HAND_LISTEN = "HAND LISTEN";
 const char* const HAND_REARM = "HAND REARM";    // HAND LISTEN again, for a window that gave up
+const char* const HAND_PROBE = "HAND PROBE";    // HAND CANCEL as the link comes up: does this host do Hands?
 
 // A number with one decimal, the way the host writes them, whatever the
 // locale.
@@ -185,6 +186,7 @@ void HostLink::commandDown(uint64_t nowMs)
     window_.reset();
     kissRef_.reset();
     handsSeen_ = false;
+    handsMissing_ = false;
     modesComing_.clear();
     channelsComing_.clear();
     if (groupPort_ >= 0)
@@ -283,7 +285,11 @@ void HostLink::kissBytes(const uint8_t* bytes, size_t length, uint64_t nowMs)
             if (!frame.payload.empty() && frame.payload[0] == KISS_REF)
             {
                 kissRef_ = parseHandRef(std::string(frame.payload.begin() + 1, frame.payload.end()));
-                if (kissRef_) handsSeen_ = true;
+                if (kissRef_)
+                {
+                    handsSeen_ = true;
+                    handsMissing_ = false;
+                }
             }
         }
         else if (frame.port == groupPort_ && !frame.payload.empty())
@@ -421,7 +427,18 @@ void HostLink::onLine(const std::string& line, uint64_t nowMs)
                     sendLine(TIMEOUT, TIMEOUT, nowMs);
                     sendIdleTimeout(nowMs);
                     sendLine(TXPOWER, TXPOWER, nowMs);
+                    // Does it do Hands (Data2G PR #146)? HAND CANCEL is
+                    // always OK at a host that does, and a host from before
+                    // answers WRONG, so a roll call needn't wait for a burst
+                    // heard (issue #263). We have no Hand or window yet.
+                    sendLine("HAND CANCEL", HAND_PROBE, nowMs);
                 }
+                break;
+            }
+            if (a.answer == HAND_PROBE)
+            {
+                if (ok) handsSeen_ = true;
+                else handsMissing_ = !handsSeen_;
                 break;
             }
             // A host from before Data2G PR #122: no reading, nothing refused.
@@ -665,6 +682,7 @@ void HostLink::onLine(const std::string& line, uint64_t nowMs)
         case Type::Ref:
         {
             handsSeen_ = true;
+            handsMissing_ = false;
             Event e;
             e.type = Event::Type::HandRef;
             e.handRef = c.handRef;
@@ -1015,6 +1033,8 @@ void HostLink::pump(uint64_t nowMs)
     // Another station's Hand window, heard: nothing of ours starts over
     // the Hands answering it (Spud's roll calls, 2026-12-04).
     if (nowMs < handsHoldMs_) return;
+    // The rig's own tuner, keying the rig while it matches.
+    if (nowMs < tunerHoldMs_) return;
     if (!mayGo(*burst, nowMs))
     {
         // A burst that doesn't yield goes ahead of those waiting, which

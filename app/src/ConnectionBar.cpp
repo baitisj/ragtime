@@ -42,8 +42,14 @@ ConnectionBar::ConnectionBar(wxWindow* parent)
                                    wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
     ear->SetToolTip(_("The Ear: a waterfall of what the radio hears, from the sound card data2g-host records from "
                     "(View > Ear)"));
+    // The tune button, between the dial and the ear: hidden until the rig says it has a
+    // tuner to start (setTuner).
+    tuner = new wxBitmapToggleButton(this, wxID_ANY, tunerIcon(wxSystemSettings::GetColour(wxSYS_COLOUR_BTNTEXT)),
+                                     wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
+    tuner->Hide();
     Bind(wxEVT_SYS_COLOUR_CHANGED, [this](wxSysColourChangedEvent& e) {
         ear->SetBitmap(earIcon(wxSystemSettings::GetColour(wxSYS_COLOUR_BTNTEXT)));
+        tuner->SetBitmap(tunerIcon(wxSystemSettings::GetColour(wxSYS_COLOUR_BTNTEXT)));
         e.Skip();
     });
 
@@ -86,7 +92,8 @@ ConnectionBar::ConnectionBar(wxWindow* parent)
     add(left_, callsign_, 8);
     add(left_, group, 12);
     add(left_, dial, 12);
-    add(left_, ear, 8);
+    add(left_, tuner, 8);
+    add(left_, ear, 4);
     left_->Add(divider(this), 0, wxEXPAND | wxLEFT | wxTOP | wxBOTTOM, FromDIP(8));
     add(left_, narrow, 8);
     add(left_, acceptSessions, 14);
@@ -214,6 +221,17 @@ void ConnectionBar::setSwr(bool readable, std::optional<double> swr, const wxStr
 void ConnectionBar::setEarOpen(bool open)
 {
     if (ear->GetValue() != open) ear->SetValue(open);
+}
+
+void ConnectionBar::setTuner(bool shown, bool enabled, bool lit, const wxString& tip)
+{
+    if (tuner->GetToolTipText() != tip) tuner->SetToolTip(tip);
+    if (tuner->IsEnabled() != enabled) tuner->Enable(enabled);
+    if (tuner->GetValue() != lit) tuner->SetValue(lit);
+    if (tuner->IsShown() == shown) return;
+    tuner->Show(shown);
+    Layout();
+    arrange(GetSize().x);
 }
 
 void ConnectionBar::setDial(const wxString& text, const wxString& tip, bool held)

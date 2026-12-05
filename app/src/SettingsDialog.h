@@ -81,7 +81,8 @@ public:
                    const std::vector<std::pair<std::string, std::string>>& gears,
                    std::function<std::string(const ragtime::radio::RigSettings&)> openRig, Page page,
                    std::optional<double> txLevel = std::nullopt,
-                   std::function<void(double)> setTxLevel = nullptr);
+                   std::function<void(double)> setTxLevel = nullptr,
+                   std::function<void()> openPhones = nullptr);
     ~SettingsDialog() override;
 
     StationPrefs prefs() const;
@@ -144,12 +145,17 @@ private:
     wxCheckBox* pictures_ = nullptr;
     bool sealChat_ = false;  // on the Settings menu now, kept as it came
     wxCheckBox* answerRollCalls_ = nullptr;
+    wxCheckBox* qrtOnClose_ = nullptr;
+    wxCheckBox* askQsy_ = nullptr;
     wxCheckBox* notifyBroadcast_ = nullptr;
     wxSpinCtrl* slowRepair_ = nullptr;
     wxChoice* repairFloor_ = nullptr;
     std::vector<std::string> floorModes_;   // repairFloor_'s, in order; "" first
     wxCheckBox* repairCap_ = nullptr;
     wxSpinCtrl* repairCapMinutes_ = nullptr;
+    wxCheckBox* seatOn_ = nullptr;
+    wxSpinCtrl* seatPort_ = nullptr;
+    std::function<void()> openPhones_;
 
     // Spotting.
     wxCheckBox* spotReport_ = nullptr;

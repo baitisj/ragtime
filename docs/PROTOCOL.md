@@ -122,7 +122,7 @@ length.
 | Type | Name | Body | Is an item? |
 | --- | --- | --- | --- |
 | `0x01` | Hello | version, flags, takes, [locator, [software, [apps]]] | no |
-| `0x02` | Status | state, [partner] | no |
+| `0x02` | Status | state, [partner or frequency, width] | no |
 | `0x03` | RollCall | round, delay, channels, count, in | no |
 | `0x10` | Text | flags, [to], text | **yes** |
 | `0x11` | Ack | to, item | no |
@@ -182,8 +182,20 @@ A later version may add fields after them; a reader skips what it
 doesn't know.
 
 **Status** (`0x02`): state, 1 byte (0 QRV, available; 1 QRL, in a
-session; 2 QRT, closing down), then optionally the partner's callsign
-when QRL.
+session; 2 QRT, closing down; 3 QSY, moving to another frequency), then
+optionally the partner's callsign when QRL. A QSY carries the new dial
+frequency (USB) in Hz, 4 bytes, then the 500 Hz switch there, 1 byte
+(0 not said, 1 on, 2 off); a QSY with no frequency is malformed, and a
+reader skips anything after the width.
+
+A QRL goes as a session starts and a QRV as it ends. A QRT goes when
+Ragtime closes (Settings > Station, on by default; closing waits up to
+20 s for it to go) and from Station > Close down (QRT). A QSY goes on
+the frequency the net is on, before the rig tunes away: the tune waits
+for it to go, up to a minute. Each goes alone in its burst, never from
+a ragchew, while paused or receive only. A station heard after its QRT
+or QSY is back; until then the station list shows "QRT" or
+"QSY 7.110", and the Broadcast tab has a line for each heard.
 
 **Text** (`0x10`): one message, whole, or one part of a long one
 (Broadcast, below).
@@ -623,8 +635,10 @@ by Hand on its own: it answers someone's roll call.
   `HAND LISTEN` before the burst can go. The tag that seeds the Hands'
   CRC is byte 4 of SHA-256 over net control's callsign, a zero byte and
   the round, big-endian, so a Hand can't be credited to another
-  station's roll call. A check-in goes as a plain Hello, with no RollCall,
-  until the host has shown it does Hands (a REF for any burst), while
+  station's roll call. A check-in goes as a plain Hello, with no RollCall
+  (and a row in the Broadcast tab that says why), until the host has
+  shown it does Hands (an OK to `HAND CANCEL` as the link comes up, or
+  a REF for any burst; docs/DATA2G.md, "Hands"), while
   a roll call of ours is still under way, and from a ragchew: Data2G
   keeps a session's bursts going through a Hand window, ours and the
   partner's, and they land over the Hands. The host keeps one window at

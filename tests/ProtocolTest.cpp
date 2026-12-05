@@ -194,6 +194,15 @@ void testEveryRecord()
         Status qrv;
         Record backQrv = roundTrip(make(qrv));
         CHECK(backQrv.as<Status>() != nullptr && backQrv.as<Status>()->partner.empty());
+        // A QSY names the new dial frequency and the 500 Hz switch there.
+        Status qsy;
+        qsy.state = Status::State::Qsy;
+        qsy.qsyHz = 7110000;
+        qsy.qsyWidth = Status::Width::Narrow;
+        Record backQsy = roundTrip(make(qsy));
+        CHECK(backQsy.as<Status>() != nullptr && backQsy.as<Status>()->state == Status::State::Qsy &&
+              backQsy.as<Status>()->qsyHz == 7110000 && backQsy.as<Status>()->qsyWidth == Status::Width::Narrow &&
+              backQsy.as<Status>()->partner.empty());
     }
     {
         Text text;

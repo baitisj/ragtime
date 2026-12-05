@@ -75,6 +75,13 @@ modem. Current features include:
   while it is still arriving. The deck's Rate picks. Voice over Data2G
   is data, so it goes wherever Data2G runs; at 2,400 it is a gear
   5-and-up feature, and the slower rates take it lower.
+- Phones at the shack: with "Let phones sit at this station" ticked in
+  Settings > Station, Raggety (Ragtime for Android) on a phone on the
+  same network becomes a second screen for this Ragtime, paired once
+  with a six-digit code from View > Phones... It chats, ragchews and
+  sends pictures, voice and files through this station's modem and
+  radio. Off by default, and not encrypted: for a network you trust
+  ([docs/ANDROID.md](docs/ANDROID.md), "The desktop seat").
 
 ## Screenshots
 
@@ -134,6 +141,14 @@ width Hamlib can change, grips on its sides pick the rig's widths.
 
 ![The Ear, three Data2G bursts on the waterfall](docs/images/readme/ear.png)
 
+**The tune button.** Between the dial and the ear, for a rig whose
+antenna tuner Hamlib can start (an IC-7300 or IC-7100, an FT-991, a
+TS-590 and many more): press it and the rig keys itself while its tuner
+matches the antenna, as its own TUNE button would (Hamlib's TUNE
+operation, `G TUNE` through rigctld). It is greyed while you transmit,
+and Ragtime's bursts wait 10 s while the tuner works. A rig without one
+shows no button.
+
 **Hot frequencies.** With the rig read through rigctld or Hamlib, the
 dial beside the ear is a dropdown: click it for your own short list of
 frequencies and the rig tunes to the one you pick. Right-click it for
@@ -150,6 +165,17 @@ Ragtime's other files
 (`~/.local/share/ragtime` on Linux, `%APPDATA%\Ragtime` on Windows,
 `~/Library/Application Support/Ragtime` on a Mac). Ragtime reads it
 again whenever it changes. A tune waits until a burst has gone.
+
+**QSY and QRT.** Picking a frequency from the list (or Custom...) asks
+whether to tell the net where you're going: Send QSY, then tune sends
+a QSY naming the new frequency on the one the net is on, and the rig
+tunes once it has gone. Station > Change frequency (QSY)... does the
+same from the menu. "Don't ask again" stops the question, and
+Settings > Station brings it back. Closing Ragtime sends a QRT first,
+so others see you've closed down (Settings > Station turns it off;
+close again to quit without waiting), and Station > Close down (QRT)
+sends one without closing. Other stations show yours as "QSY 7.110" or
+"QRT" until they hear you again, with a line in the Broadcast tab.
 
 **The gearshift.** Data2G's modes as gears, plotted by speed and the
 S/N each needs. The black dashed line is the path: the weakest station
@@ -221,8 +247,9 @@ the voice codecs, and what is different on the Mac.
 
 For Android, [android/README.md](android/README.md) has the development
 APK, its setup and the fake-host tests. The phone app has a native UI of
-its own over the same C++ core: chat, files, pictures and the gearshift,
-with voice still to come.
+its own over the same C++ core: chat, files, pictures, voice, reading
+aloud and the gearshift, with its own Data2G modem or seated at a
+desktop Ragtime.
 
 ### Libraries
 
@@ -475,7 +502,8 @@ microphone and speaker, never the radio's card (Settings > Voice).
 It reads the radio's dial from rigctld, or opens the rig itself with
 Hamlib (Settings > Rig), and can key it when data2g-host does, for rigs
 whose drivers can't be opened twice (off by default). It tunes the rig
-only when you pick a frequency on the dial. Through Hamlib or
+only when you pick a frequency on the dial, and starts the rig's
+antenna tuner only when you press the tune button. Through Hamlib or
 rigctld, the Ear can also set the rig's receive filter: drag the edges
 on the waterfall, or the notch out of its bay, and the change goes back
 after 15 s unless you keep it (off by default).

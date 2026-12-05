@@ -1,8 +1,8 @@
-// The Android app's connection worker without Android, for the adapter's
-// tests: three sockets to a fake data2g-host and AndroidClient's byte-in,
+// Raggety's connection worker without Android, for a Station's tests:
+// three sockets to a fake data2g-host and Station's byte-in,
 // byte-out calls, with the snapshot's "files" rows picked apart.
-#ifndef RAGTIME_TESTS_ANDROID_PHONE_H
-#define RAGTIME_TESTS_ANDROID_PHONE_H
+#ifndef RAGTIME_TESTS_CLIENT_PHONE_H
+#define RAGTIME_TESTS_CLIENT_PHONE_H
 
 #include <cstdint>
 #include <filesystem>
@@ -15,7 +15,7 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
-#include "AndroidClient.h"
+#include "ragtime/client/Station.h"
 #include "Check.h"
 
 namespace ragtime_test
@@ -53,13 +53,13 @@ struct Row
     bool flag(const std::string& key) const { return json.find("\"" + key + "\":true") != std::string::npos; }
 };
 
-// The Android app's connection worker, without Android: three sockets and
-// the adapter's byte-in, byte-out calls.
+// Raggety's connection worker, without Android: three sockets and the
+// Station's byte-in, byte-out calls.
 struct Phone
 {
     // The host's KISS and command ports; session data is the command port + 1.
     Phone(const std::string& call, const std::string& directory, int kissPort, int commandPort)
-        : client(call, "CN87", directory, now), folder(directory)
+        : client(call, "CN87", directory, now, {"Ragtime test", true}), folder(directory)
     {
         fds[0] = connectTo(kissPort);
         fds[1] = connectTo(commandPort);
@@ -141,7 +141,7 @@ struct Phone
         return path.string();
     }
 
-    ragtime::android::AndroidClient client;
+    ragtime::client::Station client;
     std::string folder;
     int fds[3] = {-1, -1, -1};
 };

@@ -465,6 +465,7 @@ struct HamlibRig::Shared
     bool filterWatch = false;
     std::optional<radio::RigFilter> filterWrite;
     std::optional<uint64_t> tuneWrite;
+    bool tunerWrite = false;
     bool clearTrip = false;
     std::vector<std::pair<std::string, double>> pokes;   // tests on the dummy rig
     int pollSeconds = 1;
@@ -568,6 +569,16 @@ void HamlibRig::setFrequency(uint64_t hz)
     {
         std::lock_guard<std::mutex> lock(shared_->mutex);
         shared_->tuneWrite = hz;
+    }
+    shared_->wake.notify_all();
+}
+
+void HamlibRig::startTuner()
+{
+    if (!shared_) return;
+    {
+        std::lock_guard<std::mutex> lock(shared_->mutex);
+        shared_->tunerWrite = true;
     }
     shared_->wake.notify_all();
 }
@@ -809,6 +820,8 @@ void HamlibRig::run()
         keyed = false;
         std::lock_guard<std::mutex> lock(shared->mutex);
         shared->wantPtt = false;
+        // A press of the tune button doesn't wait for the rig to come back.
+        shared->tunerWrite = false;
         shared->retryAtMs = now + link::Reconnect::waitMs(again.failures());
         shared->status.open = false;
         shared->status.keyed = false;
@@ -816,6 +829,7 @@ void HamlibRig::run()
         shared->status.meters = radio::MeterReading();
         shared->status.strength.reset();
         shared->status.filter.reset();
+        shared->status.hasTuner = false;
         shared->status.problem = why;
         if (wasKeyed) shared->status.pttFailures++;
         shared->status.version++;
@@ -826,6 +840,7 @@ void HamlibRig::run()
         bool want, tx, clear, watch;
         std::optional<radio::RigFilter> write;
         std::optional<uint64_t> tune;
+        bool tuner = false;
         int poll;
         std::vector<std::pair<std::string, double>> pokes;
         {
@@ -843,7 +858,12 @@ void HamlibRig::run()
             if (rig != nullptr && !(shared->transmitting || keyed) && want == keyed)
             {
                 tune.swap(shared->tuneWrite);
-                if (!tune) write.swap(shared->filterWrite);
+                if (!tune)
+                {
+                    tuner = shared->tunerWrite;
+                    shared->tunerWrite = false;
+                }
+                if (!tune && !tuner) write.swap(shared->filterWrite);
             }
             pokes.swap(shared->pokes);
         }
@@ -861,6 +881,19 @@ void HamlibRig::run()
                 s.tuneProblem = problem;
             });
             nextPoll = now;
+            continue;
+        }
+        if (tuner)
+        {
+            // The operator pressed the tune button: the rig keys itself
+            // while its tuner matches.
+            int r = rig_vfo_op(rig, RIG_VFO_CURR, RIG_OP_TUNE);
+            std::string problem =
+                r == RIG_OK ? std::string() : subst(tr("Starting the tuner failed: {0}"), {errorText(r)});
+            shared->update([&](Status& s) {
+                s.tunerStarts++;
+                s.tunerProblem = problem;
+            });
             continue;
         }
         if (write)
@@ -952,9 +985,12 @@ void HamlibRig::run()
                     modeFailures = 0;
                     notchFailures = 0;
                     nextFilter = 0;
+                    // Its antenna tuner, started only when asked.
+                    const bool hasTuner = rig_has_vfo_op(rig, RIG_OP_TUNE) != 0;
                     std::string name = std::string(rig->caps->mfg_name) + " " + rig->caps->model_name;
                     shared->update([&](Status& s) {
                         s.open = true;
+                        s.hasTuner = hasTuner;
                         s.rig = name;
                         s.problem.clear();
                         showMeters(s, meters);

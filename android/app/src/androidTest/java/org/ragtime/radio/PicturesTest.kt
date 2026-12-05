@@ -43,6 +43,23 @@ class PicturesTest {
         assertThrows(IllegalStateException::class.java) { NativeCore.encodePicture(Pictures.pixels(source),800,600,640,40) }
         assertEquals("IMG 2041.j2k",Pictures.sentName("IMG 2041.heic"))
         assertEquals("picture.j2k",Pictures.sentName("...."))
+        assertEquals("IMG 2041.rcc",Pictures.withCodec("IMG 2041.j2k",PictureCodec.CoolChic))
+        // The crops, through JNI: a square of the shorter side, a subject box inside the picture.
+        val square=NativeCore.cropPicture(Pictures.pixels(source),800,600,Pictures.CROP_SQUARE)
+        assertEquals(600,square[2]);assertEquals(600,square[3]);assertEquals(0,square[1])
+        val subject=NativeCore.cropPicture(Pictures.pixels(source),800,600,Pictures.CROP_SUBJECT)
+        assertTrue(subject[0]>=0&&subject[1]>=0&&subject[0]+subject[2]<=800&&subject[1]+subject[3]<=600)
+        // A Cool-chic fit starts, shows how far it has got, and stops when closed.
+        val fit=NativeCore.fitStart(Pictures.pixels(source),800,600,64,2000)
+        try {
+            val began=System.currentTimeMillis()
+            while(NativeCore.fitDone(fit)<=0.0&&System.currentTimeMillis()-began<20000)Thread.sleep(50)
+            assertTrue(NativeCore.fitDone(fit)>0.0)
+            NativeCore.fitCancel(fit)
+            while(!NativeCore.fitFinished(fit)&&System.currentTimeMillis()-began<40000)Thread.sleep(50)
+            assertTrue(NativeCore.fitFinished(fit))
+            assertThrows(IllegalStateException::class.java) { NativeCore.fitResult(fit) }
+        } finally { NativeCore.fitClose(fit) }
     }
 
     @Test fun aPictureIsMadeReadySentAndShownInline() {
@@ -63,13 +80,29 @@ class PicturesTest {
             val first=model.pictureDraft!!.bytes
             assertTrue(first in 300..8*1024)
             // A smaller size on the air is a smaller, softer picture.
-            app.onNodeWithText("4 KB").performClick()
+            app.onNodeWithText("4 KB").performScrollTo().performClick()
             app.waitUntil(20000) { model.pictureDraft?.busy==false&&model.pictureDraft?.budget==4 }
             assertTrue(model.pictureDraft!!.bytes<=4*1024)
-            app.onNodeWithText("320").performClick()
+            app.onNodeWithText("320").performScrollTo().performClick()
+            app.waitUntil(20000) { model.pictureDraft?.busy==false&&model.pictureDraft?.preview?.width==320 }
+            // The square crop: one tap, the picture's shorter side each way.
+            app.onNodeWithTag("picture-crop-Square").performScrollTo().performClick()
+            app.waitUntil(20000) { model.pictureDraft?.busy==false&&model.pictureDraft?.crop==Pictures.CROP_SQUARE }
+            assertEquals(model.pictureDraft!!.preview!!.width,model.pictureDraft!!.preview!!.height)
+            // Cool-chic fits at 320 with the progress shown; Stop stops it, and JPEG 2000 comes back.
+            app.onNodeWithTag("picture-codec-CoolChic").performScrollTo().performClick()
+            app.waitUntil(20000) { model.pictureDraft?.fitting==true }
+            assertEquals(320,model.pictureDraft!!.side)
+            assertTrue(model.pictureDraft!!.name.endsWith(".rcc"))
+            app.onNodeWithTag("picture-fit").assertExists()
+            app.onNodeWithTag("picture-stop").performScrollTo().performClick()
+            app.waitUntil(5000) { model.pictureDraft?.stopped==true&&model.pictureDraft?.fitting==false }
+            app.onNodeWithTag("picture-codec-Jpeg2000").performScrollTo().performClick()
+            app.waitUntil(20000) { model.pictureDraft?.busy==false&&(model.pictureDraft?.bytes ?: 0)>0 }
+            app.onNodeWithText("320").performScrollTo().performClick()
             app.waitUntil(20000) { model.pictureDraft?.busy==false&&model.pictureDraft?.preview?.width==320 }
 
-            app.onNodeWithTag("picture-send").performClick()
+            app.onNodeWithTag("picture-send").performScrollTo().performClick()
             app.waitUntil(5000) { model.pictureDraft==null }
             app.waitUntil(30000) { model.snapshot.broadcast.any { it.ours&&it.picture&&it.pictureSource.isNotEmpty() } }
             // Ours shows at once, whole, among the messages.

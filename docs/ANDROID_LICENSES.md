@@ -12,32 +12,36 @@ an engineering audit, not legal advice.
 | --- | --- | --- | --- |
 | Ragtime: the C++ core, the Android adapter, demo mode's stations and the bench's fake host (`tests/FakeHost.*`), the Kotlin app | `libragtime_jni.so`, `classes.dex` | MIT, © 2026 Jeffrey Baitis | The copyright line and the MIT text in every copy: in About > Open source licences, read from the repository's `LICENSE` when the APK is built. |
 | Files ported from Glissando (Data2GLink, SessionFiles, Sha256, HamText, Globe, Airtime's packing) | in the core | MIT here | Their headers say Jeff wrote them for Glissando and relicensed them. Nothing more than Ragtime's own notice. |
-| AndroidX and Jetpack Compose, 74 modules (activity, compose ui/foundation/material3/material-icons-core, lifecycle, core, emoji2, profileinstaller and what they bring) | `classes.dex`, `libandroidx.graphics.path.so` | Apache-2.0 | A copy of the licence. None ships a NOTICE file (every jar and aar was scanned), so there is no NOTICE text to carry. |
+| AndroidX and Jetpack Compose (activity, camera (CameraX: core, camera2, lifecycle, view), compose ui/foundation/material3/material-icons-core, lifecycle, core, emoji2, profileinstaller and what they bring; 74 modules before CameraX) | `classes.dex`, `libandroidx.graphics.path.so` | Apache-2.0 | A copy of the licence. None ships a NOTICE file (every jar and aar was scanned), so there is no NOTICE text to carry. |
 | Kotlin standard library 2.0.0, kotlinx.coroutines 1.7.3, JetBrains annotations 23.0.0 | `classes.dex`, `kotlin/*.kotlin_builtins` | Apache-2.0 | The same. |
 | Guava `listenablefuture` 1.0 (an empty placeholder AndroidX brings) | `classes.dex` | Apache-2.0 | The same. |
 | LLVM libc++, libc++abi, libunwind and compiler-rt builtins, linked statically from NDK 28.2 | inside `libragtime_jni.so` | Apache-2.0 with LLVM exceptions | Nothing: the exception lifts the notice conditions for runtime code a compiler embeds. Listing it is a courtesy. |
 | OpenJPEG 2.5.3, for JPEG 2000 pictures | inside `libragtime_jni.so` | BSD-2-Clause, © Université catholique de Louvain and others | Its copyright notices, conditions and disclaimer with the binary: in Open source licences, from `assets/licenses/openjpeg.txt`. |
 | Ragtime's port of Cool-chic, for pictures a desktop sends that way (`image/src/coolchic/`) | inside `libragtime_jni.so` | BSD-3-Clause, © Orange; its fitting code follows SOAP, MIT, © Nikhil Vyas | Both notices with the binary: in Open source licences, read from `image/src/coolchic/` when the APK is built. |
+| sotto, for voice messages (fetched at the commit `packaging/sotto.sh` pins) | `libsotto.so`, a library of its own | MIT, © 2026 baitisj and contributors | Its notice with the binary: in Open source licences, from `assets/licenses/sotto-mit.txt`. |
+| KISS FFT, sotto's FFT (`c/kissfft/` in sotto's repository) | inside `libsotto.so` | BSD-3-Clause, © 2003-2010 Mark Borgerding | Its copyright notice, conditions and disclaimer with the binary: in Open source licences, from `assets/licenses/kissfft-bsd-3.txt`. |
 | Natural Earth coast, border, lake and admin-1 lines | tables in the core (`core/src/globus/`) | Public domain | Nothing. A credit is welcome. |
 | HamText table 0 | a table in the core | Ragtime's own | Built from Ragtime's and Glissando's own chat lines and docs (`tools/ham_table/`). |
 
-83 Java and Kotlin modules resolve, every one Apache-2.0. The native
-library needs only `libm`, `libdl` and `libc` from the system.
+83 Java and Kotlin modules resolved before CameraX, every one Apache-2.0; CameraX and what it brings are AndroidX, Apache-2.0 too. The native
+libraries need only `libm`, `libdl` and `libc` from the system.
 
 ## What is not in it
 
-Checked by the library's strings and its build flags
+Checked by the libraries' strings and the build flags
 (`android/app/src/main/cpp/CMakeLists.txt` turns each off): Hamlib
-(LGPL), sotto (MIT, with KISS FFT, BSD-3), libheif and libde265 (LGPL-3),
-RNNoise and libwebp (BSD), wxWidgets, and anything of Data2G's
-(Artistic-2.0 with its interface exception). So the APK carries **no
-copyleft code** and owes nobody source. Pictures do not change that:
-the phone reads WebP and HEIF with Android's own decoders, so neither
-libwebp nor the LGPL libheif comes with them.
+(LGPL), Codec 2 (LGPL-2.1), libheif and libde265 (LGPL-3), RNNoise and
+libwebp (BSD), wxWidgets, and anything of Data2G's (Artistic-2.0 with its
+interface exception). So the APK carries **no copyleft code** and owes
+nobody source. Pictures bring none: the phone reads WebP and HEIF with
+Android's own decoders, so neither libwebp nor the LGPL libheif comes
+with them. Voice brings none either: since sotto da438c7, sotto's
+sinusoidal model is its own MIT code, following Codec 2's method with
+none of Codec 2's code, and its FFT is KISS FFT.
 
-Bringing voice to Android would not change that. Since sotto da438c7
-libsotto has no Codec 2 in it: it is MIT, with KISS FFT (BSD-3) built in,
-so the APK would owe their two notices and nothing more.
+sotto's two licence files in `android/app/src/main/assets/licenses/`
+(`sotto-mit.txt`, `kissfft-bsd-3.txt`) are copies of the fetched ones; the native build fails if they differ, so
+the app's notices follow the pin.
 
 ## What appears in the app
 
@@ -47,10 +51,11 @@ All three are in the app (`Notices.kt`, checked by `AboutTest`).
    - Ragtime, `Copyright (c) 2026 Jeffrey Baitis`, and the MIT licence in
      full.
    - The Apache License 2.0 in full, once, and under it the names it
-     covers: AndroidX and Jetpack Compose (The Android Open Source
-     Project), Kotlin and kotlinx.coroutines (JetBrains), Guava (Google).
+     covers: AndroidX, Jetpack Compose and CameraX (The Android Open
+     Source Project), Kotlin and kotlinx.coroutines (JetBrains), Guava (Google).
    - OpenJPEG's notice and the Cool-chic port's (with SOAP's), each in
      full: BSD and MIT ask for them with every binary.
+   - sotto's MIT notice, and KISS FFT's BSD-3 notice in full.
    - As courtesies: the LLVM runtime libraries (Apache-2.0 with LLVM
      exceptions) and Natural Earth (public domain).
 

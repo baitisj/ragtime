@@ -100,6 +100,13 @@ bool encodeBody(const Body& body, std::vector<uint8_t>& out, bool canonical)
             else if constexpr (std::is_same_v<T, Status>)
             {
                 out.push_back((uint8_t)b.state);
+                if (b.state == Status::State::Qsy)
+                {
+                    if (b.qsyHz == 0) return false;
+                    putNumber(out, b.qsyHz, 4);
+                    out.push_back((uint8_t)b.qsyWidth);
+                    return true;
+                }
                 if (!b.partner.empty() && !putCallsign(out, b.partner)) return false;
                 return true;
             }
@@ -344,6 +351,16 @@ DecodeResult decodeBody(uint8_t type, Reader& in, Record& out)
             uint8_t state = 0;
             if (!in.u8(state)) return DecodeResult::Malformed;
             b.state = (Status::State)state;
+            if (b.state == Status::State::Qsy)
+            {
+                // The new frequency, then the width; anything after is a
+                // later version's.
+                uint8_t width = 0;
+                if (!in.u32(b.qsyHz) || b.qsyHz == 0) return DecodeResult::Malformed;
+                if (!in.done() && in.u8(width) && width <= (uint8_t)Status::Width::Wide)
+                    b.qsyWidth = (Status::Width)width;
+                return decoded(out, std::move(b));
+            }
             if (!in.done() && !in.callsign(b.partner)) return DecodeResult::Malformed;
             return decoded(out, std::move(b));
         }
