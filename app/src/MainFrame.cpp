@@ -2971,7 +2971,8 @@ void MainFrame::checkIn()
     if (!chat_.checkIn(broadcastMode(), HostConnection::nowMs())) return;
     host_->flush();
     if (!why.empty()) note_ = subst(tr("Checked in without a roll call: {0}"), {why});
-    else tabs_->SetSelection(TAB_BROADCAST);
+    // Either way its row is in the Broadcast tab (issue #263).
+    tabs_->SetSelection(TAB_BROADCAST);
     showStatus();
     refreshMessages();
 }

@@ -645,8 +645,12 @@ void testCuts()
     HostLink link({"ag7ew", true, false});
     link.commandUp(0);
     link.takeCommandOutput();
-    say(link, "OK\rOK\rOK\rOK\rOK\rBCAST PORT 2\rOK\rTIMEOUT 300.0\rTXPOWER 0.0\r", 10);
+    CHECK(!link.handsSeen() && !link.handsMissing());
+    say(link, "OK\rOK\rOK\rOK\rOK\rBCAST PORT 2\rOK\rTIMEOUT 300.0\rTXPOWER 0.0\rOK\r", 10);
     CHECK(link.data2g());
+    // HAND CANCEL, asked once DATA2G ON was taken, came back OK: this
+    // host does Hands, with no burst heard yet (issue #263).
+    CHECK(link.handsSeen() && !link.handsMissing());
     CHECK(!link.canCut());
     CHECK(!link.cleanTxBuffer(100, 20)); // no session
     CHECK(link.call("W1AW", 30));
@@ -697,10 +701,12 @@ void testTimeoutAndTxPower()
     link.takeCommandOutput();
     say(link, "OK\rOK\rOK\r", 10);
     CHECK(linesOf(link.takeCommandOutput())
-          == std::vector<std::string>({"TIMEOUT", "TIMEOUT 86400.0", "TIMEOUT", "TXPOWER"}));
-    say(link, "OK\rOK\rBCAST PORT 2\rOK\rTIMEOUT 300.0\rOK\rTIMEOUT 86400.0\rTXPOWER -3.0\r", 20);
+          == std::vector<std::string>({"TIMEOUT", "TIMEOUT 86400.0", "TIMEOUT", "TXPOWER", "HAND CANCEL"}));
+    // A host from before Data2G PR #146 doesn't know HAND CANCEL.
+    say(link, "OK\rOK\rBCAST PORT 2\rOK\rTIMEOUT 300.0\rOK\rTIMEOUT 86400.0\rTXPOWER -3.0\rWRONG\r", 20);
     std::vector<HostLink::Event> events = link.takeEvents();
     CHECK(!hasEvent(events, Type::Refused));
+    CHECK(!link.handsSeen() && link.handsMissing());
     CHECK(link.idleTimeout() && *link.idleTimeout() == 86400.0);
     CHECK(link.txPower() && *link.txPower() == -3.0);
     int timeouts = 0;

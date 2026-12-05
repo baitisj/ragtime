@@ -389,11 +389,19 @@ design is in Data2G's `docs/hand-burst.md`, the commands in `docs/arq.md`
   already handed to the host goes when the host likes.
 - **Numbers** are strict: digits only, and the delay digits and a point
   (`link::handDelayText`), never an exponent or a comma.
-- **Does this host do Hands?** No command says. A host from before the
-  PR answers `HAND` with `WRONG`, but only after a roll call has gone, so
-  Ragtime waits for a reference instead: a REF line or frame for any
-  burst decoded shows it (`HostLink::handsSeen`), and until one comes a
-  check-in goes as a plain Hello.
+- **Does this host do Hands?** No command says outright, but `HAND
+  CANCEL` comes close: always OK at a host that does Hands (`host.py`
+  and the native `host.cpp`, read at v1.0.0-beta1), and WRONG, an
+  unknown command, at one from before the PR. So once `DATA2G ON` is
+  taken `HostLink` sends it, with no Hand or window of ours to stop
+  (issue #263: until then Ragtime waited for a reference, so a fresh
+  start on a quiet band sent its check-ins as plain Hellos).
+  `HostLink::handsSeen` is that OK or a REF line or frame for any burst
+  decoded; `handsMissing` is the WRONG with no REF since. The host's
+  cancel is the whole engine's, not one client's, so it would stop a
+  window another command client of the same host had open; Ragtime is
+  normally the host's only one. Until either answer, and with the
+  WRONG, a check-in goes as a plain Hello, with a row that says why.
 
 Not in it, from our review (2026-11-09): the 10-minute forced CW ID
 still ignores the Hand's holds (`CW_FORCE_S` in `data2g/arq/engine.py`

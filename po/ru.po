@@ -6882,8 +6882,36 @@ msgid "this modem has no Hands (KISS without extensions, not data2g-host)"
 msgstr "у этого модема нет Рук (KISS без расширений, не data2g-host)"
 
 #: core/src/broadcast/BroadcastChat.cpp:533
-msgid "data2g-host hasn't shown it does Hands yet (Data2G PR #146)"
-msgstr "data2g-host ещё не показал, что умеет Руки (Data2G PR #146)"
+msgid "this data2g-host does no Hands: it is older than Data2G PR #146"
+msgstr "этот data2g-host не умеет Руки: он старше Data2G PR #146"
+
+#: core/src/broadcast/BroadcastChat.cpp
+msgid "data2g-host hasn't said yet whether it does Hands (Data2G PR #146)"
+msgstr "data2g-host ещё не сказал, умеет ли он Руки (Data2G PR #146)"
+
+#: core/src/broadcast/BroadcastChat.cpp
+msgid "Your check-in{0}, queued: no roll call, {1}"
+msgstr "Ваша отметка{0}, в очереди: без переклички, {1}"
+
+#: core/src/broadcast/BroadcastChat.cpp
+msgid "Your check-in{0}, sending: no roll call, {1}"
+msgstr "Ваша отметка{0}, отправка: без переклички, {1}"
+
+#: core/src/broadcast/BroadcastChat.cpp
+msgid "Your check-in{0}, held until the session goes idle"
+msgstr "Ваша отметка{0}, задержана, пока сеанс не освободится"
+
+#: core/src/broadcast/BroadcastChat.cpp
+msgid "Your check-in didn't go"
+msgstr "Ваша отметка не ушла"
+
+#: core/src/broadcast/BroadcastChat.cpp
+msgid "Your check-in cancelled"
+msgstr "Ваша отметка отменена"
+
+#: core/src/broadcast/BroadcastChat.cpp
+msgid "You checked in{0}, with no roll call: {1}"
+msgstr "Вы отметились{0}, без переклички: {1}"
 
 #: core/src/broadcast/BroadcastChat.cpp:534
 msgid "no Hand channels"

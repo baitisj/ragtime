@@ -7004,9 +7004,36 @@ msgid "this modem has no Hands (KISS without extensions, not data2g-host)"
 msgstr "ce modem n'a pas de Mains (KISS sans extensions, pas data2g-host)"
 
 #: core/src/broadcast/BroadcastChat.cpp:533
-msgid "data2g-host hasn't shown it does Hands yet (Data2G PR #146)"
-msgstr ""
-"data2g-host n'a pas encore montré qu'il gère les Mains (Data2G PR #146)"
+msgid "this data2g-host does no Hands: it is older than Data2G PR #146"
+msgstr "ce data2g-host n'a pas de Mains : il est antérieur à la PR #146 de Data2G"
+
+#: core/src/broadcast/BroadcastChat.cpp
+msgid "data2g-host hasn't said yet whether it does Hands (Data2G PR #146)"
+msgstr "data2g-host n'a pas encore dit s'il fait les Mains (PR #146 de Data2G)"
+
+#: core/src/broadcast/BroadcastChat.cpp
+msgid "Your check-in{0}, queued: no roll call, {1}"
+msgstr "Votre annonce{0}, en attente : sans appel, {1}"
+
+#: core/src/broadcast/BroadcastChat.cpp
+msgid "Your check-in{0}, sending: no roll call, {1}"
+msgstr "Votre annonce{0}, envoi : sans appel, {1}"
+
+#: core/src/broadcast/BroadcastChat.cpp
+msgid "Your check-in{0}, held until the session goes idle"
+msgstr "Votre annonce{0}, retenue jusqu'à ce que la session soit au repos"
+
+#: core/src/broadcast/BroadcastChat.cpp
+msgid "Your check-in didn't go"
+msgstr "Votre annonce n'est pas partie"
+
+#: core/src/broadcast/BroadcastChat.cpp
+msgid "Your check-in cancelled"
+msgstr "Votre annonce est annulée"
+
+#: core/src/broadcast/BroadcastChat.cpp
+msgid "You checked in{0}, with no roll call: {1}"
+msgstr "Vous vous êtes annoncé{0}, sans appel : {1}"
 
 #: core/src/broadcast/BroadcastChat.cpp:534
 msgid "no Hand channels"
