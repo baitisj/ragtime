@@ -141,7 +141,9 @@ and `swrTrip`, `swr` (the last burst's peak, or null), `autoAlc` and
 no `rig`. A `checkin` is refused while receive only, as Request roll
 call is. Seated at a desktop whose rig has a tuner, the Field desk shows
 Antenna tuner with Tune (`atu-tune`), greyed with the reason while the
-desktop won't start it (`Rig.kt` reads the member).
+desktop won't start it, and while the desktop's SWR trip holds sending,
+SWR trip with the reason and Clear (`clear-trip`), which asks first on the
+phone, as the desktop's menu does (`Rig.kt` reads the member).
 
 **The wire** (`client::Wire` in core, `SeatWire.kt` on the phone). TCP,
 one JSON object a line, UTF-8:

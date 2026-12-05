@@ -396,6 +396,7 @@ private fun HostControls(model: RadioModel, onConnected: () -> Unit, onAbout:()-
     // The switch shows what is so: on while the demo runs, however it was
     // started or ended (the notification can end it too).
     var demo by rememberSaveable { mutableStateOf(model.demoActive) }
+    var clearTrip by remember { mutableStateOf(false) }
     LaunchedEffect(model.demoActive) { demo=model.demoActive }
     LazyColumn(Modifier.fillMaxWidth().imePadding(),contentPadding=PaddingValues(start=24.dp,end=24.dp,bottom=32.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
         item { Text("Settings",style=MaterialTheme.typography.headlineSmall) }
@@ -509,6 +510,16 @@ private fun HostControls(model: RadioModel, onConnected: () -> Unit, onAbout:()-
             }
             Button(onClick={model.action("atu-tune")},enabled=rig.tunerRefusal.isEmpty(),modifier=Modifier.testTag("atu-tune")) { Text("Tune") }
         } } }
+        // The desktop's SWR trip, while it holds sending: the same Clear as the
+        // desktop's, asked first here as there.
+        state.rig?.takeIf { it.swrTripped }?.let { rig-> item { Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
+            Column(Modifier.weight(1f).padding(end=12.dp)) {
+                Text("SWR trip",color=MaterialTheme.colorScheme.error)
+                Text(rig.swrTrip.ifEmpty { "The computer stopped sending on a high SWR." },
+                    style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Button(onClick={clearTrip=true},modifier=Modifier.testTag("clear-trip")) { Text("Clear") }
+        } } }
         // Last, above the note: it is for trying Ragtime out, not for every day.
         // The switch is the demo: on starts it, off ends it, and no button
         // repeats either. Not while in a ragchew on the air, which a slip of
@@ -535,6 +546,10 @@ private fun HostControls(model: RadioModel, onConnected: () -> Unit, onAbout:()-
             else if(desk)"The computer's Ragtime keeps data2g-host, the radio and the history; Raggety shows them and sends through it, with its callsign. Raggety keeps running when you switch to other apps."
             else "The modem runs on your separate Data2G host. Raggety keeps running when you switch to other apps. If you have notifications enabled, you can tap the notification to reopen Raggety, or tap Disconnect on the notification to end the connection.",style=MaterialTheme.typography.bodySmall) }
     }
+    if(clearTrip) AlertDialog(onDismissRequest={clearTrip=false},title={Text("Clear the SWR trip?")},
+        text={Text("Check the antenna, the feed line and the tuner first. Sending starts again at the computer, and a high SWR trips it again.")},
+        confirmButton={TextButton(onClick={model.action("clear-trip");clearTrip=false}){Text("Clear")}},
+        dismissButton={TextButton(onClick={clearTrip=false}){Text("Cancel")}})
 }
 
 /**
