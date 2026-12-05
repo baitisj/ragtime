@@ -20,8 +20,8 @@ internal fun AboutRagtime(onNotice:(Notice)->Unit,onDismiss:()->Unit) {
     ModalBottomSheet(onDismissRequest=onDismiss) {
         SelectionContainer {
             LazyColumn(Modifier.fillMaxWidth().testTag("about-list"),contentPadding=PaddingValues(start=24.dp,end=24.dp,bottom=40.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-                item { Text("About Ragtime",style=MaterialTheme.typography.headlineSmall) }
-                item { Text("Ragtime for Android ${BuildConfig.VERSION_NAME}\nBuild ${BuildConfig.VERSION_CODE}",style=MaterialTheme.typography.titleMedium) }
+                item { Text("About Raggety",style=MaterialTheme.typography.headlineSmall) }
+                item { Text("Raggety ${BuildConfig.VERSION_NAME}\nBuild ${BuildConfig.VERSION_CODE}",style=MaterialTheme.typography.titleMedium) }
                 item { Text("Chat and file transfer through a Data2G modem. Stations, Conversations, Field desk and Files share one connection.") }
                 // The licences ask for their notices in the app, and Google asks every
                 // app for its privacy text there too.

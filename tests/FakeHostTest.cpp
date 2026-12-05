@@ -243,8 +243,11 @@ void testTwoStations()
     FakeHost hostA(air), hostB(air);
     Station a("AG7EW", hostA), b("W1AW", hostB);
 
-    // The opening: both groups open, the modes listed.
-    CHECK(run(air, a, b, [&] { return a.link.groupOpen() && b.link.groupOpen() && !b.link.modes().empty(); }));
+    // The opening: both groups open, the modes listed at both (each
+    // host's MODES answer comes in its own time).
+    CHECK(run(air, a, b, [&] {
+        return a.link.groupOpen() && b.link.groupOpen() && !a.link.modes().empty() && !b.link.modes().empty();
+    }));
     CHECK(hostA.callsign() == "AG7EW" && hostA.listening() && hostA.groupOpen());
     CHECK_EQ(a.link.groupPort(), 2);
     CHECK_EQ(a.link.modes().size(), link::knownModes().size());

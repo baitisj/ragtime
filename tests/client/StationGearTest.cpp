@@ -1,4 +1,4 @@
-// The gearshift through the Android adapter, on fake hosts that give
+// The gearshift through a Station, on fake hosts that give
 // thresholds with MODES as data2g-host does since Data2G PR #186: a ladder
 // of gears, Auto following the weakest station heard, a gear chosen by
 // hand and kept across a restart, bursts sent in the gear's mode, and a

@@ -1,4 +1,4 @@
-// Two Android adapters, each on real sockets to its own fake data2g-host:
+// Two Stations, each on real sockets to its own fake data2g-host:
 // a session file offered, accepted, saved and checked; one declined; a
 // broadcast file received and checked; the Files rows kept across a restart;
 // and a path outside the station's own folder refused.
@@ -16,7 +16,8 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
-#include "AndroidClient.h"
+#include "ragtime/client/Station.h"
+#include "ragtime/voice/Voice.h"
 #include "Check.h"
 #include "FakeHost.h"
 #include "Phone.h"
@@ -121,6 +122,29 @@ int main()
         CHECK(a.row("second.bin", "h").text("state").find("Declined") == 0);
         CHECK(a.row("second.bin", "h").text("path").empty());
         CHECK(b.row("second.bin", "h").text("path").empty());
+
+        // A voice message: a .sot file, its rows and its ragchew line marked
+        // as voice so the phone gives them a play button.
+        std::vector<ragtime::voice::Frame> frames;
+        for (int i = 0; i < 50; i++) frames.push_back(ragtime::voice::makeFrame(ragtime::voice::Voicing::Voiced, 40 + i % 9, 20, (uint64_t)i * 7919));
+        const std::vector<uint8_t> sot = ragtime::voice::writeSot(frames);
+        CHECK(!sot.empty());
+        const std::string clip = a.import("hello.sot", std::string(sot.begin(), sot.end()));
+        CHECK(a.client.action("voice-offer", std::string("TESTB") + '\0' + clip, now));
+        CHECK(run(air, both, [&] { return b.row("hello.sot", "s").flag("receive"); }));
+        CHECK(b.row("hello.sot", "s").flag("voice"));
+        CHECK(!b.row("hello.sot", "s").flag("picture"));
+        CHECK(b.client.action("file-receive", b.row("hello.sot", "s").text("key"), now));
+        CHECK(run(air, both, [&] { return b.row("hello.sot", "h").text("state") == "Saved" && a.row("hello.sot", "h").text("state") == "Sent"; }));
+        CHECK(b.row("hello.sot", "h").flag("voice"));
+        CHECK(a.row("hello.sot", "h").flag("voice"));
+        CHECK(b.client.snapshot(now).find("hello.sot: Saved\",") != std::string::npos);
+        {
+            const std::string all = b.client.snapshot(now);
+            const auto at = all.find("hello.sot: Saved");
+            CHECK(at != std::string::npos && all.find("\"voice\":true", at) < all.find('}', at));
+        }
+        CHECK(contents(b.row("hello.sot", "h").text("path")) == std::string(sot.begin(), sot.end()));
 
         CHECK(a.client.action("leave", "", now));
         CHECK(run(air, both, [&] { return a.has("active", "false") && b.has("active", "false"); }));

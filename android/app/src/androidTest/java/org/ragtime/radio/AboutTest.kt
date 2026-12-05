@@ -25,9 +25,9 @@ class AboutTest {
         androidx.test.espresso.Espresso.pressBack()
         app.waitUntil(5000) { app.onAllNodesWithText("Ragtime for Android: privacy").fetchSemanticsNodes().isEmpty() }
 
-        app.onNodeWithText("About Ragtime & release notes").performClick()
+        app.onNodeWithText("About Raggety & release notes").performClick()
         // This build's own number, and the notes that go with it.
-        app.onNodeWithText("Ragtime for Android ${BuildConfig.VERSION_NAME}",substring=true).assertExists()
+        app.onNodeWithText("Raggety ${BuildConfig.VERSION_NAME}",substring=true).assertExists()
         app.onNodeWithTag("about-list").performScrollToNode(hasText("${BuildConfig.VERSION_NAME}, build ${BuildConfig.VERSION_CODE}"))
         app.onNodeWithTag("about-list").performScrollToNode(hasText("Not in this build"))
         app.onNodeWithTag("about-list").performScrollToNode(hasText("Known limits"))
@@ -39,8 +39,11 @@ class AboutTest {
         // The picture codecs' notices: OpenJPEG's and the Cool-chic port's.
         app.onNodeWithTag("notice-list").performScrollToNode(hasText("Universite catholique de Louvain",substring=true))
         app.onNodeWithTag("notice-list").performScrollToNode(hasText("Copyright 2023-2026 Orange",substring=true))
+        // Voice: sotto's notice, and that of KISS FFT, built into it.
+        app.onNodeWithTag("notice-list").performScrollToNode(hasText("Copyright (c) 2026 baitisj and contributors",substring=true))
+        app.onNodeWithTag("notice-list").performScrollToNode(hasText("Copyright (c) 2003-2010, Mark Borgerding",substring=true))
         app.onNodeWithTag("notice-list").performScrollToNode(hasText("Libraries under the Apache License 2.0"))
         app.onNodeWithTag("notice-list").performScrollToNode(hasText("END OF TERMS AND CONDITIONS",substring=true))
-        app.onNodeWithTag("notice-list").performScrollToNode(hasText("Ragtime does not contain Data2G.",substring=true))
+        app.onNodeWithTag("notice-list").performScrollToNode(hasText("Raggety does not contain Data2G.",substring=true))
     }
 }

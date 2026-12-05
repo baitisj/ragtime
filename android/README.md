@@ -1,4 +1,4 @@
-# Ragtime for Android
+# Raggety, Ragtime for Android
 
 A Kotlin and Compose app over Ragtime's C++ engines. What it does, its
 four views and how it is put together are in
@@ -27,10 +27,15 @@ cd android
 ```
 
 The APK is
-`app/build/outputs/apk/debug/ragtime-android-<version>-b<build>-debug.apk`,
+`app/build/outputs/apk/debug/raggety-<version>-b<build>-debug.apk`,
 named from `versionName` and `versionCode` in `app/build.gradle.kts`.
 Raise the build number with every APK handed to someone. Open `android/`
 in Android Studio to run it.
+
+`packaging/android/make-apk.sh` does the same from the top of the
+checkout, runs lint and the JVM's tests too, and copies the APK to
+`dist/` with the commit in its name. The full CI run's `android` job
+runs it and keeps the APK.
 
 The Gradle project builds the core, the picture codecs and the adapter
 into `libragtime_jni.so` with its own CMake
@@ -38,6 +43,11 @@ into `libragtime_jni.so` with its own CMake
 Hamlib and the other optional libraries off. For pictures the first
 configure clones OpenJPEG 2.5.3 from GitHub
 (`cmake/FetchOpenJpeg.cmake`), so that build needs the network once.
+For voice it also clones sotto at the commit `packaging/sotto.sh` pins
+and builds `libsotto.so`, a library of its own that needs only libm
+(`cmake/FetchSotto.cmake`). sotto's licence and that of KISS FFT, built
+into it, are the assets `sotto-mit.txt` and `kissfft-bsd-3.txt`, which
+the build checks against the fetched files.
 
 The build copies the repository's `LICENSE`, the Cool-chic notices,
 `docs/ANDROID_PRIVACY.md` and `docs/ANDROID_RELEASE_NOTES.md` into the
@@ -52,19 +62,20 @@ library brings in fails on Android 17 (API 37)
 
 There are three kinds of test.
 
-**The adapter's**, with no phone. They are built with the desktop tests
-on Linux and the Mac and run under CTest (`ctest -R android`):
+**The native side's**, with no phone. They are built with the desktop
+tests on Linux and the Mac and run under CTest
+(`ctest -R "client|android"`):
 
-- `ragtime_android_client_test`: fragmented command input, the Hello
+- `ragtime_client_station_test`: fragmented command input, the Hello
   masks, UTF-8 in the JSON snapshot, opening a session, and broadcast
   numbering kept across a restart.
-- `ragtime_android_files_test`: two adapters on fake hosts through
+- `ragtime_client_files_test`: two Stations on fake hosts through
   session and broadcast files, checked byte for byte, with rows kept
   across a restart and paths outside the station's folder refused.
-- `ragtime_android_gear_test`: the gearshift from the host's thresholds.
+- `ragtime_client_gear_test`: the gearshift from the host's thresholds.
 - `ragtime_android_pictures_test`: a picture coded within its bytes,
   shown from any first part, and sent in a ragchew and on D2G.
-- `ragtime_android_demo_test`: demo mode's whole net with an adapter on
+- `ragtime_android_demo_test`: demo mode's whole net with a Station on
   it.
 
 **The JVM's**, for the demo guide's steps and for what is worth a

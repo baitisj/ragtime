@@ -24,7 +24,10 @@
 # the build needs no Python, and from da438c7 no cmake. Ragtime loads
 # libsotto at run time and never links it; the packages carry it beside
 # ragtime with its licences (sotto's MIT and kiss_fft's BSD-3, from
-# c/kissfft/COPYING). Sourced by build-sotto.sh.
+# c/kissfft/COPYING). Sourced by build-sotto.sh; cmake/FetchSotto.cmake (the
+# Android app's libsotto) reads the two lines below as they stand, so keep
+# their form. A new pin may change sotto's LICENSE or kiss_fft's COPYING:
+# copy them to android/app/src/main/assets/licenses/ if it does.
 SOTTO_REPO=${SOTTO_REPO:-https://github.com/baitisj/sotto.git}
 SOTTO_COMMIT=da438c772d159480c762fc72476d99d87a14fcb4
 SOTTO_VARIANT=v3.8

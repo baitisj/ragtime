@@ -66,6 +66,15 @@ add_library(ragtime_core STATIC
     src/session/SessionLog.cpp
     # Searching the Broadcast and session logs (the Search tab, Ctrl+F).
     src/search/HistorySearch.cpp
+    # One station's engines behind a snapshot and actions (Raggety).
+    src/client/Station.cpp
+    src/client/StationFiles.cpp
+    src/client/StationGear.cpp
+    src/client/View.cpp
+    src/client/Mdns.cpp
+    src/client/Wire.cpp
+    # Ham chat read aloud and dictation made back into ham text.
+    src/speech/Lexicon.cpp
     # The radio's dial from rigctld (read only), the US data segments, and
     # the path log: src/radio/.
     src/radio/Bands.cpp
@@ -101,8 +110,10 @@ add_library(ragtime_core STATIC
     src/voice/Devices.cpp
     src/voice/MicCheck.cpp
     # Inline pictures: the detail-preserving downscaler, orientation and
-    # what fits the air (the codecs are in image/).
+    # what fits the air (the codecs are in image/); the square and subject
+    # crops.
     src/picture/Picture.cpp
+    src/picture/Crop.cpp
     # Voice messages: the .sot file, the pitch strip and what a clip costs
     # the air (no audio, no codec).
     src/voice/Voice.cpp

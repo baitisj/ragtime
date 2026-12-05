@@ -24,6 +24,7 @@
 #include "ragtime/broadcast/Seals.h"
 #include "ragtime/broadcast/Stations.h"
 #include "ragtime/broadcast/WatchList.h"
+#include "ragtime/client/Wire.h"
 #include "ragtime/deck/Meters.h"
 #include "ragtime/ear/FilterControl.h"
 #include "ragtime/files/FileRows.h"
@@ -68,6 +69,7 @@ struct PictureGear;
 struct PictureTarget;
 class RecentWorkPane;
 class RigControl;
+class SeatServer;
 class DialMenu;
 class SearchPage;
 class SessionPage;
@@ -85,7 +87,7 @@ class wxSplitterWindow;
 // With Globus off the messages take the full width, the station list
 // becomes a table, and the Globus toggle moves to the right end of the tab
 // strip, unlit.
-class MainFrame : public wxFrame
+class MainFrame : public wxFrame, private ragtime::client::Desk
 {
 public:
     MainFrame();
@@ -227,10 +229,21 @@ private:
     // The newest transfer in one line, for the status bar.
     std::string transfersLine() const;
 
+    // The desktop seat (docs/ANDROID.md, "The desktop seat"): phones
+    // running Raggety, sitting at this station over the LAN, see what the
+    // window's engines hold and act through them (client::Desk).
+    void applySeat();
+    void showPhones();
+    std::string deskSnapshot(uint64_t now) override;
+    bool deskAction(const std::string& name, const std::string& value, uint64_t now, std::string& error) override;
+    std::vector<uint8_t> deskLiveBytes(const std::string& key) override;
+    std::string deskUploadFolder() override;
+
     // Broadcasts.
     bool sendTyped(const std::string& typed);
     std::string broadcastMode() const;
-    void checkIn();
+    // Request roll call; why not, or "" when it went (or a plain check-in did).
+    std::string checkIn();
     // Ping a station (BroadcastChat::ping), in the broadcast gear; why not,
     // when it can't go or wouldn't be answered ("in a session"), or "".
     void pingStation(const std::string& call);
@@ -362,6 +375,8 @@ private:
     // until the operator clears it (the SWR bar, or the Settings menu).
     void onSwrTrip(const std::string& what);
     void clearSwrTrip();
+    // The trip cleared with no question asked; how goes to the flight recorder.
+    void clearSwrTripNow(const std::string& how);
     // Why sending is held (receive only), or "" when it isn't.
     std::string sendRefusal() const;
     void applySendGuard();
@@ -435,6 +450,10 @@ private:
     ragtime::files::SessionFiles sessionFiles_;
     ragtime::files::FileHistory history_;
     ragtime::files::FileTraffic fileTraffic_;
+    // This ragchew's finished files, for a seated phone's thread (they are
+    // in the session log for the window's own).
+    std::vector<ragtime::session::Message> sessionFileLines_;
+    std::unique_ptr<SeatServer> seat_;
 
     ConnectionBar* bar_ = nullptr;
     EarFrame* ear_ = nullptr;               // while the Ear is open
