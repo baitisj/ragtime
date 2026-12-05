@@ -18,8 +18,9 @@ class wxBitmapToggleButton;
 
 // The bar across the top of the window, left to right: my callsign, the group
 // D2G, the radio's dial (while Ragtime reads it through rigctld or Hamlib:
-// a dropdown of hot frequencies, DialMenu, that tunes the rig), the ear that
-// opens the Ear, the 500 Hz switch, Accept sessions, Pause sending, Auto ALC
+// a dropdown of hot frequencies, DialMenu, that tunes the rig), the tune
+// button that starts the rig's antenna tuner (shown only for a rig that has
+// one), the ear that opens the Ear, the 500 Hz switch, Accept sessions, Pause sending, Auto ALC
 // with its level meter (the rig's ALC, read through Hamlib while
 // transmitting) with the SWR bar under it, and the TX light. The window wires
 // the controls; the bar only lays them out and keeps their looks.
@@ -44,11 +45,15 @@ public:
     // it, red when warn, the trip, and their tooltip.
     // The ear button, lit while the Ear is open.
     void setEarOpen(bool open);
+    // The tune button: shown for a rig that can start its antenna tuner,
+    // greyed when it can't be started now, lit while it tunes.
+    void setTuner(bool shown, bool enabled, bool lit, const wxString& tip);
     void setSwr(bool readable, std::optional<double> swr, const wxString& text, const wxString& tip, bool warn,
                 bool tripped);
 
     wxButton* dial = nullptr;              // the dial: DialMenu's
     wxBitmapToggleButton* ear = nullptr;   // opens and closes the Ear
+    wxBitmapToggleButton* tuner = nullptr; // starts the rig's antenna tuner
     ToggleSwitch* narrow = nullptr;  // on: 500 Hz modes only (BW500)
     wxCheckBox* acceptSessions = nullptr;
     wxToggleButton* pause = nullptr;

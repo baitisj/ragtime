@@ -152,6 +152,39 @@ std::string RigControl::tuneProblem() const
     return std::string();
 }
 
+bool RigControl::hasTuner() const
+{
+    switch (settings_.source)
+    {
+    case radio::RigSource::Hamlib:
+    {
+        const rig::HamlibRig::Status s = hamlib_.status();
+        return s.open && s.hasTuner;
+    }
+    case radio::RigSource::Rigctld: return rigctld_->hasTuner();
+    case radio::RigSource::None: break;
+    }
+    return false;
+}
+
+void RigControl::startTuner()
+{
+    if (!hasTuner()) return;
+    if (settings_.source == radio::RigSource::Hamlib) hamlib_.startTuner();
+    if (settings_.source == radio::RigSource::Rigctld) rigctld_->startTuner();
+}
+
+std::string RigControl::tunerProblem() const
+{
+    switch (settings_.source)
+    {
+    case radio::RigSource::Hamlib: return hamlib_.status().tunerProblem;
+    case radio::RigSource::Rigctld: return rigctld_->tunerProblem();
+    case radio::RigSource::None: break;
+    }
+    return std::string();
+}
+
 const char* RigControl::meterPath() const
 {
     return settings_.source == radio::RigSource::Rigctld ? "rigctld" : "Hamlib";

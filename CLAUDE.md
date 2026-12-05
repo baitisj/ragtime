@@ -798,7 +798,7 @@ into the APK, so rebuild it after changing them.
   Custom..., or Ctrl or Shift with the wheel), through rigctld (`F`) or
   Hamlib, never while transmitting. Ragtime reads the dial and the
   transmit meters from
-  rigctld (`\chk_vfo`, `f`, `+m`, `+l` levels, `+u MN` and
+  rigctld (`\chk_vfo`, `f`, `G ?`, `+m`, `+l` levels, `+u MN` and
   `+p DSP_IF_NOTCH_W` only: the operator's
   rigctld is shared), or from the rig it
   opens with Hamlib, where PTT is the only thing it sets unasked, the SWR
@@ -811,8 +811,14 @@ into the APK, so rebuild it after changing them.
   Kenwood, `L NOTCHF`, the notch in Hz, where there is no NOTCHF_RAW, and
   `L IF`, IF SHIFT, where there is no PBT, Jeff 2026-11-26; the notch's
   width, `P DSP_IF_NOTCH_W`, where the rig has that control, Jeff
-  2026-11-28); it and a picked
-  frequency are the only set commands Ragtime ever sends rigctld. It
+  2026-11-28). The tune button between the dial and the ear (Jeff,
+  2026-12-05) starts
+  the rig's antenna tuner when pressed, never while transmitting or with
+  the SWR trip tripped: Hamlib's `RIG_OP_TUNE`, `G TUNE` through
+  rigctld, shown only for a rig whose backend lists TUNE, and our bursts
+  wait 10 s while it matches (`HostLink::holdForTuner`). The Ear's
+  filter, a picked frequency and the tune button are the only set
+  commands Ragtime ever sends rigctld. It
   never keys through rigctld (NET rigctl is left out of the Hamlib
   list).
 
@@ -934,7 +940,9 @@ in three; `--rig-vfo` plays a rigctld started with `--vfo`;
 `--rig-yaesu` plays a Yaesu, with no PBT and the notch in Hz (`+l
 NOTCHF`, `L NOTCHF`) instead of NOTCHF_RAW, IF SHIFT (`+l IF`, `L IF`)
 and an FT-891's widths, and an FTX-1's notch width (`+p DSP_IF_NOTCH_W`,
-`P DSP_IF_NOTCH_W 0` or `1`, 1 at first); it answers
+`P DSP_IF_NOTCH_W 0` or `1`, 1 at first); it lists TUNE for `G ?` and
+takes the tune button's `G TUNE` (`--rig-no-tuner`: a rig without a
+tuner, so no button); it answers
 the meters too, its SWR 1.3 or `--rig-swr X`, an ALC that follows host
 A's `TXPOWER` for Auto ALC, and the S-meter, -40 dB over S9 or
 `--rig-noise DB`) and prints anything it is

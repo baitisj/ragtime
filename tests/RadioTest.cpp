@@ -91,9 +91,10 @@ void bands()
 }
 
 // Answers the meter probe rigctld gets on connecting: the levels named in
-// reports answer 0, the rest RPRT -11 (not available). Returns what was
-// asked after the probe.
-std::string probe(DialReader& dial, uint64_t t, const std::string& reports = "")
+// reports answer 0, the rest RPRT -11 (not available); then "G ?", the
+// rig's VFO operations, with ops (none by default). Returns what was asked
+// after the probe.
+std::string probe(DialReader& dial, uint64_t t, const std::string& reports = "", const std::string& ops = "")
 {
     std::string out = dial.takeOutput();
     while (out.compare(0, 3, "+l ") == 0)
@@ -102,6 +103,12 @@ std::string probe(DialReader& dial, uint64_t t, const std::string& reports = "")
         level.pop_back();
         bool known = ("," + reports + ",").find("," + level + ",") != std::string::npos;
         std::string answer = "get_level: " + level + "\n" + (known ? "0.000000\nRPRT 0\n" : "RPRT -11\n");
+        dial.bytes(answer.data(), answer.size(), t);
+        out = dial.takeOutput();
+    }
+    if (out == "G ?\n" || out == "G currVFO ?\n")
+    {
+        std::string answer = ops + "\nRPRT 0\n";
         dial.bytes(answer.data(), answer.size(), t);
         out = dial.takeOutput();
     }
@@ -1062,9 +1069,101 @@ void tune()
     CHECK_EQ(probe(gone, t + 100), std::string("f\n"));
 }
 
+// The rig's antenna tuner (Jeff, 2026-12-05): "G ?" once per connection
+// says whether the rig lists TUNE; "G TUNE" goes only when asked, never
+// while keyed, and a refusal is kept.
+void tuner()
+{
+    uint64_t t = T0;
+    DialReader dial;
+    dial.connected(t);
+    dial.takeOutput();
+    dial.bytes("0\n", 2, t);
+    CHECK(!dial.hasTuner());
+    CHECK_EQ(probe(dial, t, "", "CPY XCHG FROM_VFO TO_VFO MCL TUNE "), std::string("f\n"));
+    CHECK(dial.hasTuner());
+    dial.bytes("14105000\n", 9, t + 100);
+
+    // Keyed: held until the burst ends; two presses are one.
+    dial.setKeyed(true, t + 200);
+    dial.startTuner(t + 300);
+    dial.startTuner(t + 400);
+    CHECK_EQ(dial.takeOutput(), std::string(""));
+    dial.setKeyed(false, t + 5000);
+    CHECK_EQ(dial.takeOutput(), std::string("G TUNE\n"));
+    CHECK_EQ(dial.tunerStarts(), (uint64_t)1);
+    say(dial, "RPRT 0\n", t + 5100);
+    CHECK(dial.tunerProblem().empty());
+    CHECK_EQ(dial.takeOutput(), std::string("f\n"));
+    dial.bytes("14105000\n", 9, t + 5200);
+
+    // Refused: said.
+    dial.tick(t + 6300);
+    dial.takeOutput();
+    dial.bytes("14105000\n", 9, t + 6300);
+    dial.startTuner(t + 6400);
+    CHECK_EQ(dial.takeOutput(), std::string("G TUNE\n"));
+    say(dial, "RPRT -11\n", t + 6500);
+    CHECK_EQ(dial.tunerProblem(), std::string("rigctld refused G TUNE: RPRT -11"));
+    CHECK(dial.hasTuner());
+
+    // Forgotten on disconnecting, asked afresh on connecting.
+    dial.disconnected();
+    CHECK(!dial.hasTuner());
+
+    // A rig with no TUNE, a --vfo rigctld naming the VFO.
+    DialReader vfo;
+    vfo.connected(t);
+    vfo.takeOutput();
+    vfo.bytes("1\n", 2, t);
+    CHECK_EQ(probe(vfo, t, "", "CPY XCHG"), std::string("f currVFO\n"));
+    CHECK(!vfo.hasTuner());
+    vfo.bytes("14105000\n", 9, t + 100);
+    DialReader vfoTuner;
+    vfoTuner.connected(t);
+    vfoTuner.takeOutput();
+    vfoTuner.bytes("1\n", 2, t);
+    CHECK_EQ(probe(vfoTuner, t, "", "TUNE"), std::string("f currVFO\n"));
+    vfoTuner.bytes("14105000\n", 9, t + 100);
+    vfoTuner.startTuner(t + 200);
+    CHECK_EQ(vfoTuner.takeOutput(), std::string("G currVFO TUNE\n"));
+
+    // A rigctld that doesn't know "G ?", or never answers: no tuner.
+    DialReader old;
+    old.connected(t);
+    old.takeOutput();
+    old.bytes("0\n", 2, t);
+    std::string out = old.takeOutput();
+    while (out.compare(0, 3, "+l ") == 0)
+    {
+        std::string level = out.substr(3, out.size() - 4);
+        say(old, "get_level: " + level + "\nRPRT -11\n", t);
+        out = old.takeOutput();
+    }
+    CHECK_EQ(out, std::string("G ?\n"));
+    say(old, "RPRT -1\n", t);
+    CHECK(!old.hasTuner());
+    CHECK_EQ(old.takeOutput(), std::string("f\n"));
+    DialReader mute;
+    mute.connected(t);
+    mute.takeOutput();
+    mute.bytes("0\n", 2, t);
+    out = mute.takeOutput();
+    while (out.compare(0, 3, "+l ") == 0)
+    {
+        std::string level = out.substr(3, out.size() - 4);
+        say(mute, "get_level: " + level + "\nRPRT -11\n", t);
+        out = mute.takeOutput();
+    }
+    CHECK_EQ(out, std::string("G ?\n"));
+    mute.tick(t + DialReader::ANSWER_MS);
+    CHECK(!mute.hasTuner());
+    CHECK_EQ(mute.takeOutput(), std::string("f\n"));
+}
+
 void onlyAsks()
 {
-    const std::vector<std::string> allowed = {"\\chk_vfo", "f", "+l ALC", "+l SWR", "+l RFPOWER_METER_WATTS",
+    const std::vector<std::string> allowed = {"\\chk_vfo", "f", "G ?", "+l ALC", "+l SWR", "+l RFPOWER_METER_WATTS",
                                               "+l RFPOWER_METER", "+l STRENGTH", "+m", "+l PBT_IN", "+l PBT_OUT",
                                               "+u MN", "+l NOTCHF_RAW", "+l NOTCHF", "+l IF"};
     DialReader dial;
@@ -1320,6 +1419,7 @@ int main()
     filterYaesu();
     filterSetTwice();
     tune();
+    tuner();
     onlyAsks();
     lines();
     strip();

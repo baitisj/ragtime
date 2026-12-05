@@ -1015,6 +1015,8 @@ void HostLink::pump(uint64_t nowMs)
     // Another station's Hand window, heard: nothing of ours starts over
     // the Hands answering it (Spud's roll calls, 2026-12-04).
     if (nowMs < handsHoldMs_) return;
+    // The rig's own tuner, keying the rig while it matches.
+    if (nowMs < tunerHoldMs_) return;
     if (!mayGo(*burst, nowMs))
     {
         // A burst that doesn't yield goes ahead of those waiting, which

@@ -328,6 +328,12 @@ public:
     // this and the hold before it.
     void holdForHands(uint64_t untilMs) { handsHoldMs_ = std::max(handsHoldMs_, untilMs); }
     uint64_t handsHold() const { return handsHoldMs_; }
+    // The rig's antenna tuner was started (the tune button): none of our
+    // bursts starts before untilMs, so data2g-host doesn't key over the
+    // carrier the tuner matches on. Keeps the later of this and the hold
+    // before it.
+    void holdForTuner(uint64_t untilMs) { tunerHoldMs_ = std::max(tunerHoldMs_, untilMs); }
+    uint64_t tunerHold() const { return tunerHoldMs_; }
 
     // Pause sending: queued bursts stay queued. One the host has goes on.
     void setPaused(bool paused, uint64_t nowMs);
@@ -560,6 +566,7 @@ private:
     uint32_t spreadSeed_ = 0;           // for spreadMs; 0: not seeded yet
     uint64_t yieldHoldMs_ = 0;          // yielding bursts wait until then
     uint64_t handsHoldMs_ = 0;          // every burst waits until then: a Hand window heard
+    uint64_t tunerHoldMs_ = 0;          // every burst waits until then: the rig's tuner started
 
     SessionState session_ = SessionState::None;
     std::string peer_;
