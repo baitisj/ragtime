@@ -493,6 +493,7 @@ Messages are signed, never encrypted, as Part 97 requires.
 | [docs/GEARBOX.md](docs/GEARBOX.md) | The gearshift: how a Data2G mode is picked from the Submode Map |
 | [docs/PICTURE_CODEC.md](docs/PICTURE_CODEC.md) | Cool-chic pictures: the bitstream and how it is decoded |
 | [docs/PSKREPORTER.md](docs/PSKREPORTER.md) | Spotting: what is reported to PSKReporter and by which rules, reading the live feed, and the bench's PSKReporter |
+| [docs/CONTROL_SOCKET.md](docs/CONTROL_SOCKET.md) | ragtimectl: driving a running Ragtime from the shell over a local Unix socket |
 | [docs/FLIGHT_RECORDER.md](docs/FLIGHT_RECORDER.md) | The flight recorder, Help > Save a report, and replaying a recording on the bench |
 | [CLAUDE.md](CLAUDE.md) | Working notes and ground rules for contributors |
 

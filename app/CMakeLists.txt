@@ -29,6 +29,8 @@ add_executable(ragtime WIN32
     src/AppIcon.cpp
     src/Language.cpp
     src/MainFrame.cpp
+    src/MainFrameControl.cpp
+    src/ControlSocket.cpp
     src/BroadcastPage.cpp
     src/ChatList.cpp
     src/ConnectionBar.cpp

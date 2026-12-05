@@ -5,6 +5,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <ctime>
 #include <fstream>
 #include <map>
@@ -46,6 +47,7 @@
 #include "AppIcon.h"
 #include "BroadcastPage.h"
 #include "ConnectionBar.h"
+#include "ControlSocket.h"
 #include "SwrBar.h"
 #include "DialMenu.h"
 #include "DrawnIcon.h"
@@ -466,10 +468,28 @@ MainFrame::MainFrame()
     });
 
     if (prefs_.callsign.empty()) CallAfter([this]() { showSettings(); });
+
+#ifndef _WIN32
+    // ragtimectl's socket (Unix only), unless RAGTIME_CONTROL_SOCKET=0;
+    // another path in that variable moves it.
+    const char* where = std::getenv("RAGTIME_CONTROL_SOCKET");
+    if (!where || std::string(where) != "0")
+    {
+        control_ = std::make_unique<ControlSocket>(this, [this](const std::string& line) { return controlCommand(line); });
+        std::string why;
+        if (!control_->start(where && *where ? std::string(where) : ControlSocket::defaultPath(), why))
+        {
+            wxLogWarning("Control socket: %s", utf8(why));
+            control_.reset();
+        }
+    }
+#endif
 }
 
 MainFrame::~MainFrame()
 {
+    // No command from the control socket after this.
+    control_.reset();
     clock_.Stop();
     voiceTimer_.Stop();
     pictureTimer_.Stop();
