@@ -134,13 +134,13 @@ width Hamlib can change, grips on its sides pick the rig's widths.
 
 ![The Ear, three Data2G bursts on the waterfall](docs/images/readme/ear.png)
 
-**The tune button.** Beside the ear, for a rig whose antenna tuner
-Hamlib can start (an IC-7300 or IC-7100, an FT-991, a TS-590 and many
-more): press it and the rig keys itself while its tuner matches the
-antenna, as its own TUNE button would (Hamlib's TUNE operation, `G TUNE`
-through rigctld). It is greyed while you transmit, and Ragtime's
-bursts wait 10 s while the tuner works. A rig without one shows no
-button.
+**The tune button.** Between the dial and the ear, for a rig whose
+antenna tuner Hamlib can start (an IC-7300 or IC-7100, an FT-991, a
+TS-590 and many more): press it and the rig keys itself while its tuner
+matches the antenna, as its own TUNE button would (Hamlib's TUNE
+operation, `G TUNE` through rigctld). It is greyed while you transmit,
+and Ragtime's bursts wait 10 s while the tuner works. A rig without one
+shows no button.
 
 **Hot frequencies.** With the rig read through rigctld or Hamlib, the
 dial beside the ear is a dropdown: click it for your own short list of

@@ -811,7 +811,8 @@ into the APK, so rebuild it after changing them.
   Kenwood, `L NOTCHF`, the notch in Hz, where there is no NOTCHF_RAW, and
   `L IF`, IF SHIFT, where there is no PBT, Jeff 2026-11-26; the notch's
   width, `P DSP_IF_NOTCH_W`, where the rig has that control, Jeff
-  2026-11-28). The tune button beside the ear (Jeff, 2026-12-05) starts
+  2026-11-28). The tune button between the dial and the ear (Jeff,
+  2026-12-05) starts
   the rig's antenna tuner when pressed, never while transmitting or with
   the SWR trip tripped: Hamlib's `RIG_OP_TUNE`, `G TUNE` through
   rigctld, shown only for a rig whose backend lists TUNE, and our bursts

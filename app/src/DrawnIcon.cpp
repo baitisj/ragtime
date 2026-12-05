@@ -220,28 +220,24 @@ wxBitmapBundle earIcon(const wxColour& ink, int sizeDip)
 
 void drawTunerIcon(wxGraphicsContext& gc, double size, const wxColour& ink)
 {
-    // Drawn on a 24-unit grid: a variable capacitor, its two plates (the
-    // lower one curved) and the arrow across them; no leads, which at
-    // this size only clutter it.
-    const double u = size / 24.0;
-    auto pen = [&](double width) {
-        gc.SetPen(gc.CreatePen(wxGraphicsPenInfo(ink, width * u).Cap(wxCAP_ROUND).Join(wxJOIN_ROUND)));
-    };
+    // Jeff's drawing (2026-12-05), on a 32-unit grid: an antenna, its mast
+    // and the Y at its top, with a tuning arrow across it.
+    const double u = size / 32.0;
+    gc.SetPen(gc.CreatePen(wxGraphicsPenInfo(ink, 2.5 * u).Cap(wxCAP_PROJECTING).Join(wxJOIN_MITER)));
     gc.SetBrush(*wxTRANSPARENT_BRUSH);
-    pen(2.4);
-    gc.StrokeLine(4.0 * u, 9.0 * u, 20.0 * u, 9.0 * u);
-    wxGraphicsPath plate = gc.CreatePath();
-    plate.MoveToPoint(4.0 * u, 14.0 * u);
-    plate.AddCurveToPoint(8.5 * u, 18.0 * u, 15.5 * u, 18.0 * u, 20.0 * u, 14.0 * u);
-    gc.StrokePath(plate);
-    pen(1.8);
-    wxGraphicsPath arrow = gc.CreatePath();
-    arrow.MoveToPoint(4.5 * u, 21.0 * u);
-    arrow.AddLineToPoint(19.5 * u, 3.0 * u);
-    arrow.MoveToPoint(14.0 * u, 4.2 * u);
-    arrow.AddLineToPoint(19.5 * u, 3.0 * u);
-    arrow.AddLineToPoint(19.6 * u, 8.6 * u);
-    gc.StrokePath(arrow);
+    wxGraphicsPath antenna = gc.CreatePath();
+    antenna.MoveToPoint(16 * u, 4 * u);
+    antenna.AddLineToPoint(16 * u, 28 * u);
+    antenna.MoveToPoint(8 * u, 4 * u);
+    antenna.AddLineToPoint(16 * u, 12 * u);
+    antenna.AddLineToPoint(24 * u, 4 * u);
+    gc.StrokePath(antenna);
+    gc.StrokeLine(6 * u, 26 * u, 25 * u, 7 * u);
+    wxGraphicsPath head = gc.CreatePath();
+    head.MoveToPoint(19 * u, 6 * u);
+    head.AddLineToPoint(26 * u, 6 * u);
+    head.AddLineToPoint(26 * u, 13 * u);
+    gc.StrokePath(head);
 }
 
 wxBitmapBundle tunerIcon(const wxColour& ink, int sizeDip)

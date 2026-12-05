@@ -18,9 +18,9 @@ class wxBitmapToggleButton;
 
 // The bar across the top of the window, left to right: my callsign, the group
 // D2G, the radio's dial (while Ragtime reads it through rigctld or Hamlib:
-// a dropdown of hot frequencies, DialMenu, that tunes the rig), the ear that
-// opens the Ear, the tune button that starts the rig's antenna tuner (shown
-// only for a rig that has one), the 500 Hz switch, Accept sessions, Pause sending, Auto ALC
+// a dropdown of hot frequencies, DialMenu, that tunes the rig), the tune
+// button that starts the rig's antenna tuner (shown only for a rig that has
+// one), the ear that opens the Ear, the 500 Hz switch, Accept sessions, Pause sending, Auto ALC
 // with its level meter (the rig's ALC, read through Hamlib while
 // transmitting) with the SWR bar under it, and the TX light. The window wires
 // the controls; the bar only lays them out and keeps their looks.
