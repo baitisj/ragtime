@@ -213,7 +213,8 @@ into the APK, so rebuild it after changing them.
   host `HAND CANCEL` once `DATA2G ON` is taken: OK means it does Hands
   (`handsSeen`), WRONG that it is too old (`handsMissing`), so a roll
   call needn't wait for a burst heard; a check-in that calls no roll
-  still gets a row saying why. A window the host gives up on (30 s
+  still gets a row saying why (no command port or D2G group first), and
+  the flight recorder notes each one with receive only and Pause. A window the host gives up on (30 s
   armed with the burst not gone) is armed again while the burst waits,
   else the row says no window (`HostLink`'s `HandLost`, `Roll::Lost`). Since 2026-11-16 a seal goes with a SealRound (`0x45`) and a Hand window, and a station missing something under it asks by Hand (PROTOCOL.md "Repairs by Hand", an early version); since 2026-11-26 (#185) the seal's listening window stays open until the Hand window ends and a listening window after it, a file's seal goes again once when nobody asks, not twice, and a station keeps its request bursts until a Hand window it heard of (a SealRound or a roll call) is over (`Seals::handsQuietUntilMs_`); since 2026-11-28 a file's seal (with its SealRound) rides in the burst that ends its first pass when it fits (`Seals::sendFileEnd`), not in a keying of its own straight after. Since 2026-12-01 (Jeff, with Data2G's fronts making every keying dearer) a Seal and its SealRound share one frame, so the FSK floor modes get repairs by Hand too; a seal over chat, due after 60 s quiet, rides at the end of our next burst through `BroadcastChat::onSealRide` (alone after `Seals::RIDE_QUIET_MS`, 3 minutes); and a seal not yet due rides free in a burst's spare bytes (`broadcast::addToBurst`). Net control's traffic round is
   Stage 2, still to build.

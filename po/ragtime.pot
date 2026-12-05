@@ -6275,6 +6275,14 @@ msgstr ""
 msgid "this modem has no Hands (KISS without extensions, not data2g-host)"
 msgstr ""
 
+#: core/src/broadcast/BroadcastChat.cpp
+msgid "Ragtime isn't connected to data2g-host's command port"
+msgstr ""
+
+#: core/src/broadcast/BroadcastChat.cpp
+msgid "data2g-host hasn't opened the D2G group yet"
+msgstr ""
+
 #: core/src/broadcast/BroadcastChat.cpp:533
 msgid "this data2g-host does no Hands: it is older than Data2G PR #146"
 msgstr ""

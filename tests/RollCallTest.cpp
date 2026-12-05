@@ -805,6 +805,8 @@ void testRollCallBeforeAnyBurst()
     a.probeAnswer = "OK";
     b.probeAnswer = "OK";
     std::vector<End*> all{&a, &b};
+    // Before the link is up the reason is the link, not PR #146.
+    CHECK(a.chat.whyNoRollCall().find("connected") != std::string::npos);
     up(all);
     CHECK(a.link.handsSeen() && !a.link.handsMissing());
     CHECK(a.chat.canCallRoll());

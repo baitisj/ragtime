@@ -401,7 +401,8 @@ design is in Data2G's `docs/hand-burst.md`, the commands in `docs/arq.md`
   cancel is the whole engine's, not one client's, so it would stop a
   window another command client of the same host had open; Ragtime is
   normally the host's only one. Until either answer, and with the
-  WRONG, a check-in goes as a plain Hello, with a row that says why.
+  WRONG, a check-in goes as a plain Hello, with a row that says why;
+  with no command port or no D2G group the row says that instead.
 
 Not in it, from our review (2026-11-09): the 10-minute forced CW ID
 still ignores the Hand's holds (`CW_FORCE_S` in `data2g/arq/engine.py`
