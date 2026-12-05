@@ -2990,15 +2990,24 @@ void MainFrame::pingStation(const std::string& call)
     refreshMessages();
 }
 
-void MainFrame::checkIn()
+std::string MainFrame::checkIn()
 {
+    // Not while receive only: a roll call kept till then would open its
+    // window long after it was asked for. The desk and the menu alike.
+    if (held_)
+    {
+        const std::string refusal = subst(tr("No roll call while receive only: {0}"), {heldWhy_});
+        note_ = refusal;
+        showStatus();
+        return refusal;
+    }
     std::string why = chat_.whyNoRollCall();
-    if (!chat_.checkIn(broadcastMode(), HostConnection::nowMs())) return;
+    if (!chat_.checkIn(broadcastMode(), HostConnection::nowMs())) return std::string();
     host_->flush();
     if (!why.empty()) note_ = subst(tr("Checked in without a roll call: {0}"), {why});
     else tabs_->SetSelection(TAB_BROADCAST);
     showStatus();
-    refreshMessages();
+    refreshMessages();    return std::string();
 }
 
 void MainFrame::setPaused(bool paused)
@@ -4740,8 +4749,18 @@ void MainFrame::showPhones()
 
 std::string MainFrame::deskSnapshot(uint64_t now)
 {
+    client::Rig rig;
+    if (std::optional<uint64_t> hz = rig_->dialHz()) rig.dialHz = *hz;
+    rig.canTune = rig_->canTune();
+    rig.receiveOnly = held_;
+    rig.receiveOnlyWhy = heldWhy_;
+    rig.swrTripped = rig_->swrTripped();
+    rig.swrTrip = rig_->tripText();
+    if (const auto& last = rig_->meters().last()) rig.swr = last->swrPeak;
+    rig.autoAlc = autoAlc_.enabled();
+    rig.txLevelDb = link_.txPower();
     return client::snapshot({link_, chat_, session_, stations_, sessionFiles_, broadcastFiles_, fileTraffic_, history_,
-                             gearshift_, sessionFileLines_, false},
+                             gearshift_, sessionFileLines_, false, &rig},
                             now);
 }
 
@@ -4816,7 +4835,46 @@ bool MainFrame::deskAction(const std::string& name, const std::string& value, ui
     if (name == "checkin")
     {
         if (!link_.groupOpen()) return false;
-        checkIn();
+        error = checkIn();
+        return error.empty();
+    }
+    if (name == "qsy")
+    {
+        // The dial in Hz, as the hot frequencies pick it: the radio stays
+        // the source of truth, and the snapshot's dial is what it reads back.
+        uint64_t hz = 0;
+        try
+        {
+            size_t used = 0;
+            hz = std::stoull(value, &used);
+            if (used != value.size()) hz = 0;
+        }
+        catch (const std::exception&)
+        {
+            hz = 0;
+        }
+        if (hz < 100000 || hz > 500000000) throw std::invalid_argument("qsy takes the dial in Hz, as 7110000");
+        if (!rig_->canTune())
+        {
+            error = "Ragtime can't tune the rig now";
+            return false;
+        }
+        tuneRig(hz, "desk");
+        return true;
+    }
+    if (name == "auto-alc")
+    {
+        const bool on = value == "true";
+        bar_->autoAlc->SetValue(on);
+        setAutoAlc(on);
+        return true;
+    }
+    if (name == "clear-trip")
+    {
+        // Settings > Clear the SWR trip without its box: whoever asks at
+        // the desk has checked the antenna.
+        if (!rig_->swrTripped()) return false;
+        clearSwrTripNow("desk");
         return true;
     }
     if (name == "gear" || name.compare(0, 5, "gear-") == 0)
@@ -5250,8 +5308,13 @@ void MainFrame::clearSwrTrip()
                         _("SWR trip"), wxYES_NO | wxNO_DEFAULT | wxICON_WARNING);
     ask.SetYesNoLabels(_("Clear the trip"), _("Keep it"));
     if (ask.ShowModal() != wxID_YES) return;
+    clearSwrTripNow("asked");
+}
+
+void MainFrame::clearSwrTripNow(const std::string& how)
+{
     rig_->clearSwrTrip();
-    host_->recorder().note("rig SWR trip cleared", HostConnection::nowMs());
+    host_->recorder().note("rig SWR trip cleared (" + how + ")", HostConnection::nowMs());
     applySendGuard();
     note_ = tr("SWR trip cleared: sending allowed again");
     showStatus();

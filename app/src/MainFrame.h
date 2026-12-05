@@ -242,7 +242,8 @@ private:
     // Broadcasts.
     bool sendTyped(const std::string& typed);
     std::string broadcastMode() const;
-    void checkIn();
+    // Request roll call; why not, or "" when it went (or a plain check-in did).
+    std::string checkIn();
     // Ping a station (BroadcastChat::ping), in the broadcast gear; why not,
     // when it can't go or wouldn't be answered ("in a session"), or "".
     void pingStation(const std::string& call);
@@ -367,6 +368,8 @@ private:
     // until the operator clears it (the SWR bar, or the Settings menu).
     void onSwrTrip(const std::string& what);
     void clearSwrTrip();
+    // The trip cleared with no question asked; how goes to the flight recorder.
+    void clearSwrTripNow(const std::string& how);
     // Why sending is held (receive only), or "" when it isn't.
     std::string sendRefusal() const;
     void applySendGuard();

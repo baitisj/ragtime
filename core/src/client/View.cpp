@@ -9,6 +9,7 @@
 #include <utility>
 
 #include "ragtime/files/FileRows.h"
+#include "ragtime/radio/Bands.h"
 
 namespace ragtime::client
 {
@@ -96,7 +97,28 @@ std::string snapshot(const Engines& e, uint64_t now)
             << ",\"heard\":" << json::quoted(broadcast::heardAgo(s->lastHeardMs, now))
             << ",\"snr\":" << json::quoted(e.stations.cell(*s, broadcast::Column::Snr, now)) << '}';
     }
-    return out.str() + "],\"files\":" + fileSnapshot(e, now) + ",\"gear\":" + gearSnapshot(e.gearshift, e.autoWaiting) + "}";
+    return out.str() + "],\"files\":" + fileSnapshot(e, now) + ",\"gear\":" + gearSnapshot(e.gearshift, e.autoWaiting)
+           + (e.rig != nullptr ? ",\"rig\":" + rigSnapshot(*e.rig) : std::string()) + "}";
+}
+
+std::string rigSnapshot(const Rig& rig)
+{
+    std::ostringstream out;
+    out << "{\"dial\":" << rig.dialHz << ",\"band\":" << json::quoted(rig.dialHz ? radio::bandOf(rig.dialHz) : std::string())
+        << ",\"canTune\":" << json::boolean(rig.canTune) << ",\"receiveOnly\":" << json::boolean(rig.receiveOnly)
+        << ",\"receiveOnlyWhy\":" << json::quoted(rig.receiveOnlyWhy) << ",\"swrTripped\":" << json::boolean(rig.swrTripped)
+        << ",\"swrTrip\":" << json::quoted(rig.swrTrip) << ",\"swr\":";
+    if (rig.swr)
+        out << std::round(*rig.swr * 10) / 10;
+    else
+        out << "null";
+    out << ",\"autoAlc\":" << json::boolean(rig.autoAlc) << ",\"txLevel\":";
+    if (rig.txLevelDb)
+        out << std::round(*rig.txLevelDb * 10) / 10;
+    else
+        out << "null";
+    out << '}';
+    return out.str();
 }
 
 std::string fileSnapshot(const Engines& e, uint64_t now)

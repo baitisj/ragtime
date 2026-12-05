@@ -123,6 +123,22 @@ voice clip or file the desktop has comes back by its path when the phone
 shows, plays or saves it. Files the desktop receives go to its own
 received folder.
 
+**The desk.** What a seat may do is `client::Desk`, which `MainFrame` is:
+the snapshot, the actions, a picture's bytes as they come, and the folder
+uploads go to. Its actions are Raggety's (`broadcast`, `session`, `call`,
+`leave`, `abort`, `pause`, `narrow`, `checkin`, the `gear` ones, the file
+ones and the uploads' sends), done as the window's own buttons do them
+but with no box asking: whoever acts is at the desk. A desktop has a rig,
+so it adds three: `qsy` (the dial in Hz, tuned as a hot frequency is,
+never while transmitting), `auto-alc` (`true` or `false`, as the
+connection bar's box) and `clear-trip` (Settings > Clear the SWR trip,
+with no question). Its snapshot adds `rig`: `dial` (Hz, 0 when not read)
+and `band`, `canTune`, `receiveOnly` and `receiveOnlyWhy`, `swrTripped`
+and `swrTrip`, `swr` (the last burst's peak, or null), `autoAlc` and
+`txLevel` (data2g-host's TXPOWER in dB, or null). Raggety on its own has
+no `rig`. A `checkin` is refused while receive only, as Request roll
+call is.
+
 **The wire** (`client::Wire` in core, `SeatWire.kt` on the phone). TCP,
 one JSON object a line, UTF-8:
 

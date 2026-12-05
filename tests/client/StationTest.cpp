@@ -7,6 +7,7 @@
 
 #include "Check.h"
 #include "ragtime/client/Station.h"
+#include "ragtime/client/View.h"
 
 using namespace ragtime;
 namespace
@@ -65,6 +66,8 @@ int main()
         CHECK(heardText);
         CHECK(client.snapshot(now).find("π 🚀") != std::string::npos);
         CHECK(client.snapshot(now).find("\\\"quote\\\"") != std::string::npos);
+        // Raggety on its own has no rig: only a desktop's snapshot does.
+        CHECK(client.snapshot(now).find("\"rig\"") == std::string::npos);
         CHECK(client.action("call", "TESTB", now));
         say(client, "OK\rCONNECTED TESTA TESTB 2300\r");
         auto data = client.output(2, now);
@@ -73,6 +76,24 @@ int main()
         CHECK(reader.feed(data, records));
         CHECK(reader.greeted());
         CHECK_EQ(reader.hello().takes, protocol::TAKES_TEXT | protocol::TAKES_STATUS | protocol::TAKES_SESSION_FILES);
+    }
+    {
+        // The desktop's rig, as a seated phone sees it.
+        client::Rig rig;
+        CHECK_EQ(client::rigSnapshot(rig),
+                 std::string("{\"dial\":0,\"band\":\"\",\"canTune\":false,\"receiveOnly\":false,\"receiveOnlyWhy\":\"\","
+                             "\"swrTripped\":false,\"swrTrip\":\"\",\"swr\":null,\"autoAlc\":false,\"txLevel\":null}"));
+        rig.dialHz = 14105000;
+        rig.canTune = true;
+        rig.swrTripped = true;
+        rig.swrTrip = "SWR 3.4:1";
+        rig.swr = 3.44;
+        rig.autoAlc = true;
+        rig.txLevelDb = -6.25;
+        const std::string json = client::rigSnapshot(rig);
+        CHECK(json.find("\"dial\":14105000,\"band\":\"20 m\"") != std::string::npos);
+        CHECK(json.find("\"swrTripped\":true,\"swrTrip\":\"SWR 3.4:1\",\"swr\":3.4,") != std::string::npos);
+        CHECK(json.find("\"autoAlc\":true,\"txLevel\":-6.3}") != std::string::npos || json.find("\"txLevel\":-6.2}") != std::string::npos);
     }
     {
         client::Station client("TESTA", "CN87", directory.string(), now + 1000, {"Ragtime test", true});

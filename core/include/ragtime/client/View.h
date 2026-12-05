@@ -7,6 +7,7 @@
 #define RAGTIME_CLIENT_VIEW_H
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -20,6 +21,22 @@
 
 namespace ragtime::client
 {
+// The rig as a desktop Ragtime has it, for a screen seated there: the
+// snapshot's "rig" member (docs/ANDROID.md, "The desktop seat"). Raggety
+// on its own has no rig, and its snapshot no "rig".
+struct Rig
+{
+    uint64_t dialHz = 0;              // 0: the dial isn't read
+    bool canTune = false;             // a qsy would go to the rig now
+    bool receiveOnly = false;         // sending held, and why
+    std::string receiveOnlyWhy;
+    bool swrTripped = false;          // the SWR trip holds sending, and its reading
+    std::string swrTrip;
+    std::optional<double> swr;        // the last burst's SWR peak
+    bool autoAlc = false;
+    std::optional<double> txLevelDb;  // data2g-host's TXPOWER, when it gives one
+};
+
 // The engines a snapshot is made from. sessionFileLines: this ragchew's
 // finished files, shown in its thread until the next session reads them
 // back from the session log. autoWaiting: the gearshift's Auto has heard
@@ -38,11 +55,14 @@ struct Engines
     const gearbox::Gearshift& gearshift;
     const std::vector<session::Message>& sessionFileLines;
     bool autoWaiting = false;
+    const Rig* rig = nullptr;
 };
 
 // The whole snapshot, one JSON object (docs/ANDROID.md): the link, both
-// chats, the stations, the files and the gearshift.
+// chats, the stations, the files and the gearshift, and the rig when
+// there is one.
 std::string snapshot(const Engines& e, uint64_t now);
+std::string rigSnapshot(const Rig& rig);
 std::string fileSnapshot(const Engines& e, uint64_t now);
 std::string gearSnapshot(const gearbox::Gearshift& gearshift, bool autoWaiting);
 

@@ -212,6 +212,6 @@ void Station::saveNumber()
 std::string Station::snapshot(uint64_t now) const
 {
     return client::snapshot({link_, broadcast_, session_, stations_, sessionFiles_, broadcastFiles_, fileTraffic_,
-                             fileHistory_, gearshift_, sessionFileLines_, autoWaiting()}, now);
+                             fileHistory_, gearshift_, sessionFileLines_, autoWaiting(), nullptr}, now);
 }
 } // namespace ragtime::client

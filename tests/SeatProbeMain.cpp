@@ -7,6 +7,7 @@
 //   ragtime_seat_probe --host 127.0.0.1 --code 123456
 //   ragtime_seat_probe --host 127.0.0.1 --id ID --token TOKEN --say "hello"
 //   ragtime_seat_probe ... --send-file PATH      (broadcast an upload)
+//   ragtime_seat_probe ... --act qsy=7110000 --act auto-alc=true   (any desk action, in turn)
 #include <cerrno>
 #include <chrono>
 #include <cstdint>
@@ -16,6 +17,7 @@
 #include <iterator>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include <arpa/inet.h>
@@ -108,6 +110,14 @@ void summarize(const std::string& snapshot)
                 v.boolAt("ready").value_or(false) ? "yes" : "no", (int)v.numberAt("phase").value_or(0),
                 v.stringAt("peer") ? v.stringAt("peer")->c_str() : "", count("broadcast"), count("session"),
                 count("stations"), count("files"));
+    // A desktop's rig, when the snapshot has one.
+    if (const json::Value* rig = v.objectAt("rig"))
+        std::printf("  rig: dial %.0f Hz %s, can tune %s, receive only %s, SWR trip %s, Auto ALC %s\n",
+                    rig->numberAt("dial").value_or(0), rig->stringAt("band") ? rig->stringAt("band")->c_str() : "",
+                    rig->boolAt("canTune").value_or(false) ? "yes" : "no",
+                    rig->boolAt("receiveOnly").value_or(false) ? "yes" : "no",
+                    rig->boolAt("swrTripped").value_or(false) ? "yes" : "no",
+                    rig->boolAt("autoAlc").value_or(false) ? "on" : "off");
 }
 } // namespace
 
@@ -115,6 +125,7 @@ int main(int argc, char** argv)
 {
     std::string host = "127.0.0.1", code, id, token, say, sendFile;
     int port = client::wire::DEFAULT_PORT, seconds = 10;
+    std::vector<std::pair<std::string, std::string>> acts;
     for (int i = 1; i < argc; i++)
     {
         const std::string a = argv[i];
@@ -128,10 +139,16 @@ int main(int argc, char** argv)
         else if (a == "--say") say = next();
         else if (a == "--send-file") sendFile = next();
         else if (a == "--seconds") seconds = std::stoi(next());
+        else if (a == "--act")
+        {
+            const std::string nv = next();
+            const auto eq = nv.find('=');
+            acts.push_back({nv.substr(0, eq), eq == std::string::npos ? std::string() : nv.substr(eq + 1)});
+        }
         else
         {
             std::fprintf(stderr, "usage: ragtime_seat_probe --find | [--host H] [--port P] (--code C | --id ID --token T) "
-                                 "[--say TEXT] [--send-file PATH] [--seconds N]\n");
+                                 "[--say TEXT] [--send-file PATH] [--act NAME=VALUE]... [--seconds N]\n");
             return 2;
         }
     }
@@ -144,7 +161,8 @@ int main(int argc, char** argv)
     client::SeatClient seat("Seat probe", code, id, token);
     const uint64_t until = nowMs() + (uint64_t)seconds * 1000;
     bool said = false, printed = false;
-    uint64_t act = 0, upload = 0;
+    uint64_t act = 0, upload = 0, desk = 0;
+    size_t nextAct = 0;
     uint64_t lastRev = 0;
     while (nowMs() < until)
     {
@@ -199,6 +217,17 @@ int main(int argc, char** argv)
             {
                 std::printf("broadcast: %s %s\n", done->ok ? "sent" : "not sent", done->error.c_str());
                 act = 0;
+            }
+        // The --act actions, one at a time, each once the last is done.
+        if (said && desk == 0 && nextAct < acts.size())
+            desk = seat.act(acts[nextAct].first, acts[nextAct].second);
+        if (desk != 0)
+            if (auto done = seat.take(desk))
+            {
+                std::printf("%s: %s %s\n", acts[nextAct].first.c_str(), done->ok ? "done" : "not done",
+                            done->error.c_str());
+                desk = 0;
+                nextAct++;
             }
         if (upload != 0)
             if (auto done = seat.take(upload))
