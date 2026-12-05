@@ -218,6 +218,37 @@ wxBitmapBundle earIcon(const wxColour& ink, int sizeDip)
     return drawnIcon([ink](wxGraphicsContext& gc, double size) { drawEarIcon(gc, size, ink); }, sizeDip);
 }
 
+void drawTunerIcon(wxGraphicsContext& gc, double size, const wxColour& ink)
+{
+    // Drawn on a 24-unit grid: a variable capacitor, its two plates (the
+    // lower one curved) and the arrow across them; no leads, which at
+    // this size only clutter it.
+    const double u = size / 24.0;
+    auto pen = [&](double width) {
+        gc.SetPen(gc.CreatePen(wxGraphicsPenInfo(ink, width * u).Cap(wxCAP_ROUND).Join(wxJOIN_ROUND)));
+    };
+    gc.SetBrush(*wxTRANSPARENT_BRUSH);
+    pen(2.4);
+    gc.StrokeLine(4.0 * u, 9.0 * u, 20.0 * u, 9.0 * u);
+    wxGraphicsPath plate = gc.CreatePath();
+    plate.MoveToPoint(4.0 * u, 14.0 * u);
+    plate.AddCurveToPoint(8.5 * u, 18.0 * u, 15.5 * u, 18.0 * u, 20.0 * u, 14.0 * u);
+    gc.StrokePath(plate);
+    pen(1.8);
+    wxGraphicsPath arrow = gc.CreatePath();
+    arrow.MoveToPoint(4.5 * u, 21.0 * u);
+    arrow.AddLineToPoint(19.5 * u, 3.0 * u);
+    arrow.MoveToPoint(14.0 * u, 4.2 * u);
+    arrow.AddLineToPoint(19.5 * u, 3.0 * u);
+    arrow.AddLineToPoint(19.6 * u, 8.6 * u);
+    gc.StrokePath(arrow);
+}
+
+wxBitmapBundle tunerIcon(const wxColour& ink, int sizeDip)
+{
+    return drawnIcon([ink](wxGraphicsContext& gc, double size) { drawTunerIcon(gc, size, ink); }, sizeDip);
+}
+
 void drawMicrophoneIcon(wxGraphicsContext& gc, double size, const wxColour& ink)
 {
     // Drawn on a 24-unit grid: a capsule microphone on a yoke and stand.

@@ -8661,3 +8661,52 @@ msgstr "El equipo dejó de responder: {0}"
 #: rig/src/HamlibRig.cpp:1053
 msgid "Reading the dial failed: {0}"
 msgstr "Falló la lectura del dial: {0}"
+
+#: app/src/MainFrame.cpp:833
+msgid "Tune: {0}"
+msgstr "Sintonía: {0}"
+
+#: rig/src/HamlibRig.cpp:892
+msgid "Starting the tuner failed: {0}"
+msgstr "No se pudo arrancar el acoplador: {0}"
+
+#: app/src/MainFrame.cpp:5150
+msgid ""
+"Tuning: the rig's tuner is matching the antenna; Ragtime's bursts wait {0} s"
+msgstr ""
+"Sintonía: el acoplador del equipo está ajustando la antena; las ráfagas de "
+"Ragtime esperan {0} s"
+
+#: app/src/MainFrame.cpp:5159
+msgid "This rig has no tuner Ragtime can start (Settings > Rig)"
+msgstr ""
+"Este equipo no tiene un acoplador que Ragtime pueda arrancar (Ajustes > "
+"Equipo)"
+
+#: app/src/MainFrame.cpp:5160
+msgid "The tuner was started just now"
+msgstr "El acoplador se acaba de arrancar"
+
+#: app/src/MainFrame.cpp:5161
+msgid "Not while transmitting"
+msgstr "No mientras se transmite"
+
+#: app/src/MainFrame.cpp:5162
+msgid "Not while the SWR trip holds: clear it first (click the SWR bar)"
+msgstr ""
+"No mientras dure el disparo por ROE: rearme primero (haga clic en la barra "
+"de ROE)"
+
+#: app/src/MainFrame.cpp:5177
+msgid ""
+"Tune: start the rig's antenna tuner (Hamlib's TUNE operation, G TUNE through "
+"rigctld). The rig keys itself while the tuner matches the antenna; Ragtime's "
+"bursts wait meanwhile"
+msgstr ""
+"Sintonía: arranca el acoplador de antena del equipo (la operación TUNE de "
+"Hamlib, G TUNE por rigctld). El equipo transmite por sí mismo mientras el "
+"acoplador ajusta la antena; las ráfagas de Ragtime esperan mientras tanto"
+
+#: app/src/MainFrame.cpp:5180
+msgid "Tuning: Ragtime's bursts wait {0} s more"
+msgstr "Sintonía: las ráfagas de Ragtime esperan {0} s más"

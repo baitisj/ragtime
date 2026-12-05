@@ -10,7 +10,7 @@
 //   ragtime_fake_air [--bots N] [--airtime MS] [--call CALL] [--fade] [--rate BPS]
 //                    [--loss PCT] [--files] [--voice] [--voice-file FILE.sot] [--no-snr] [--no-cut]
 //                    [--no-reasons] [--no-hands] [--lose-headers PCT] [--app-bot tictactoe|telautograph] [--plain-kiss [BYTES]]
-//                    [--rig PORT [--dial HZ] [--dial-hop] [--rig-vfo] [--rig-yaesu] [--rig-swr X]
+//                    [--rig PORT [--dial HZ] [--dial-hop] [--rig-vfo] [--rig-yaesu] [--rig-no-tuner] [--rig-swr X]
 //                     [--rig-noise DB]] [--pskr PORT]
 //   ragtime_fake_air --replay FILE|FOLDER... [--from TIME] [--speed X]
 //
@@ -75,7 +75,10 @@
 // (0.5), and takes the Ear's settings, "M USB 1800", "L PBT_IN 0.6510",
 // "U MN 1" and "L NOTCHF_RAW 0.25", printing each and answering with them
 // after. It takes a tune from the dial's dropdown, "F 7066000", the same
-// way, and the dial reads it after (until --dial-hop hops). It
+// way, and the dial reads it after (until --dial-hop hops). It answers
+// "G ?" with an IC-7300's VFO operations, TUNE among them, and takes the
+// tune button's "G TUNE", printing it; --rig-no-tuner plays a rig whose
+// list has no TUNE, which refuses it. It
 // prints anything else it is sent (Ragtime should only ever ask those).
 // --rig-vfo plays one started with --vfo: \chk_vfo is 1, and it answers
 // "f currVFO" and "+l currVFO ALC", but not a bare "f".
@@ -230,12 +233,13 @@ class FakeRig
 {
 public:
     // drive: the TX level of the host that keys this rig, dB.
-    FakeRig(int port, uint64_t dialHz, bool hop, bool vfo, bool yaesu, double swr, int noise,
+    FakeRig(int port, uint64_t dialHz, bool hop, bool vfo, bool yaesu, bool tuner, double swr, int noise,
             std::function<double()> drive)
         : dialHz_(dialHz)
         , hop_(hop)
         , vfo_(vfo)
         , yaesu_(yaesu)
+        , tuner_(tuner)
         , swr_(swr)
         , noise_(noise)
         , drive_(std::move(drive))
@@ -319,6 +323,17 @@ public:
                 {
                     answer = "get_mode:" + std::string(vfo_ ? " currVFO" : "") + "\nMode: " + mode_ +
                              "\nPassband: " + std::to_string(width_) + "\nRPRT 0\n";
+                }
+                else if (line == (vfo_ ? "G currVFO ?" : "G ?"))
+                {
+                    // An IC-7300's VFO operations, as rigctld lists them.
+                    answer = std::string("CPY XCHG FROM_VFO TO_VFO MCL ") + (tuner_ ? "TUNE " : "") + "\nRPRT 0\n";
+                }
+                else if (line == (vfo_ ? "G currVFO TUNE" : "G TUNE"))
+                {
+                    std::printf("fake rigctld set: %s%s\n", line.c_str(), tuner_ ? "" : " (refused: no tuner)");
+                    std::fflush(stdout);
+                    answer = tuner_ ? "RPRT 0\n" : "RPRT -11\n";
                 }
                 else if (filterSetting(line))
                 {
@@ -445,6 +460,7 @@ private:
     bool hop_;
     bool vfo_;
     bool yaesu_;
+    bool tuner_;
     double swr_;
     int noise_;
     std::function<double()> drive_;
@@ -1315,6 +1331,7 @@ int main(int argc, char** argv)
     bool dialHop = false;
     bool rigVfo = false;
     bool rigYaesu = false;
+    bool rigTuner = true;
     double rigSwr = 1.3;
     int rigNoise = -40;
     std::vector<std::string> replayPaths;
@@ -1369,6 +1386,8 @@ int main(int argc, char** argv)
             rigVfo = true;
         else if (std::strcmp(argv[i], "--rig-yaesu") == 0)
             rigYaesu = true;
+        else if (std::strcmp(argv[i], "--rig-no-tuner") == 0)
+            rigTuner = false;
         else if (std::strcmp(argv[i], "--rig-swr") == 0 && i + 1 < argc)
             rigSwr = std::atof(argv[++i]);
         else if (std::strcmp(argv[i], "--rig-noise") == 0 && i + 1 < argc)
@@ -1389,7 +1408,7 @@ int main(int argc, char** argv)
             std::fprintf(stderr, "usage: ragtime_fake_air [--bots N] [--airtime MS] [--call CALL] [--fade] "
                                  "[--rate BPS] [--loss PCT] [--files] [--voice] [--voice-file FILE.sot] "
                                  "[--no-snr] [--no-cut] [--no-reasons] [--no-hands] [--lose-headers PCT] [--app-bot tictactoe|telautograph] [--plain-kiss [BYTES]] "
-                                 "[--rig PORT [--dial HZ] [--dial-hop] [--rig-vfo] [--rig-yaesu] [--rig-swr X] "
+                                 "[--rig PORT [--dial HZ] [--dial-hop] [--rig-vfo] [--rig-yaesu] [--rig-no-tuner] [--rig-swr X] "
                                  "[--rig-noise DB]] [--pskr PORT]\n"
                                  "       ragtime_fake_air --replay FILE|FOLDER... [--from 2026-10-25T16:20] "
                                  "[--speed X]\n");
@@ -1412,8 +1431,9 @@ int main(int argc, char** argv)
     {
         a = std::make_unique<FakeHost>(air, 2, 8100, 8300);
         b = std::make_unique<FakeHost>(air, 2, 8110, 8310);
-        if (rigPort > 0) rig = std::make_unique<FakeRig>(rigPort, dialHz, dialHop, rigVfo, rigYaesu, rigSwr, rigNoise,
-                                                        [&a]() { return a->txPowerDb(); });
+        if (rigPort > 0)
+            rig = std::make_unique<FakeRig>(rigPort, dialHz, dialHop, rigVfo, rigYaesu, rigTuner, rigSwr, rigNoise,
+                                            [&a]() { return a->txPowerDb(); });
         if (pskrPort > 0)
         {
             std::vector<FakePskReporter::Station> spotters;

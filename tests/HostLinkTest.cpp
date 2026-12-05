@@ -1169,6 +1169,18 @@ void testOneWindowAndHandsHold()
     CHECK(link.burstState(chat) == BurstState::Queued);
     link.tick(t + 14000);
     CHECK_EQ(tagsWritten(link, 2).size(), (size_t)1);
+
+    // The rig's tuner started (the tune button): the same, for its hold.
+    HostLink tuned = opened(0);
+    tuned.holdForTuner(10000);
+    tuned.holdForTuner(4000);         // the later hold stands
+    CHECK_EQ(tuned.tunerHold(), (uint64_t)10000);
+    uint64_t after = tuned.broadcast({{5}}, "", 100, "chat");
+    tuned.tick(9999);
+    CHECK(tuned.takeKissOutput().empty());
+    CHECK(tuned.burstState(after) == BurstState::Queued);
+    tuned.tick(10000);
+    CHECK_EQ(tagsWritten(tuned, 2).size(), (size_t)1);
 }
 
 // The gap counts from PTT OFF when that comes after Sent, nothing yields

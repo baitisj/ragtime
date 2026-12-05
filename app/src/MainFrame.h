@@ -343,6 +343,13 @@ private:
     void showDial();
     // The operator picked hz on the dial (how: "list", "custom", "wheel").
     void tuneRig(uint64_t hz, const std::string& how);
+    // The tune button, and anything else that asks (a desk action): starts
+    // the rig's antenna tuner, between bursts, and holds our bursts while
+    // it tunes. False, with why, when it can't now. tunerRefusal is that
+    // why, or empty; showTuner keeps the button's looks.
+    bool startTuner(std::string& why);
+    std::string tunerRefusal() const;
+    void showTuner();
     // The rig's transmit meters (Hamlib only) on the Auto ALC meter, and
     // a line in the flight recorder for each burst.
     void onMeters();
@@ -512,6 +519,7 @@ private:
     // puts the rig back after the Ear has closed).
     ragtime::ear::FilterEdit filterEdit_;
     std::string notedFilter_;   // the rig's filter, as last written there
+    uint64_t tunerUntilMs_ = 0; // the rig's tuner was started: lit, and our bursts held, until then
     ragtime::radio::AutoAlc autoAlc_;   // the TX level, kept under the rig's ALC
     ragtime::radio::WorkOrder recentOrder_ = ragtime::radio::WorkOrder::LikelyNow;
     uint64_t recentVersion_ = ~0ull;    // the path log's version Recent work was drawn from

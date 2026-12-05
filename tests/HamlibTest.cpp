@@ -223,6 +223,28 @@ void filterWatch()
     r.stop();
 }
 
+// The antenna tuner: the dummy rig lists every operation, TUNE among
+// them; a start is held while the rig transmits, and two presses are one.
+void tuner()
+{
+    HamlibRig r;
+    r.start(dummy());
+    CHECK(waitFor(r, [](const HamlibRig::Status& st) { return st.open && st.hasTuner; }));
+    r.setTransmitting(true);
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    r.startTuner();
+    r.startTuner();
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));
+    CHECK_EQ(r.status().tunerStarts, (uint64_t)0);
+    r.setTransmitting(false);
+    CHECK(waitFor(r, [](const HamlibRig::Status& st) { return st.tunerStarts == 1; }));
+    CHECK(r.status().tunerProblem.empty());
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));
+    CHECK_EQ(r.status().tunerStarts, (uint64_t)1);
+    r.stop();
+    CHECK(!r.status().hasTuner);
+}
+
 // A frequency picked on the dial: set, read back, and held while the rig
 // transmits.
 void tune()
@@ -467,6 +489,7 @@ int main()
     dummyRig();
     filterWatch();
     tune();
+    tuner();
     cantOpen();
     flexAdvice();
 #ifndef _WIN32

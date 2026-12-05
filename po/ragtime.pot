@@ -7978,3 +7978,43 @@ msgstr ""
 #: rig/src/HamlibRig.cpp:1053
 msgid "Reading the dial failed: {0}"
 msgstr ""
+
+#: app/src/MainFrame.cpp:833
+msgid "Tune: {0}"
+msgstr ""
+
+#: rig/src/HamlibRig.cpp:892
+msgid "Starting the tuner failed: {0}"
+msgstr ""
+
+#: app/src/MainFrame.cpp:5150
+msgid ""
+"Tuning: the rig's tuner is matching the antenna; Ragtime's bursts wait {0} s"
+msgstr ""
+
+#: app/src/MainFrame.cpp:5159
+msgid "This rig has no tuner Ragtime can start (Settings > Rig)"
+msgstr ""
+
+#: app/src/MainFrame.cpp:5160
+msgid "The tuner was started just now"
+msgstr ""
+
+#: app/src/MainFrame.cpp:5161
+msgid "Not while transmitting"
+msgstr ""
+
+#: app/src/MainFrame.cpp:5162
+msgid "Not while the SWR trip holds: clear it first (click the SWR bar)"
+msgstr ""
+
+#: app/src/MainFrame.cpp:5177
+msgid ""
+"Tune: start the rig's antenna tuner (Hamlib's TUNE operation, G TUNE through "
+"rigctld). The rig keys itself while the tuner matches the antenna; Ragtime's "
+"bursts wait meanwhile"
+msgstr ""
+
+#: app/src/MainFrame.cpp:5180
+msgid "Tuning: Ragtime's bursts wait {0} s more"
+msgstr ""
