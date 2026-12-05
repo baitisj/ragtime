@@ -281,6 +281,10 @@ struct End
     };
     std::optional<Hand> hand;
     std::vector<std::string> lines;     // every command line it sent
+    // The answer to HAND CANCEL, asked as the link comes up (issue #263).
+    // WRONG here leaves these hosts showing Hands by their REFs, as before
+    // Ragtime asked; a test that wants a host saying so at once sets OK.
+    std::string probeAnswer = "WRONG";
 };
 
 int refs = 0;
@@ -334,6 +338,8 @@ void step(std::vector<End*> ends)
                                       std::stoull(w[6], nullptr, 16)};
                 replies += "OK\r";
             }
+            else if (line == "HAND CANCEL")
+                replies += end->probeAnswer + "\r";
             else if (w.size() >= 6 && w[0] == "HAND" && w[1] == "LISTEN")
             {
                 End::Window win;
@@ -518,12 +524,22 @@ void testCheckInCallsTheRoll()
     std::vector<End*> all{&a, &b, &c};
     up(all);
 
-    // Before any burst heard, the host hasn't shown Hands: a plain check-in.
+    // Before any burst heard, and with HAND CANCEL refused, the host hasn't
+    // shown Hands: a plain check-in, with a row that says why (issue #263).
     CHECK(!a.chat.canCallRoll());
-    CHECK(!a.chat.whyNoRollCall().empty());
+    CHECK(a.link.handsMissing());
+    CHECK(a.chat.whyNoRollCall().find("older than Data2G PR #146") != std::string::npos);
     CHECK(a.chat.checkIn("", now));
+    const Message* plain = rollRow(a);
+    CHECK(plain != nullptr && plain->roll == Message::Roll::NoWindow && plain->rollChannels == 0);
+    if (plain != nullptr) CHECK(rollCallLine(*plain).find("Your check-in, queued: no roll call, this data2g-host") == 0);
+    CHECK(!a.chat.rollUnderWay());
     settle(all);
-    CHECK(rollRow(a) == nullptr);
+    plain = rollRow(a);
+    CHECK(plain != nullptr && plain->state == Message::State::Sent);
+    if (plain != nullptr) CHECK(rollCallLine(*plain).find("You checked in, with no roll call: this data2g-host") == 0);
+    CHECK(!a.lines.empty()
+          && std::none_of(a.lines.begin(), a.lines.end(), [](const std::string& l) { return l.rfind("HAND LISTEN", 0) == 0; }));
     // B's message is heard with a reference, so A's host has shown Hands.
     CHECK(!b.chat.send("Evening all", "", now).empty());
     settle(all);
@@ -779,6 +795,31 @@ void testNotInARagchew()
     CHECK(!b.hand);
 }
 
+// A host that says at once it does Hands (OK to HAND CANCEL as the link
+// comes up) takes a roll call before any burst has been heard (issue #263:
+// a fresh start on a quiet band sent a plain check-in, with no row).
+void testRollCallBeforeAnyBurst()
+{
+    End a("W1AW", "FN31", 9.0);
+    End b("KC2G", "FN20", -6.0);
+    a.probeAnswer = "OK";
+    b.probeAnswer = "OK";
+    std::vector<End*> all{&a, &b};
+    // Before the link is up the reason is the link, not PR #146.
+    CHECK(a.chat.whyNoRollCall().find("connected") != std::string::npos);
+    up(all);
+    CHECK(a.link.handsSeen() && !a.link.handsMissing());
+    CHECK(a.chat.canCallRoll());
+    CHECK(a.chat.checkIn("", now));
+    settle(all);
+    const Message* row = rollRow(a);
+    CHECK(row != nullptr && row->rollChannels == 40 && row->roll == Message::Roll::Listening);
+    CHECK(b.hand.has_value());
+    raiseHands(all);
+    settle(all, 2);
+    CHECK(hasHand(rollRow(a), "KC2G"));
+}
+
 // A station that heard a roll call and isn't answering it holds its own
 // bursts, chat too, until the Hands are over (Spud's report, 2026-12-04:
 // a line went over the squeals and net control heard none).
@@ -843,7 +884,8 @@ void testNoRollCallFromARagchew()
     CHECK(a.chat.checkIn("", now));
     settle(all);
     for (size_t i = before; i < a.lines.size(); i++) CHECK(a.lines[i].compare(0, 11, "HAND LISTEN") != 0);
-    CHECK(rollRow(a) == nullptr);
+    const Message* row = rollRow(a);
+    CHECK(row != nullptr && row->roll == Message::Roll::NoWindow && row->answerWhy.find("ragchew") != std::string::npos);
 }
 
 // The host gives an armed window up after 30 s while the check-in waits
@@ -1395,6 +1437,7 @@ int main()
     testHashedCall();
     testOneHandAtATime();
     testNotInARagchew();
+    testRollCallBeforeAnyBurst();
     testChatWaitsForHands();
     testNoRollCallFromARagchew();
     testWindowArmedAgain();

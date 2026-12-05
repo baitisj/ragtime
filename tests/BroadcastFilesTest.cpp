@@ -216,6 +216,10 @@ struct Air
                 }
                 else if (line == "MODES")
                     replies += MODES;
+                else if (line == "HAND CANCEL")
+                    // Asked as the link comes up (issue #263). WRONG keeps
+                    // these hosts showing Hands by their REFs alone.
+                    replies += "WRONG\r";
                 else
                     replies += "OK\r";
             }

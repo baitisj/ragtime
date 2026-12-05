@@ -6892,9 +6892,45 @@ msgstr "sin indicativo configurado"
 msgid "this modem has no Hands (KISS without extensions, not data2g-host)"
 msgstr "este módem no tiene Manos (KISS sin extensiones, no data2g-host)"
 
+#: core/src/broadcast/BroadcastChat.cpp
+msgid "Ragtime isn't connected to data2g-host's command port"
+msgstr "Ragtime no está conectado al puerto de comandos de data2g-host"
+
+#: core/src/broadcast/BroadcastChat.cpp
+msgid "data2g-host hasn't opened the D2G group yet"
+msgstr "data2g-host aún no ha abierto el grupo D2G"
+
 #: core/src/broadcast/BroadcastChat.cpp:533
-msgid "data2g-host hasn't shown it does Hands yet (Data2G PR #146)"
-msgstr "data2g-host aún no ha mostrado que haga Manos (PR #146 de Data2G)"
+msgid "this data2g-host does no Hands: it is older than Data2G PR #146"
+msgstr "este data2g-host no hace Manos: es anterior al PR #146 de Data2G"
+
+#: core/src/broadcast/BroadcastChat.cpp
+msgid "data2g-host hasn't said yet whether it does Hands (Data2G PR #146)"
+msgstr "data2g-host aún no ha dicho si hace Manos (PR #146 de Data2G)"
+
+#: core/src/broadcast/BroadcastChat.cpp
+msgid "Your check-in{0}, queued: no roll call, {1}"
+msgstr "Su presentación{0}, en cola: sin pase de lista, {1}"
+
+#: core/src/broadcast/BroadcastChat.cpp
+msgid "Your check-in{0}, sending: no roll call, {1}"
+msgstr "Su presentación{0}, enviándose: sin pase de lista, {1}"
+
+#: core/src/broadcast/BroadcastChat.cpp
+msgid "Your check-in{0}, held until the session goes idle"
+msgstr "Su presentación{0}, retenida hasta que la sesión quede inactiva"
+
+#: core/src/broadcast/BroadcastChat.cpp
+msgid "Your check-in didn't go"
+msgstr "Su presentación no salió"
+
+#: core/src/broadcast/BroadcastChat.cpp
+msgid "Your check-in cancelled"
+msgstr "Su presentación cancelada"
+
+#: core/src/broadcast/BroadcastChat.cpp
+msgid "You checked in{0}, with no roll call: {1}"
+msgstr "Se presentó{0}, sin pase de lista: {1}"
 
 #: core/src/broadcast/BroadcastChat.cpp:534
 msgid "no Hand channels"
