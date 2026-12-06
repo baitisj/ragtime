@@ -401,6 +401,11 @@ private:
     std::string controlCommand(const std::string& line);
     std::string controlStatus();
     std::string controlStations();
+    // A desk action, answered as JSON.
+    std::string controlDesk(const std::string& name, const std::string& value);
+    // Opens or closes the socket as Settings > Station has it, unless
+    // RAGTIME_CONTROL_SOCKET says otherwise (docs/CONTROL_SOCKET.md).
+    void applyControl();
     // Pause sending (the operator's) and the guard's hold, to the link,
     // the session and the pages.
     void applySending();

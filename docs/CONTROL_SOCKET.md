@@ -2,8 +2,13 @@
 
 `ragtimectl` drives a running Ragtime from the shell: a script, a cron
 job or an assistant can read the band and work the window without
-screenshots or synthetic keystrokes. Every command does what the
-window's own control for it does, on the GUI thread, and nothing more.
+screenshots or synthetic keystrokes. It is the desk with a second way
+in. A phone running Raggety sits at a desktop Ragtime through the same
+desk (docs/ANDROID.md, "The desk"): every command here that does
+something is a desk action, done on the GUI thread as the window's own
+control does it, and every answer that reads the station is picked out
+of the desk's snapshot. So ragtimectl and a seated phone always agree on
+what a command means, and a new desk action reaches both.
 
 ```
 $ ragtimectl status
@@ -14,18 +19,23 @@ $ ragtimectl log 20
 
 ## The socket
 
+- Off until the operator turns it on, as the seat for phones is: tick
+  "Let programs on this computer drive Ragtime (ragtimectl)" in
+  Settings > Station, under Phones and ragtimectl.
 - A Unix domain socket, never a TCP port: nothing on the LAN can reach
   it, so nothing on the LAN can key the rig through it.
 - At `$XDG_RUNTIME_DIR/ragtime.sock`, else `~/.local/state/ragtime.sock`
   (the usual place on a Mac). The folder is made if it is missing.
 - Made `0600`, and each connection's peer is checked to be the same
   user (`SO_PEERCRED` on Linux, `getpeereid` on macOS and the BSDs).
-- `RAGTIME_CONTROL_SOCKET=0` turns it off; any other value is the path
-  to use instead.
-- Unix only. On Windows Ragtime starts no socket and says nothing.
+- `RAGTIME_CONTROL_SOCKET` overrides the box either way: `0` keeps it
+  shut, `1` opens it at the default path, and any other value opens it
+  at that path.
+- Unix only. On Windows Ragtime starts no socket, and Settings has no
+  box for it.
 - A socket left by a Ragtime that crashed is taken over. If another
   Ragtime still answers there, the second one starts without a socket
-  and logs why.
+  and says why in the status line.
 
 ## The wire
 
@@ -36,23 +46,29 @@ its answer.
 
 ```
 $ printf 'status\n' | nc -U "$XDG_RUNTIME_DIR/ragtime.sock"
-{"ok":true,"call":"N0CALL","dial_hz":7110000,"band":"40m", ...}
+{"ok":true,"ready":true,"ptt":false,"busy":false,"paused":false, ... ,"rig":{"dial":7110000,"band":"40 m", ...}}
 ```
 
 ## Commands
 
-| Command | Does what |
-| --- | --- |
-| `status` | Dial and band, gear, path SNR, receive-only and why, pause, SWR trip, Auto ALC, group link, session, roll call readiness, the status note |
-| `stations` | Stations heard, newest first: call, status, seconds since heard, SNR, locator, distance, takes sessions |
-| `send TEXT` | Queues a chat line exactly as if typed in the entry line, `@CALL` addressing included. Refused with no host link; reports `held` when sending is paused or receive only |
-| `rollcall` | Request roll call (or a check-in, when a roll call isn't due) |
-| `pause on\|off` | Pause sending |
-| `clear-trip` | Clears an SWR trip, as the menu does but without its dialog: the caller is the one who checked the antenna |
-| `qsy MHZ` | Tunes the rig, as the dial does (`qsy 7.110`) |
-| `autoalc on\|off` | The Auto ALC box |
-| `gear [list\|auto\|NAME\|NUMBER]` | The gearshift: list the ladder, back to Auto, or pick a gear by short name, Data2G mode or number |
-| `help` | The command list |
+| Command | Desk | Does what |
+| --- | --- | --- |
+| `status` | snapshot | The host link (ready, transmitting, busy, the channel), Pause and 500 Hz, the ragchew, the gear (Auto, mode, speed, path S/N), and the rig: dial and band, receive only and why, SWR trip, last SWR, Auto ALC, TX level, the tuner and why it won't start |
+| `stations` | snapshot | Stations heard, newest first: call, status, when heard, S/N, where |
+| `snapshot` | snapshot | The whole snapshot a seated phone gets, chat and files included |
+| `send TEXT` | `broadcast` | Queues a chat line exactly as if typed in the entry line, `@CALL` addressing included |
+| `rollcall` | `checkin` | Request roll call (or a check-in, when a roll call can't go); queued while receive only |
+| `pause on\|off` | `pause` | Pause sending |
+| `narrow on\|off` | `narrow` | 500 Hz modes only |
+| `clear-trip` | `clear-trip` | Clears an SWR trip, as the menu does but without its question: the caller is the one who checked the antenna |
+| `tune` | `atu-tune` | Starts the rig's antenna tuner, as the Tune button does; refused while transmitting or tripped |
+| `qsy MHZ` | `qsy` | Tunes the rig, as a pick on the dial does (`qsy 7.110`), with a QSY sent first when Settings > Station offers one |
+| `autoalc on\|off` | `auto-alc` | The Auto ALC box |
+| `gear [list\|auto\|NAME\|NUMBER]` | `gear`, `gear-auto` | The gearshift: list the ladder, back to Auto, or pick a gear by short name, Data2G mode or number |
+| `desk NAME [VALUE]` | any | Any desk action by its own name, as a phone sends it (`desk call W1AW`, `desk leave`) |
+| `help` | | The command list |
+
+A refusal carries the desk's own reason, the same words a phone shows.
 
 `ragtimectl log [N]` is the one command the socket doesn't answer: it
 reads the last N Broadcast lines from the log on disk, so it works with

@@ -2,18 +2,23 @@
 """ragtimectl: drive a running Ragtime from the shell.
 
 Talks to Ragtime's control socket ($XDG_RUNTIME_DIR/ragtime.sock, or
-$RAGTIME_CONTROL_SOCKET): one command line in, one JSON line back. Every
-command does what the window's own control for it does.
+$RAGTIME_CONTROL_SOCKET), which Settings > Station opens: one command line
+in, one JSON line back. Every command is a desk action, the same a phone
+seated at Ragtime sends, and every answer comes from the desk's snapshot.
 
   ragtimectl status              dial, gear, path, trip, pause, Auto ALC
   ragtimectl stations            stations heard, newest first
+  ragtimectl snapshot            the whole desk snapshot, as a phone gets it
   ragtimectl send "@N0CALL GE OM" a chat line, as typed in the entry line
   ragtimectl rollcall            Request roll call
   ragtimectl pause on|off        Pause sending
+  ragtimectl narrow on|off       500 Hz modes only
   ragtimectl clear-trip          clear the SWR trip (check the antenna first)
+  ragtimectl tune                start the rig's antenna tuner
   ragtimectl qsy 7.110           tune the rig, as the dial does
   ragtimectl autoalc on|off      the Auto ALC box
   ragtimectl gear [list|auto|G2C|3]
+  ragtimectl desk NAME [VALUE]   any desk action by name (docs/ANDROID.md)
   ragtimectl log [N]             the last N Broadcast lines (read from disk;
                                  $RAGTIME_BROADCAST_LOG moves it)
 
@@ -28,7 +33,7 @@ import time
 
 def socket_path():
     p = os.environ.get("RAGTIME_CONTROL_SOCKET")
-    if p and p != "0":
+    if p and p not in ("0", "1"):
         return p
     run = os.environ.get("XDG_RUNTIME_DIR")
     if run:
@@ -42,7 +47,8 @@ def ask(line):
     try:
         s.connect(socket_path())
     except OSError as e:
-        sys.exit("ragtimectl: can't reach Ragtime at %s (%s). Is it running?" % (socket_path(), e.strerror))
+        sys.exit("ragtimectl: can't reach Ragtime at %s (%s). Is it running, with \"Let programs on this "
+                 "computer drive Ragtime\" ticked in Settings > Station?" % (socket_path(), e.strerror))
     s.sendall(line.encode("utf-8") + b"\n")
     data = b""
     while not data.endswith(b"\n"):
@@ -93,36 +99,39 @@ def pretty(cmd, a):
     if not a.get("ok"):
         print("error:", a.get("error"))
         return 1
-    if cmd == "status" or "receive_only" in a:
-        dial = a.get("dial_hz")
-        print("dial      %s %s" % ("%.3f MHz" % (dial / 1e6) if dial else "unknown", a.get("band", "")))
-        g = a.get("gear")
-        print("gear      %s%s" % ("%s (%s, %.0f bit/s, needs %.1f dB)" % (g["name"] or g["mode"], g["mode"], g["bps"], g["needs_db"]) if g else "none",
-                                  "  [Auto]" if a.get("gear_auto") else "  [manual]"))
-        p = a.get("path")
-        print("path      %s" % ("%.1f dB from %s" % (p["db"], p["from"]) if p else "no S/N reports in 15 min"))
-        print("sending   %s" % ("RECEIVE ONLY: " + a.get("receive_only_why", "") if a.get("receive_only")
+    if cmd == "status":
+        rig = a.get("rig") or {}
+        dial = rig.get("dial")
+        print("dial      %s %s" % ("%.3f MHz" % (dial / 1e6) if dial else "unknown", rig.get("band", "")))
+        g = a.get("gear") or {}
+        print("gear      %s%s" % ("%s (%s, %s)" % (g["label"], g["mode"], g["speed"]) if g.get("mode") else "none",
+                                  "  [Auto]" if g.get("auto") else "  [manual]"))
+        print("path      %s" % ("%s from %s" % (g["snr"], g["snrFrom"]) if g.get("snr") else "no S/N reports in 15 min"))
+        print("host      %s%s" % (a.get("channel") or ("ready" if a.get("ready") else "not ready"),
+                                  ", transmitting" if a.get("ptt") else ""))
+        print("sending   %s" % ("RECEIVE ONLY: " + rig.get("receiveOnlyWhy", "") if rig.get("receiveOnly")
                                 else "PAUSED" if a.get("paused") else "allowed"))
-        print("swr trip  %s" % (a.get("swr_trip") if a.get("swr_tripped") else "clear"))
-        print("auto alc  %s" % ("on" if a.get("auto_alc") else "off"))
-        print("roll call %s" % a.get("roll_call"))
-        if a.get("note"):
-            print("note      %s" % a["note"])
+        if rig:
+            print("swr trip  %s" % (rig.get("swrTrip") if rig.get("swrTripped") else "clear"))
+            print("auto alc  %s" % ("on" if rig.get("autoAlc") else "off"))
+            if rig.get("hasTuner"):
+                print("tuner     %s" % (rig.get("tunerRefusal") or "ready"))
+        if a.get("active"):
+            print("ragchew   %s: %s" % (a.get("peer"), a.get("sessionStatus")))
         return 0
     if cmd == "stations":
         for s in a["stations"]:
-            snr = "%+.1f dB" % s["snr"] if "snr" in s else ""
-            ago = s["heard_s_ago"]
-            ago = "%dm" % (ago // 60) if ago < 3600 else "%dh%02dm" % (ago // 3600, ago % 3600 // 60)
-            print("%-10s %-22s %8s ago %9s  %-6s %s" % (s["call"], s["status"], ago, snr, s.get("locator", ""),
-                                                      "%d mi" % round(s["km"] * 0.621371) if "km" in s else ""))
+            print("%-10s %-22s %10s %9s  %s" % (s["call"], s["status"], s["heard"], s["snr"], s["where"]))
         return 0
-    if cmd == "gear" and "ladder" in a:
-        cur = a.get("current", {}).get("number")
-        for g in a["ladder"]:
-            print("%s %2d %-5s %-16s %7.0f bit/s  needs %+5.1f dB" % ("*" if g["number"] == cur else " ", g["number"],
-                                                                   g["name"], g["mode"], g["bps"], g["needs_db"]))
-        print("Auto" if a.get("auto") else "manual")
+    if cmd == "gear" and "gear" in a:
+        g = a["gear"]
+        for i, r in enumerate(g.get("ladder", []), 1):
+            print("%s %2d %-5s %-16s %10s  needs %s" % ("*" if r["current"] else " ", i, r["label"], r["mode"],
+                                                       r["speed"], r["needs"]))
+        print("Auto" if g.get("auto") else "manual")
+        return 0
+    if cmd == "snapshot":
+        print(json.dumps(a["snapshot"], indent=2))
         return 0
     rest = {k: v for k, v in a.items() if k != "ok"}
     print("ok" + (": " + json.dumps(rest) if rest else ""))

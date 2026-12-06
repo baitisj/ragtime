@@ -203,6 +203,16 @@ into the APK, so rebuild it after changing them.
   Phones...); on the phone `RemoteSeat.kt` over `SeatWire.kt`, found by
   `DeskFinder.kt`. The bench's `ragtime_seat_probe` is a phone without a
   phone.
+- The control socket and ragtimectl (2026-12-05, KJ4PRT's PR #264,
+  reworked onto the desk at Jeff's ask; docs/CONTROL_SOCKET.md): a Unix
+  socket (0600, same-user peer check; `app/src/ControlSocket`) for
+  `tools/ragtimectl`, one command line in and one JSON line out. It is
+  the desk's second way in: `MainFrameControl.cpp` turns ragtimectl's
+  words into `deskAction` calls and picks its answers out of
+  `deskSnapshot`, so it and a seated phone never disagree. Off until
+  Settings > Station's "Let programs on this computer drive Ragtime"
+  (`/Control/Socket`), as the seat is; `RAGTIME_CONTROL_SOCKET` overrides
+  it either way (`0` shut, `1` the default path, else a path). Unix only.
 - Data2G PR #118 (CLEANTXBUFFER, DATA2G ON) gives cuts, for 0.2.0:
   `HostLink` asks for DATA2G ON (WRONG from an older host is fine),
   `SessionChat` cuts and mends the stream from `session::StreamLog`,

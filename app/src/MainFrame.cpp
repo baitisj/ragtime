@@ -509,21 +509,8 @@ MainFrame::MainFrame()
 
     if (prefs_.callsign.empty()) CallAfter([this]() { showSettings(); });
 
-#ifndef _WIN32
-    // ragtimectl's socket (Unix only), unless RAGTIME_CONTROL_SOCKET=0;
-    // another path in that variable moves it.
-    const char* where = std::getenv("RAGTIME_CONTROL_SOCKET");
-    if (!where || std::string(where) != "0")
-    {
-        control_ = std::make_unique<ControlSocket>(this, [this](const std::string& line) { return controlCommand(line); });
-        std::string why;
-        if (!control_->start(where && *where ? std::string(where) : ControlSocket::defaultPath(), why))
-        {
-            wxLogWarning("Control socket: %s", utf8(why));
-            control_.reset();
-        }
-    }
-#endif
+    // ragtimectl's socket, as Settings > Station has it (off by default).
+    applyControl();
 }
 
 MainFrame::~MainFrame()
@@ -1164,6 +1151,7 @@ void MainFrame::applyPrefs(bool reconnect)
     showConnection();
     refreshStations();
     applySeat();
+    applyControl();
 }
 
 void MainFrame::showSettings(SettingsDialog::Page page)
@@ -4999,6 +4987,34 @@ void MainFrame::applySeat()
     }
 }
 
+void MainFrame::applyControl()
+{
+#ifndef _WIN32
+    // RAGTIME_CONTROL_SOCKET wins over the box: 0 keeps it shut, 1 opens it
+    // where it goes by default, and anything else is the path to open it at.
+    const char* env = std::getenv("RAGTIME_CONTROL_SOCKET");
+    const std::string forced = env ? env : "";
+    const bool on = forced.empty() ? prefs_.controlSocketOn : forced != "0";
+    const std::string path = forced.empty() || forced == "0" || forced == "1" ? ControlSocket::defaultPath() : forced;
+    if (!on)
+    {
+        control_.reset();
+        return;
+    }
+    if (control_ && control_->path() == path) return;
+    control_.reset();
+    auto socket = std::make_unique<ControlSocket>(this, [this](const std::string& line) { return controlCommand(line); });
+    std::string why;
+    if (!socket->start(path, why))
+    {
+        note_ = subst(tr("ragtimectl can't reach Ragtime: {0}"), {why});
+        showStatus();
+        return;
+    }
+    control_ = std::move(socket);
+#endif
+}
+
 void MainFrame::showPhones()
 {
     PhonesDialog dialog(this, seat_.get());
@@ -5076,7 +5092,11 @@ bool MainFrame::deskAction(const std::string& name, const std::string& value, ui
     }
     if (name == "leave" || name == "abort")
     {
-        if (!session_.active()) return false;
+        if (!session_.active())
+        {
+            error = "Not in a ragchew";
+            return false;
+        }
         const bool ok = name == "leave" ? session_.leave(now) : session_.leaveNow(now);
         host_->flush();
         refreshSession();
@@ -5142,7 +5162,11 @@ bool MainFrame::deskAction(const std::string& name, const std::string& value, ui
     {
         // Settings > Clear the SWR trip without its box: whoever asks at
         // the desk has checked the antenna.
-        if (!rig_->swrTripped()) return false;
+        if (!rig_->swrTripped())
+        {
+            error = "There is no SWR trip to clear";
+            return false;
+        }
         clearSwrTripNow("desk");
         return true;
     }

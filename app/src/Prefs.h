@@ -85,6 +85,10 @@ struct StationPrefs
     // port. Off by default.
     bool seatOn = false;
     int seatPort = 8340;
+    // The control socket for ragtimectl (docs/CONTROL_SOCKET.md): a Unix
+    // socket for programs of this user on this computer. Off by default;
+    // RAGTIME_CONTROL_SOCKET overrides it either way.
+    bool controlSocketOn = false;
 
     bool readsDial() const { return rig.source != ragtime::radio::RigSource::None; }
 };
