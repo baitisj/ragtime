@@ -155,6 +155,7 @@ private:
     wxSpinCtrl* repairCapMinutes_ = nullptr;
     wxCheckBox* seatOn_ = nullptr;
     wxSpinCtrl* seatPort_ = nullptr;
+    wxCheckBox* controlOn_ = nullptr;   // ragtimectl's socket (Unix only)
     std::function<void()> openPhones_;
 
     // Spotting.

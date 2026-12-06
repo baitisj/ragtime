@@ -435,7 +435,7 @@ wxWindow* SettingsDialog::stationPage(wxNotebook* book, const StationPrefs& pref
     broadcast->Add(capRow, 0, wxLEFT | wxRIGHT | wxBOTTOM, 6);
 
     // The desktop seat: Raggety on a phone, sitting at this station.
-    auto* phones = new wxStaticBoxSizer(wxVERTICAL, page, _("Phones"));
+    auto* phones = new wxStaticBoxSizer(wxVERTICAL, page, _("Phones and ragtimectl"));
     box = phones->GetStaticBox();
     seatOn_ = new wxCheckBox(box, wxID_ANY, _("Let phones sit at this station"));
     seatOn_->SetValue(prefs.seatOn);
@@ -458,6 +458,14 @@ wxWindow* SettingsDialog::stationPage(wxNotebook* book, const StationPrefs& pref
     seatRow->AddStretchSpacer();
     seatRow->Add(phonesButton, 0, wxALIGN_CENTER_VERTICAL);
     phones->Add(seatRow, 0, wxEXPAND | wxALL, 6);
+#ifndef _WIN32
+    // ragtimectl's socket (docs/CONTROL_SOCKET.md): Unix only.
+    controlOn_ = new wxCheckBox(box, wxID_ANY, _("Let programs on this computer drive Ragtime (ragtimectl)"));
+    controlOn_->SetValue(prefs.controlSocketOn);
+    controlOn_->SetToolTip(_("A local socket only you can open: scripts and ragtimectl can read the station and "
+                             "do what a seated phone can, sending included. RAGTIME_CONTROL_SOCKET overrides this."));
+    phones->Add(controlOn_, 0, wxLEFT | wxRIGHT | wxBOTTOM, 6);
+#endif
 
     // Two columns, so it stays short enough for a 1366x768 screen: the
     // station and its connection on the left, what it sends on the right.
@@ -1436,6 +1444,7 @@ StationPrefs SettingsDialog::prefs() const
     p.repairCapMinutes = repairCapMinutes_->GetValue();
     p.seatOn = seatOn_->GetValue();
     p.seatPort = seatPort_->GetValue();
+    if (controlOn_ != nullptr) p.controlSocketOn = controlOn_->GetValue();
     p.rig = rig();
     p.usSegmentsOnly = p.readsDial() && usSegmentsOnly_->GetValue();
     p.voice.microphone = pickedMicrophone();
