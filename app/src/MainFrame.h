@@ -80,6 +80,7 @@ class wxMenu;
 class TabBook;
 class wxPanel;
 class wxSplitterWindow;
+class ControlSocket;
 
 // The one main window: the connection bar on top; the
 // station list, the tabs (Broadcast, Session, Files) and Globus side by
@@ -395,6 +396,16 @@ private:
     // Why sending is held (receive only), or "" when it isn't.
     std::string sendRefusal() const;
     void applySendGuard();
+    // The control socket (ragtimectl, MainFrameControl.cpp): one command
+    // line in, one JSON answer out, on the GUI thread.
+    std::string controlCommand(const std::string& line);
+    std::string controlStatus();
+    std::string controlStations();
+    // A desk action, answered as JSON.
+    std::string controlDesk(const std::string& name, const std::string& value);
+    // Opens or closes the socket as Settings > Station has it, unless
+    // RAGTIME_CONTROL_SOCKET says otherwise (docs/CONTROL_SOCKET.md).
+    void applyControl();
     // Pause sending (the operator's) and the guard's hold, to the link,
     // the session and the pages.
     void applySending();
@@ -569,6 +580,7 @@ private:
     // puts the rig back after the Ear has closed).
     ragtime::ear::FilterEdit filterEdit_;
     std::string notedFilter_;   // the rig's filter, as last written there
+    std::unique_ptr<ControlSocket> control_;
     uint64_t tunerUntilMs_ = 0; // the rig's tuner was started: lit, and our bursts held, until then
     ragtime::radio::AutoAlc autoAlc_;   // the TX level, kept under the rig's ALC
     ragtime::radio::WorkOrder recentOrder_ = ragtime::radio::WorkOrder::LikelyNow;

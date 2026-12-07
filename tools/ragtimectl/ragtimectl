@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+"""ragtimectl: drive a running Ragtime from the shell.
+
+Talks to Ragtime's control socket ($XDG_RUNTIME_DIR/ragtime.sock, or
+$RAGTIME_CONTROL_SOCKET), which Settings > Station opens: one command line
+in, one JSON line back. Every command is a desk action, the same a phone
+seated at Ragtime sends, and every answer comes from the desk's snapshot.
+
+  ragtimectl status              dial, gear, path, trip, pause, Auto ALC
+  ragtimectl stations            stations heard, newest first
+  ragtimectl snapshot            the whole desk snapshot, as a phone gets it
+  ragtimectl send "@N0CALL GE OM" a chat line, as typed in the entry line
+  ragtimectl rollcall            Request roll call
+  ragtimectl pause on|off        Pause sending
+  ragtimectl narrow on|off       500 Hz modes only
+  ragtimectl clear-trip          clear the SWR trip (check the antenna first)
+  ragtimectl tune                start the rig's antenna tuner
+  ragtimectl qsy 7.110           tune the rig, as the dial does
+  ragtimectl autoalc on|off      the Auto ALC box
+  ragtimectl gear [list|auto|G2C|3]
+  ragtimectl desk NAME [VALUE]   any desk action by name (docs/ANDROID.md)
+  ragtimectl log [N]             the last N Broadcast lines (read from disk;
+                                 $RAGTIME_BROADCAST_LOG moves it)
+
+--json prints Ragtime's answer as it came.
+"""
+import json
+import os
+import socket
+import sys
+import time
+
+
+def socket_path():
+    p = os.environ.get("RAGTIME_CONTROL_SOCKET")
+    if p and p not in ("0", "1"):
+        return p
+    run = os.environ.get("XDG_RUNTIME_DIR")
+    if run:
+        return os.path.join(run, "ragtime.sock")
+    return os.path.expanduser("~/.local/state/ragtime.sock")
+
+
+def ask(line):
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    s.settimeout(15)
+    try:
+        s.connect(socket_path())
+    except OSError as e:
+        sys.exit("ragtimectl: can't reach Ragtime at %s (%s). Is it running, with \"Let programs on this "
+                 "computer drive Ragtime\" ticked in Settings > Station?" % (socket_path(), e.strerror))
+    s.sendall(line.encode("utf-8") + b"\n")
+    data = b""
+    while not data.endswith(b"\n"):
+        chunk = s.recv(65536)
+        if not chunk:
+            break
+        data += chunk
+    s.close()
+    return json.loads(data.decode("utf-8"))
+
+
+def log_path():
+    # Where Prefs.cpp's broadcastLogPath() puts it; $RAGTIME_BROADCAST_LOG
+    # overrides (for a Ragtime started with its own config file).
+    p = os.environ.get("RAGTIME_BROADCAST_LOG")
+    if p:
+        return p
+    if sys.platform == "darwin":
+        return os.path.expanduser("~/Library/Application Support/Ragtime/broadcast.log")
+    base = os.environ.get("XDG_DATA_HOME")
+    if not base or not os.path.isabs(base):
+        base = os.path.expanduser("~/.local/share")
+    return os.path.join(base, "ragtime", "broadcast.log")
+
+
+def show_log(n):
+    # broadcast.log: M lines are messages (see BroadcastLog); fields by tab.
+    path = log_path()
+    if not os.path.exists(path):
+        sys.exit("ragtimectl: no Broadcast log at %s (set RAGTIME_BROADCAST_LOG)" % path)
+    rows = []
+    with open(path, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            p = line.rstrip("\n").split("\t")
+            if len(p) < 12 or p[0] != "M":
+                continue
+            when = time.strftime("%m-%d %H:%M", time.localtime(int(p[3])))
+            sender, to, text = p[7], p[8], p[11]
+            mine = p[5] == "1"
+            kind = p[6]
+            rows.append("%s %s%s%s  %s" % (when, "> " if mine else "  ", sender,
+                                          (" @" + to) if to else "", text if kind in ("H", "Q") else "(%s) %s" % (kind, text)))
+    for r in rows[-n:]:
+        print(r)
+
+
+def pretty(cmd, a):
+    if not a.get("ok"):
+        print("error:", a.get("error"))
+        return 1
+    if cmd == "status":
+        rig = a.get("rig") or {}
+        dial = rig.get("dial")
+        print("dial      %s %s" % ("%.3f MHz" % (dial / 1e6) if dial else "unknown", rig.get("band", "")))
+        g = a.get("gear") or {}
+        print("gear      %s%s" % ("%s (%s, %s)" % (g["label"], g["mode"], g["speed"]) if g.get("mode") else "none",
+                                  "  [Auto]" if g.get("auto") else "  [manual]"))
+        print("path      %s" % ("%s from %s" % (g["snr"], g["snrFrom"]) if g.get("snr") else "no S/N reports in 15 min"))
+        print("host      %s%s" % (a.get("channel") or ("ready" if a.get("ready") else "not ready"),
+                                  ", transmitting" if a.get("ptt") else ""))
+        print("sending   %s" % ("RECEIVE ONLY: " + rig.get("receiveOnlyWhy", "") if rig.get("receiveOnly")
+                                else "PAUSED" if a.get("paused") else "allowed"))
+        if rig:
+            print("swr trip  %s" % (rig.get("swrTrip") if rig.get("swrTripped") else "clear"))
+            print("auto alc  %s" % ("on" if rig.get("autoAlc") else "off"))
+            if rig.get("hasTuner"):
+                print("tuner     %s" % (rig.get("tunerRefusal") or "ready"))
+        if a.get("active"):
+            print("ragchew   %s: %s" % (a.get("peer"), a.get("sessionStatus")))
+        return 0
+    if cmd == "stations":
+        for s in a["stations"]:
+            print("%-10s %-22s %10s %9s  %s" % (s["call"], s["status"], s["heard"], s["snr"], s["where"]))
+        return 0
+    if cmd == "gear" and "gear" in a:
+        g = a["gear"]
+        for i, r in enumerate(g.get("ladder", []), 1):
+            print("%s %2d %-5s %-16s %10s  needs %s" % ("*" if r["current"] else " ", i, r["label"], r["mode"],
+                                                       r["speed"], r["needs"]))
+        print("Auto" if g.get("auto") else "manual")
+        return 0
+    if cmd == "snapshot":
+        print(json.dumps(a["snapshot"], indent=2))
+        return 0
+    rest = {k: v for k, v in a.items() if k != "ok"}
+    print("ok" + (": " + json.dumps(rest) if rest else ""))
+    return 0
+
+
+def main(argv):
+    raw = "--json" in argv
+    argv = [x for x in argv if x != "--json"]
+    if not argv or argv[0] in ("-h", "--help"):
+        print(__doc__.strip())
+        return 0
+    cmd = argv[0]
+    if cmd == "log":
+        show_log(int(argv[1]) if len(argv) > 1 else 20)
+        return 0
+    a = ask(" ".join(argv))
+    if raw:
+        print(json.dumps(a, indent=2))
+        return 0 if a.get("ok") else 1
+    return pretty(cmd, a)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
