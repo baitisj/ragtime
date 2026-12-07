@@ -52,6 +52,11 @@ public:
     // While a tune hasn't been read back yet (a few seconds at most): the
     // frequency asked for, to show in place of the dial.
     std::optional<uint64_t> pending(std::optional<uint64_t> dial);
+    // The rig was just told to tune to hz: show it until the dial reads it
+    // back. Called where the tune really goes, not where it is picked, so
+    // a pick that waits (for a QSY to go first) never shows the new
+    // frequency early and then falls back to the old one.
+    void expect(uint64_t hz);
     // Lines for the dial's tooltip: how to use it, and lines of the file
     // skipped.
     std::string tip() const;

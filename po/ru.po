@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Ragtime\n"
 "Report-Msgid-Bugs-To: https://github.com/baitisj/ragtime/issues\n"
-"POT-Creation-Date: 2026-12-06 00:02+0000\n"
+"POT-Creation-Date: 2026-12-07 18:02+0000\n"
 "PO-Revision-Date: 2026-12-04 16:00+0000\n"
 "Last-Translator: Ragtime contributors\n"
 "Language-Team: Russian\n"
@@ -589,15 +589,15 @@ msgstr "Изменить…"
 msgid "Custom…"
 msgstr "Своя…"
 
-#: app/src/DialMenu.cpp:256 app/src/DialMenu.cpp:267
+#: app/src/DialMenu.cpp:261 app/src/DialMenu.cpp:272
 msgid "Custom frequency"
 msgstr "Своя частота"
 
-#: app/src/DialMenu.cpp:256
+#: app/src/DialMenu.cpp:261
 msgid "Tune the rig to (MHz, or say kHz or Hz):"
 msgstr "Настроить трансивер на (МГц, или укажите кГц или Гц):"
 
-#: app/src/DialMenu.cpp:264 app/src/MainFrame.cpp:3171
+#: app/src/DialMenu.cpp:269 app/src/MainFrame.cpp:3171
 #, c-format
 msgid ""
 "\"%s\" isn't a frequency Ragtime can tune to. Type it in MHz, such as 7.066, "
@@ -606,19 +606,19 @@ msgstr ""
 "«%s» — не частота, на которую Ragtime может настроиться. Введите её в МГц, "
 "например 7.066, или укажите кГц или Гц, например 7066 kHz."
 
-#: app/src/DialMenu.cpp:312
+#: app/src/DialMenu.cpp:317
 msgid "Ragtime couldn't make the folder {0}"
 msgstr "Ragtime не смог создать папку {0}"
 
-#: app/src/DialMenu.cpp:319
+#: app/src/DialMenu.cpp:324
 msgid "Ragtime couldn't write {0}"
 msgstr "Ragtime не смог записать {0}"
 
-#: app/src/DialMenu.cpp:331 app/src/DialMenu.cpp:339
+#: app/src/DialMenu.cpp:336 app/src/DialMenu.cpp:344
 msgid "Hot frequencies"
 msgstr "Любимые частоты"
 
-#: app/src/DialMenu.cpp:337
+#: app/src/DialMenu.cpp:342
 msgid ""
 "Ragtime found no terminal or text editor to open the list with. It is a "
 "plain text file, one frequency in MHz per line:"
@@ -2136,7 +2136,7 @@ msgid "Leave the session with %s"
 msgstr "Покинуть сеанс с %s"
 
 #: app/src/MainFrame.cpp:1796 app/src/MainFrame.cpp:2357
-#: app/src/MainFrame.cpp:2385 app/src/MainFrame.cpp:5934
+#: app/src/MainFrame.cpp:2385 app/src/MainFrame.cpp:5949
 #: app/src/SessionPage.cpp:622
 #, c-format
 msgid "Call %s"
@@ -2197,7 +2197,7 @@ msgstr "Центрировать здесь"
 msgid "Layers"
 msgstr "Слои"
 
-#: app/src/MainFrame.cpp:2010 app/src/MainFrame.cpp:6324
+#: app/src/MainFrame.cpp:2010 app/src/MainFrame.cpp:6339
 #, c-format
 msgid "%s (not answering)"
 msgstr "%s (не отвечает)"
@@ -2331,7 +2331,7 @@ msgstr "Всё равно вызвать"
 msgid "Message instead"
 msgstr "Отправить сообщение"
 
-#: app/src/MainFrame.cpp:2360 app/src/MainFrame.cpp:5933
+#: app/src/MainFrame.cpp:2360 app/src/MainFrame.cpp:5948
 msgid "Tell me when free"
 msgstr "Сообщить, когда освободится"
 
@@ -2652,8 +2652,8 @@ msgstr "QSY отправлен; перестроено на {0}"
 msgid "Tuned to {0}; {1}"
 msgstr "Перестроено на {0}; {1}"
 
-#: app/src/MainFrame.cpp:3248 app/src/MainFrame.cpp:5638
-#: app/src/MainFrame.cpp:5741
+#: app/src/MainFrame.cpp:3248 app/src/MainFrame.cpp:5652
+#: app/src/MainFrame.cpp:5756
 msgid "Receive only: {0}"
 msgstr "Только приём: {0}"
 
@@ -2977,7 +2977,7 @@ msgstr ""
 msgid "Reject file"
 msgstr "Отклонить файл"
 
-#: app/src/MainFrame.cpp:3620 app/src/MainFrame.cpp:5595
+#: app/src/MainFrame.cpp:3620 app/src/MainFrame.cpp:5603
 #: app/src/PluginsDialog.cpp:395
 msgid "Keep it"
 msgstr "Оставить"
@@ -3292,7 +3292,7 @@ msgstr "Телефоны не могут работать здесь: {0}"
 msgid "ragtimectl can't reach Ragtime: {0}"
 msgstr "ragtimectl не может связаться с Ragtime: {0}"
 
-#: app/src/MainFrame.cpp:5382
+#: app/src/MainFrame.cpp:5390
 msgid ""
 "Keeps the rig's ALC near 55% by moving data2g-host's TX level (TXPOWER) "
 "after each burst, from the middle of its ALC readings with the audio on: "
@@ -3314,13 +3314,13 @@ msgstr ""
 "когда вы снимаете отметку или закрываете Ragtime (data2g-host сохраняет "
 "уровень после ухода Ragtime)."
 
-#: app/src/MainFrame.cpp:5391
+#: app/src/MainFrame.cpp:5399
 msgid ""
 "It needs data2g-host connected, and one that takes TXPOWER (Data2G PR #122)."
 msgstr ""
 "Нужен подключённый data2g-host, причём принимающий TXPOWER (Data2G PR #122)."
 
-#: app/src/MainFrame.cpp:5393
+#: app/src/MainFrame.cpp:5401
 msgid ""
 "It needs the rig's ALC: read the rig through rigctld or Hamlib (Settings > "
 "Rig), with a rig that reports it."
@@ -3328,25 +3328,25 @@ msgstr ""
 "Нужен ALC трансивера: читайте трансивер через rigctld или Hamlib (Настройки "
 "> Трансивер), с трансивером, который его сообщает."
 
-#: app/src/MainFrame.cpp:5399
+#: app/src/MainFrame.cpp:5407
 msgid "TX level now {0} dB, {1} dB under the {2} dB set."
 msgstr "Уровень TX сейчас {0} дБ, на {1} дБ ниже заданных {2} дБ."
 
-#: app/src/MainFrame.cpp:5400
+#: app/src/MainFrame.cpp:5408
 msgid "TX level now {0} dB, {1} dB over the {2} dB set."
 msgstr "Уровень TX сейчас {0} дБ, на {1} дБ выше заданных {2} дБ."
 
-#: app/src/MainFrame.cpp:5403
+#: app/src/MainFrame.cpp:5411
 msgid "TX level now {0} dB."
 msgstr "Уровень TX сейчас {0} дБ."
 
-#: app/src/MainFrame.cpp:5405
+#: app/src/MainFrame.cpp:5413
 msgid ""
 "Auto ALC has gone as far down as it will: check the rig's drive and ALC."
 msgstr ""
 "Авто ALC опустил уровень до предела: проверьте раскачку и ALC трансивера."
 
-#: app/src/MainFrame.cpp:5407
+#: app/src/MainFrame.cpp:5415
 msgid ""
 "The ALC still wants more: raise the TX level in Settings, or check the rig's "
 "drive and ALC."
@@ -3354,7 +3354,7 @@ msgstr ""
 "ALC всё ещё хочет больше: поднимите уровень TX в настройках или проверьте "
 "раскачку и ALC трансивера."
 
-#: app/src/MainFrame.cpp:5419
+#: app/src/MainFrame.cpp:5427
 msgid ""
 "Auto ALC moves data2g-host's TX level to keep the ALC near {0}%: see its own "
 "tooltip."
@@ -3362,7 +3362,7 @@ msgstr ""
 "Авто ALC меняет уровень TX data2g-host, чтобы держать ALC около {0}%: см. "
 "его подсказку."
 
-#: app/src/MainFrame.cpp:5422
+#: app/src/MainFrame.cpp:5430
 msgid ""
 "Auto ALC needs a data2g-host that takes TXPOWER (Data2G PR #122), since "
 "data2g-host alone sets the transmit audio."
@@ -3370,19 +3370,19 @@ msgstr ""
 "Авто ALC нужен data2g-host, принимающий TXPOWER (Data2G PR #122), поскольку "
 "звук передачи задаёт только data2g-host."
 
-#: app/src/MainFrame.cpp:5429
+#: app/src/MainFrame.cpp:5437
 msgid ""
 "The rig's ALC while transmitting, once Ragtime has the rig open with Hamlib."
 msgstr ""
 "ALC трансивера при передаче, когда Ragtime открыл трансивер через Hamlib."
 
-#: app/src/MainFrame.cpp:5430
+#: app/src/MainFrame.cpp:5438
 msgid ""
 "The rig's SWR while transmitting, once Ragtime has the rig open with Hamlib."
 msgstr ""
 "КСВ трансивера при передаче, когда Ragtime открыл трансивер через Hamlib."
 
-#: app/src/MainFrame.cpp:5434
+#: app/src/MainFrame.cpp:5442
 msgid ""
 "The rig's ALC while transmitting, once rigctld has answered for it (not "
 "every rig reports its meters)."
@@ -3390,7 +3390,7 @@ msgstr ""
 "ALC трансивера при передаче, когда rigctld ответил за него (не каждый "
 "трансивер сообщает показания приборов)."
 
-#: app/src/MainFrame.cpp:5436
+#: app/src/MainFrame.cpp:5444
 msgid ""
 "The rig's SWR while transmitting, once rigctld has answered for it (not "
 "every rig reports its meters)."
@@ -3398,7 +3398,7 @@ msgstr ""
 "КСВ трансивера при передаче, когда rigctld ответил за него (не каждый "
 "трансивер сообщает показания приборов)."
 
-#: app/src/MainFrame.cpp:5441
+#: app/src/MainFrame.cpp:5449
 msgid ""
 "The rig's ALC while transmitting, when Ragtime reads the rig through rigctld "
 "or Hamlib (Settings > Rig)."
@@ -3406,7 +3406,7 @@ msgstr ""
 "ALC трансивера при передаче, когда Ragtime читает трансивер через rigctld "
 "или Hamlib (Настройки > Трансивер)."
 
-#: app/src/MainFrame.cpp:5443
+#: app/src/MainFrame.cpp:5451
 msgid ""
 "The rig's SWR while transmitting, when Ragtime reads the rig through rigctld "
 "or Hamlib (Settings > Rig)."
@@ -3414,7 +3414,7 @@ msgstr ""
 "КСВ трансивера при передаче, когда Ragtime читает трансивер через rigctld "
 "или Hamlib (Настройки > Трансивер)."
 
-#: app/src/MainFrame.cpp:5454
+#: app/src/MainFrame.cpp:5462
 msgid ""
 "The rig's ALC, read through {0} while data2g-host transmits, as a share of "
 "the rig's ALC scale."
@@ -3422,7 +3422,7 @@ msgstr ""
 "ALC трансивера, прочитанный через {0} во время передачи data2g-host, как "
 "доля шкалы ALC трансивера."
 
-#: app/src/MainFrame.cpp:5457
+#: app/src/MainFrame.cpp:5465
 msgid ""
 "This rig doesn't report its ALC through {0}; its other transmit meters are "
 "read while data2g-host transmits."
@@ -3430,19 +3430,19 @@ msgstr ""
 "Этот трансивер не сообщает ALC через {0}; остальные приборы передачи "
 "читаются во время передачи data2g-host."
 
-#: app/src/MainFrame.cpp:5472
+#: app/src/MainFrame.cpp:5480
 msgid "Now: {0}"
 msgstr "Сейчас: {0}"
 
-#: app/src/MainFrame.cpp:5481
+#: app/src/MainFrame.cpp:5489
 msgid "Last burst, {0}."
 msgstr "Последний пакет, {0}."
 
-#: app/src/MainFrame.cpp:5482
+#: app/src/MainFrame.cpp:5490
 msgid "The number beside the meter is its ALC peak."
 msgstr "Число рядом с прибором — пик ALC."
 
-#: app/src/MainFrame.cpp:5493
+#: app/src/MainFrame.cpp:5501
 msgid ""
 "Under {0}%: Auto ALC turns data2g-host's TX level up, but it is at its most "
 "over the level set in Settings."
@@ -3450,15 +3450,15 @@ msgstr ""
 "Ниже {0}%: Авто ALC поднимает уровень TX data2g-host, но он уже на максимуме "
 "над уровнем из настроек."
 
-#: app/src/MainFrame.cpp:5497
+#: app/src/MainFrame.cpp:5505
 msgid "Over {0}%: Auto ALC turns data2g-host's TX level down."
 msgstr "Выше {0}%: Авто ALC снижает уровень TX data2g-host."
 
-#: app/src/MainFrame.cpp:5498
+#: app/src/MainFrame.cpp:5506
 msgid "Under {0}%: Auto ALC turns data2g-host's TX level up."
 msgstr "Ниже {0}%: Авто ALC поднимает уровень TX data2g-host."
 
-#: app/src/MainFrame.cpp:5502
+#: app/src/MainFrame.cpp:5510
 msgid ""
 "Over {0}%: Auto ALC would turn the TX level down {1} dB; tick it, or set the "
 "level in Settings."
@@ -3466,7 +3466,7 @@ msgstr ""
 "Выше {0}%: Авто ALC снизил бы уровень TX на {1} дБ; включите его или задайте "
 "уровень в настройках."
 
-#: app/src/MainFrame.cpp:5505
+#: app/src/MainFrame.cpp:5513
 msgid ""
 "Under {0}%: Auto ALC would turn the TX level up {1} dB; tick it, or set the "
 "level in Settings."
@@ -3474,15 +3474,15 @@ msgstr ""
 "Ниже {0}%: Авто ALC поднял бы уровень TX на {1} дБ; включите его или задайте "
 "уровень в настройках."
 
-#: app/src/MainFrame.cpp:5512
+#: app/src/MainFrame.cpp:5520
 msgid "Under {0}%, but too short a burst to raise the TX level by."
 msgstr "Ниже {0}%, но пакет слишком короткий, чтобы поднимать уровень TX."
 
-#: app/src/MainFrame.cpp:5514
+#: app/src/MainFrame.cpp:5522
 msgid "Between {0}% and {1}%: just right."
 msgstr "Между {0}% и {1}%: в самый раз."
 
-#: app/src/MainFrame.cpp:5523
+#: app/src/MainFrame.cpp:5531
 msgid ""
 "The rig's SWR, read through {0} while data2g-host transmits. The marks are "
 "at 1, 1.5, 2 and 3: green under 1.5, yellow to 2, orange to 3, red over 3."
@@ -3491,19 +3491,19 @@ msgstr ""
 "на 1, 1,5, 2 и 3: зелёный ниже 1,5, жёлтый до 2, оранжевый до 3, красный "
 "выше 3."
 
-#: app/src/MainFrame.cpp:5526
+#: app/src/MainFrame.cpp:5534
 msgid "This rig doesn't report its SWR through {0}."
 msgstr "Этот трансивер не сообщает КСВ через {0}."
 
-#: app/src/MainFrame.cpp:5535
+#: app/src/MainFrame.cpp:5543
 msgid "Now: {0}."
 msgstr "Сейчас: {0}."
 
-#: app/src/MainFrame.cpp:5541
+#: app/src/MainFrame.cpp:5549
 msgid "The last burst's peak, beside the bar: {0}."
 msgstr "Пик последнего пакета, рядом с полосой: {0}."
 
-#: app/src/MainFrame.cpp:5548
+#: app/src/MainFrame.cpp:5556
 msgid ""
 "SWR trip: {0}. Ragtime told data2g-host to stop (ABORT), holds sending, and "
 "won't key the rig until you clear the trip: click this bar, or Settings > "
@@ -3513,16 +3513,16 @@ msgstr ""
 "отправку и не включит передачу трансивера, пока вы не сбросите защиту: "
 "щёлкните эту полосу или Настройки > Сбросить защиту по КСВ."
 
-#: app/src/MainFrame.cpp:5553
+#: app/src/MainFrame.cpp:5561
 msgid "Check the antenna before you do."
 msgstr "Сначала проверьте антенну."
 
-#: app/src/MainFrame.cpp:5554
+#: app/src/MainFrame.cpp:5562
 msgid "Turn the power back up on the rig yourself; Ragtime never puts it back."
 msgstr ""
 "Поднимите мощность на трансивере сами; Ragtime её никогда не возвращает."
 
-#: app/src/MainFrame.cpp:5558
+#: app/src/MainFrame.cpp:5566
 msgid ""
 "The SWR trip is on (Settings > Rig): two readings in a row over 3:1, and "
 "Ragtime tells data2g-host to stop. Through rigctld it never unkeys the rig "
@@ -3532,7 +3532,7 @@ msgstr ""
 "3:1 — и Ragtime велит data2g-host остановиться. Через rigctld он никогда не "
 "снимает передачу и не снижает мощность."
 
-#: app/src/MainFrame.cpp:5563
+#: app/src/MainFrame.cpp:5571
 msgid ""
 "The SWR trip is on (Settings > Rig): two readings in a row over 3:1, and "
 "Ragtime unkeys the rig, turns its power to 0 and tells data2g-host to stop."
@@ -3541,11 +3541,11 @@ msgstr ""
 "3:1 — и Ragtime снимает передачу трансивера, ставит мощность на 0 и велит "
 "data2g-host остановиться."
 
-#: app/src/MainFrame.cpp:5577
+#: app/src/MainFrame.cpp:5585
 msgid "SWR trip: {0}. Sending is held until you clear the trip."
 msgstr "Защита по КСВ: {0}. Отправка задержана, пока вы не сбросите защиту."
 
-#: app/src/MainFrame.cpp:5588
+#: app/src/MainFrame.cpp:5596
 msgid ""
 "Clear the SWR trip?\n"
 "\n"
@@ -3563,7 +3563,7 @@ msgstr ""
 "передачу трансивера. Мощность трансивера остаётся там, где её оставила "
 "защита: поднимите её на трансивере."
 
-#: app/src/MainFrame.cpp:5591
+#: app/src/MainFrame.cpp:5599
 msgid ""
 "Clear the SWR trip?\n"
 "\n"
@@ -3579,64 +3579,68 @@ msgstr ""
 "Сначала проверьте антенну и тюнер. Ragtime снова будет передавать и включать "
 "передачу трансивера."
 
-#: app/src/MainFrame.cpp:5594
+#: app/src/MainFrame.cpp:5602
 msgid "SWR trip"
 msgstr "Защита по КСВ"
 
-#: app/src/MainFrame.cpp:5595
+#: app/src/MainFrame.cpp:5603
 msgid "Clear the trip"
 msgstr "Сбросить защиту"
 
-#: app/src/MainFrame.cpp:5605
+#: app/src/MainFrame.cpp:5613
 msgid "SWR trip cleared: sending allowed again"
 msgstr "Защита по КСВ сброшена: передача снова разрешена"
 
-#: app/src/MainFrame.cpp:5625
+#: app/src/MainFrame.cpp:5637
 msgid "outside the bands"
 msgstr "вне диапазонов"
 
-#: app/src/MainFrame.cpp:5629
+#: app/src/MainFrame.cpp:5641
 msgid "Dial not read"
 msgstr "Шкала не прочитана"
 
-#: app/src/MainFrame.cpp:5631
+#: app/src/MainFrame.cpp:5643
 msgid "Receive only"
 msgstr "Только приём"
 
-#: app/src/MainFrame.cpp:5634
+#: app/src/MainFrame.cpp:5646
 msgid "Tuning to {0}"
 msgstr "Настройка на {0}"
 
-#: app/src/MainFrame.cpp:5634
+#: app/src/MainFrame.cpp:5646
 msgid "Tuning to {0} once this burst ends"
 msgstr "Настройка на {0}, когда закончится этот пакет"
 
-#: app/src/MainFrame.cpp:5670
+#: app/src/MainFrame.cpp:5649
+msgid "QSY to {0} going out first; the rig tunes once it has gone"
+msgstr "Сначала уходит QSY на {0}; трансивер перестроится, когда он уйдёт"
+
+#: app/src/MainFrame.cpp:5685
 msgid ""
 "Tuning: the rig's tuner is matching the antenna; Ragtime's bursts wait {0} s"
 msgstr ""
 "Согласование: тюнер трансивера согласует антенну; пакеты Ragtime ждут {0} с"
 
-#: app/src/MainFrame.cpp:5679
+#: app/src/MainFrame.cpp:5694
 msgid "This rig has no tuner Ragtime can start (Settings > Rig)"
 msgstr ""
 "У этого трансивера нет тюнера, который Ragtime может запустить (Настройки > "
 "Трансивер)"
 
-#: app/src/MainFrame.cpp:5680
+#: app/src/MainFrame.cpp:5695
 msgid "The tuner was started just now"
 msgstr "Тюнер только что запущен"
 
-#: app/src/MainFrame.cpp:5681
+#: app/src/MainFrame.cpp:5696
 msgid "Not while transmitting"
 msgstr "Не во время передачи"
 
-#: app/src/MainFrame.cpp:5682
+#: app/src/MainFrame.cpp:5697
 msgid "Not while the SWR trip holds: clear it first (click the SWR bar)"
 msgstr ""
 "Не пока сработала защита по КСВ: сначала сбросьте её (щёлкните полосу КСВ)"
 
-#: app/src/MainFrame.cpp:5697
+#: app/src/MainFrame.cpp:5712
 msgid ""
 "Tune: start the rig's antenna tuner (Hamlib's TUNE operation, G TUNE through "
 "rigctld). The rig keys itself while the tuner matches the antenna; Ragtime's "
@@ -3646,11 +3650,11 @@ msgstr ""
 "TUNE через rigctld). Трансивер сам переходит на передачу, пока тюнер "
 "согласует антенну; пакеты Ragtime тем временем ждут"
 
-#: app/src/MainFrame.cpp:5700
+#: app/src/MainFrame.cpp:5715
 msgid "Tuning: Ragtime's bursts wait {0} s more"
 msgstr "Согласование: пакеты Ragtime ждут ещё {0} с"
 
-#: app/src/MainFrame.cpp:5712
+#: app/src/MainFrame.cpp:5727
 msgid ""
 "the SWR went over 3:1 ({0}). Clear the trip once the antenna is fixed: click "
 "the SWR bar, or Settings > Clear the SWR trip"
@@ -3658,7 +3662,7 @@ msgstr ""
 "КСВ превысил 3:1 ({0}). Сбросьте защиту, когда антенна будет исправна: "
 "щёлкните полосу КСВ или Настройки > Сбросить защиту по КСВ"
 
-#: app/src/MainFrame.cpp:5718
+#: app/src/MainFrame.cpp:5733
 msgid ""
 "Ragtime doesn't know the dial frequency, so it can't tell whether a burst "
 "would be inside a US data segment. {0}."
@@ -3666,59 +3670,59 @@ msgstr ""
 "Ragtime не знает частоту на шкале, поэтому не может сказать, попадёт ли "
 "пакет в сегмент данных США. {0}."
 
-#: app/src/MainFrame.cpp:5743
+#: app/src/MainFrame.cpp:5758
 msgid "Sending allowed again"
 msgstr "Передача снова разрешена"
 
-#: app/src/MainFrame.cpp:5917
+#: app/src/MainFrame.cpp:5932
 msgid "{0} heard on D2G"
 msgstr "{0} слышен в D2G"
 
-#: app/src/MainFrame.cpp:5917
+#: app/src/MainFrame.cpp:5932
 msgid "{0} is QRV"
 msgstr "{0} QRV"
 
-#: app/src/MainFrame.cpp:5919
+#: app/src/MainFrame.cpp:5934
 msgid "Free for a session now. {0}"
 msgstr "Свободен для сеанса сейчас. {0}"
 
-#: app/src/MainFrame.cpp:5919
+#: app/src/MainFrame.cpp:5934
 msgid "Free for a session. {0}"
 msgstr "Свободен для сеанса. {0}"
 
-#: app/src/MainFrame.cpp:5922
+#: app/src/MainFrame.cpp:5937
 msgid "Bell: {0} ({1})"
 msgstr "Колокольчик: {0} ({1})"
 
-#: app/src/MainFrame.cpp:5931
+#: app/src/MainFrame.cpp:5946
 #, c-format
 msgid "%s just sent QRV: it's free for a session. Call it now?"
 msgstr "%s только что отправил QRV: свободен для сеанса. Вызвать сейчас?"
 
-#: app/src/MainFrame.cpp:5934
+#: app/src/MainFrame.cpp:5949
 msgid "Not now"
 msgstr "Не сейчас"
 
-#: app/src/MainFrame.cpp:6132
+#: app/src/MainFrame.cpp:6147
 msgid "PSKReporter reports now go from {0}, until it stops or Ragtime closes"
 msgstr ""
 "Отчёты PSKReporter теперь уходят из {0}, пока он не остановится или Ragtime "
 "не закроется"
 
-#: app/src/MainFrame.cpp:6133
+#: app/src/MainFrame.cpp:6148
 msgid "PSKReporter reports go from {0} again"
 msgstr "Отчёты PSKReporter снова уходят из {0}"
 
-#: app/src/MainFrame.cpp:6134
+#: app/src/MainFrame.cpp:6149
 msgid "your locator"
 msgstr "ваш локатор"
 
-#: app/src/MainFrame.cpp:6300
+#: app/src/MainFrame.cpp:6315
 #, c-format
 msgid "Start %s"
 msgstr "Запустить %s"
 
-#: app/src/MainFrame.cpp:6308
+#: app/src/MainFrame.cpp:6323
 #, c-format
 msgid "Show %s"
 msgstr "Показать %s"
@@ -5450,7 +5454,10 @@ msgid ""
 "A local socket only you can open: scripts and ragtimectl can read the "
 "station and do what a seated phone can, sending included. "
 "RAGTIME_CONTROL_SOCKET overrides this."
-msgstr "Локальный сокет, который можете открыть только вы: скрипты и ragtimectl могут читать состояние станции и делать то же, что подключённый телефон, включая передачу. RAGTIME_CONTROL_SOCKET имеет приоритет над этим флажком."
+msgstr ""
+"Локальный сокет, который можете открыть только вы: скрипты и ragtimectl "
+"могут читать состояние станции и делать то же, что подключённый телефон, "
+"включая передачу. RAGTIME_CONTROL_SOCKET имеет приоритет над этим флажком."
 
 #: app/src/SettingsDialog.cpp:498
 msgid "No rig: Ragtime doesn't know the band"
