@@ -438,9 +438,25 @@ MainFrame::MainFrame()
             e.Veto();
             return;
         }
-        // A QRT first, so the net knows we've gone (Jeff, 2026-12-05);
-        // closing waits for it to go, up to QRT_WAIT_MS. Closing again
-        // meanwhile quits at once.
+        // A QRT first, so the net knows we've gone (Jeff, 2026-12-05),
+        // if the operator says so when asked (Jeff, 2026-12-07: Yes by
+        // default, or No, exit immediately); closing waits for it to go,
+        // up to QRT_WAIT_MS. Closing again meanwhile quits at once.
+        if (e.CanVeto() && !qrtDone_ && qrtBurst_ == 0 && prefs_.qrtOnClose && whyNoAnnounce().empty())
+        {
+            wxMessageDialog ask(this,
+                                _("Send a QRT before Ragtime closes, so the net knows you've closed down?\n\n"
+                                  "It goes on D2G now, and Ragtime closes once it has gone (20 s at most)."),
+                                _("Close down (QRT)"), wxYES_NO | wxCANCEL | wxYES_DEFAULT | wxICON_QUESTION);
+            ask.SetYesNoCancelLabels(_("Yes"), _("No, exit immediately"), _("Cancel"));
+            const int answer = ask.ShowModal();
+            if (answer == wxID_CANCEL)
+            {
+                e.Veto();
+                return;
+            }
+            if (answer == wxID_NO) qrtDone_ = true;
+        }
         if (e.CanVeto() && !qrtDone_ && qrtBurst_ == 0 && prefs_.qrtOnClose && whyNoAnnounce().empty())
         {
             const uint64_t now = HostConnection::nowMs();

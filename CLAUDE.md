@@ -303,8 +303,9 @@ into the APK, so rebuild it after changing them.
   platform: `radio::editorLaunches`) and Custom... (a typed frequency);
   Ctrl with the wheel steps 1 kHz, Shift 10 kHz.
 - QRT and QSY (2026-12-05, Jeff's ask; PROTOCOL.md "Status"): Ragtime
-  sends a QRT as it closes (Settings > Station, on by default; closing
-  waits up to 20 s for it, `QRT_WAIT_MS`) and from Station > Close down
+  asks as it closes whether to send a QRT (Jeff 2026-12-07: Yes by
+  default, or No, exit immediately; Settings > Station, on by default;
+  closing waits up to 20 s for it, `QRT_WAIT_MS`) and from Station > Close down
   (QRT), `BroadcastChat::closeDown`. A pick from the dial's list or
   Custom... asks whether to send a QSY first (Settings > Station, on by
   default; "Don't ask again" in the question), and Station > Change
