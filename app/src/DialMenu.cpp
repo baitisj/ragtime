@@ -240,10 +240,15 @@ void DialMenu::showMenu(bool full)
 bool DialMenu::tuneTo(uint64_t hz, const std::string& how, std::optional<bool> narrow)
 {
     if (!rig_.tune || !(rig_.canTune && rig_.canTune())) return false;
-    if (!rig_.tune(hz, narrow, how)) return false;
+    // The window calls expect() when the rig is told, which may be later
+    // (after a QSY has gone) or never (the pick was called off).
+    return rig_.tune(hz, narrow, how);
+}
+
+void DialMenu::expect(uint64_t hz)
+{
     target_ = hz;
     targetMs_ = HostConnection::nowMs();
-    return true;
 }
 
 void DialMenu::custom()

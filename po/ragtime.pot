@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Ragtime 0.5.0\n"
 "Report-Msgid-Bugs-To: https://github.com/baitisj/ragtime/issues\n"
-"POT-Creation-Date: 2026-12-06 00:02+0000\n"
+"POT-Creation-Date: 2026-12-07 18:02+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -523,34 +523,34 @@ msgstr ""
 msgid "Custom…"
 msgstr ""
 
-#: app/src/DialMenu.cpp:256 app/src/DialMenu.cpp:267
+#: app/src/DialMenu.cpp:261 app/src/DialMenu.cpp:272
 msgid "Custom frequency"
 msgstr ""
 
-#: app/src/DialMenu.cpp:256
+#: app/src/DialMenu.cpp:261
 msgid "Tune the rig to (MHz, or say kHz or Hz):"
 msgstr ""
 
-#: app/src/DialMenu.cpp:264 app/src/MainFrame.cpp:3171
+#: app/src/DialMenu.cpp:269 app/src/MainFrame.cpp:3171
 #, c-format
 msgid ""
 "\"%s\" isn't a frequency Ragtime can tune to. Type it in MHz, such as 7.066, "
 "or say kHz or Hz, such as 7066 kHz."
 msgstr ""
 
-#: app/src/DialMenu.cpp:312
+#: app/src/DialMenu.cpp:317
 msgid "Ragtime couldn't make the folder {0}"
 msgstr ""
 
-#: app/src/DialMenu.cpp:319
+#: app/src/DialMenu.cpp:324
 msgid "Ragtime couldn't write {0}"
 msgstr ""
 
-#: app/src/DialMenu.cpp:331 app/src/DialMenu.cpp:339
+#: app/src/DialMenu.cpp:336 app/src/DialMenu.cpp:344
 msgid "Hot frequencies"
 msgstr ""
 
-#: app/src/DialMenu.cpp:337
+#: app/src/DialMenu.cpp:342
 msgid ""
 "Ragtime found no terminal or text editor to open the list with. It is a "
 "plain text file, one frequency in MHz per line:"
@@ -1934,7 +1934,7 @@ msgid "Leave the session with %s"
 msgstr ""
 
 #: app/src/MainFrame.cpp:1796 app/src/MainFrame.cpp:2357
-#: app/src/MainFrame.cpp:2385 app/src/MainFrame.cpp:5934
+#: app/src/MainFrame.cpp:2385 app/src/MainFrame.cpp:5949
 #: app/src/SessionPage.cpp:622
 #, c-format
 msgid "Call %s"
@@ -1994,7 +1994,7 @@ msgstr ""
 msgid "Layers"
 msgstr ""
 
-#: app/src/MainFrame.cpp:2010 app/src/MainFrame.cpp:6324
+#: app/src/MainFrame.cpp:2010 app/src/MainFrame.cpp:6339
 #, c-format
 msgid "%s (not answering)"
 msgstr ""
@@ -2120,7 +2120,7 @@ msgstr ""
 msgid "Message instead"
 msgstr ""
 
-#: app/src/MainFrame.cpp:2360 app/src/MainFrame.cpp:5933
+#: app/src/MainFrame.cpp:2360 app/src/MainFrame.cpp:5948
 msgid "Tell me when free"
 msgstr ""
 
@@ -2425,8 +2425,8 @@ msgstr ""
 msgid "Tuned to {0}; {1}"
 msgstr ""
 
-#: app/src/MainFrame.cpp:3248 app/src/MainFrame.cpp:5638
-#: app/src/MainFrame.cpp:5741
+#: app/src/MainFrame.cpp:3248 app/src/MainFrame.cpp:5652
+#: app/src/MainFrame.cpp:5756
 msgid "Receive only: {0}"
 msgstr ""
 
@@ -2735,7 +2735,7 @@ msgstr ""
 msgid "Reject file"
 msgstr ""
 
-#: app/src/MainFrame.cpp:3620 app/src/MainFrame.cpp:5595
+#: app/src/MainFrame.cpp:3620 app/src/MainFrame.cpp:5603
 #: app/src/PluginsDialog.cpp:395
 msgid "Keep it"
 msgstr ""
@@ -3031,7 +3031,7 @@ msgstr ""
 msgid "ragtimectl can't reach Ragtime: {0}"
 msgstr ""
 
-#: app/src/MainFrame.cpp:5382
+#: app/src/MainFrame.cpp:5390
 msgid ""
 "Keeps the rig's ALC near 55% by moving data2g-host's TX level (TXPOWER) "
 "after each burst, from the middle of its ALC readings with the audio on: "
@@ -3044,195 +3044,195 @@ msgid ""
 "goes)."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5391
+#: app/src/MainFrame.cpp:5399
 msgid ""
 "It needs data2g-host connected, and one that takes TXPOWER (Data2G PR #122)."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5393
+#: app/src/MainFrame.cpp:5401
 msgid ""
 "It needs the rig's ALC: read the rig through rigctld or Hamlib (Settings > "
 "Rig), with a rig that reports it."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5399
+#: app/src/MainFrame.cpp:5407
 msgid "TX level now {0} dB, {1} dB under the {2} dB set."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5400
+#: app/src/MainFrame.cpp:5408
 msgid "TX level now {0} dB, {1} dB over the {2} dB set."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5403
+#: app/src/MainFrame.cpp:5411
 msgid "TX level now {0} dB."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5405
+#: app/src/MainFrame.cpp:5413
 msgid ""
 "Auto ALC has gone as far down as it will: check the rig's drive and ALC."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5407
+#: app/src/MainFrame.cpp:5415
 msgid ""
 "The ALC still wants more: raise the TX level in Settings, or check the rig's "
 "drive and ALC."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5419
+#: app/src/MainFrame.cpp:5427
 msgid ""
 "Auto ALC moves data2g-host's TX level to keep the ALC near {0}%: see its own "
 "tooltip."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5422
+#: app/src/MainFrame.cpp:5430
 msgid ""
 "Auto ALC needs a data2g-host that takes TXPOWER (Data2G PR #122), since "
 "data2g-host alone sets the transmit audio."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5429
+#: app/src/MainFrame.cpp:5437
 msgid ""
 "The rig's ALC while transmitting, once Ragtime has the rig open with Hamlib."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5430
+#: app/src/MainFrame.cpp:5438
 msgid ""
 "The rig's SWR while transmitting, once Ragtime has the rig open with Hamlib."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5434
+#: app/src/MainFrame.cpp:5442
 msgid ""
 "The rig's ALC while transmitting, once rigctld has answered for it (not "
 "every rig reports its meters)."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5436
+#: app/src/MainFrame.cpp:5444
 msgid ""
 "The rig's SWR while transmitting, once rigctld has answered for it (not "
 "every rig reports its meters)."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5441
+#: app/src/MainFrame.cpp:5449
 msgid ""
 "The rig's ALC while transmitting, when Ragtime reads the rig through rigctld "
 "or Hamlib (Settings > Rig)."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5443
+#: app/src/MainFrame.cpp:5451
 msgid ""
 "The rig's SWR while transmitting, when Ragtime reads the rig through rigctld "
 "or Hamlib (Settings > Rig)."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5454
+#: app/src/MainFrame.cpp:5462
 msgid ""
 "The rig's ALC, read through {0} while data2g-host transmits, as a share of "
 "the rig's ALC scale."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5457
+#: app/src/MainFrame.cpp:5465
 msgid ""
 "This rig doesn't report its ALC through {0}; its other transmit meters are "
 "read while data2g-host transmits."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5472
+#: app/src/MainFrame.cpp:5480
 msgid "Now: {0}"
 msgstr ""
 
-#: app/src/MainFrame.cpp:5481
+#: app/src/MainFrame.cpp:5489
 msgid "Last burst, {0}."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5482
+#: app/src/MainFrame.cpp:5490
 msgid "The number beside the meter is its ALC peak."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5493
+#: app/src/MainFrame.cpp:5501
 msgid ""
 "Under {0}%: Auto ALC turns data2g-host's TX level up, but it is at its most "
 "over the level set in Settings."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5497
+#: app/src/MainFrame.cpp:5505
 msgid "Over {0}%: Auto ALC turns data2g-host's TX level down."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5498
+#: app/src/MainFrame.cpp:5506
 msgid "Under {0}%: Auto ALC turns data2g-host's TX level up."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5502
+#: app/src/MainFrame.cpp:5510
 msgid ""
 "Over {0}%: Auto ALC would turn the TX level down {1} dB; tick it, or set the "
 "level in Settings."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5505
+#: app/src/MainFrame.cpp:5513
 msgid ""
 "Under {0}%: Auto ALC would turn the TX level up {1} dB; tick it, or set the "
 "level in Settings."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5512
+#: app/src/MainFrame.cpp:5520
 msgid "Under {0}%, but too short a burst to raise the TX level by."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5514
+#: app/src/MainFrame.cpp:5522
 msgid "Between {0}% and {1}%: just right."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5523
+#: app/src/MainFrame.cpp:5531
 msgid ""
 "The rig's SWR, read through {0} while data2g-host transmits. The marks are "
 "at 1, 1.5, 2 and 3: green under 1.5, yellow to 2, orange to 3, red over 3."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5526
+#: app/src/MainFrame.cpp:5534
 msgid "This rig doesn't report its SWR through {0}."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5535
+#: app/src/MainFrame.cpp:5543
 msgid "Now: {0}."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5541
+#: app/src/MainFrame.cpp:5549
 msgid "The last burst's peak, beside the bar: {0}."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5548
+#: app/src/MainFrame.cpp:5556
 msgid ""
 "SWR trip: {0}. Ragtime told data2g-host to stop (ABORT), holds sending, and "
 "won't key the rig until you clear the trip: click this bar, or Settings > "
 "Clear the SWR trip."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5553
+#: app/src/MainFrame.cpp:5561
 msgid "Check the antenna before you do."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5554
+#: app/src/MainFrame.cpp:5562
 msgid "Turn the power back up on the rig yourself; Ragtime never puts it back."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5558
+#: app/src/MainFrame.cpp:5566
 msgid ""
 "The SWR trip is on (Settings > Rig): two readings in a row over 3:1, and "
 "Ragtime tells data2g-host to stop. Through rigctld it never unkeys the rig "
 "or turns its power down."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5563
+#: app/src/MainFrame.cpp:5571
 msgid ""
 "The SWR trip is on (Settings > Rig): two readings in a row over 3:1, and "
 "Ragtime unkeys the rig, turns its power to 0 and tells data2g-host to stop."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5577
+#: app/src/MainFrame.cpp:5585
 msgid "SWR trip: {0}. Sending is held until you clear the trip."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5588
+#: app/src/MainFrame.cpp:5596
 msgid ""
 "Clear the SWR trip?\n"
 "\n"
@@ -3243,7 +3243,7 @@ msgid ""
 "rig."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5591
+#: app/src/MainFrame.cpp:5599
 msgid ""
 "Clear the SWR trip?\n"
 "\n"
@@ -3253,133 +3253,137 @@ msgid ""
 "again."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5594
+#: app/src/MainFrame.cpp:5602
 msgid "SWR trip"
 msgstr ""
 
-#: app/src/MainFrame.cpp:5595
+#: app/src/MainFrame.cpp:5603
 msgid "Clear the trip"
 msgstr ""
 
-#: app/src/MainFrame.cpp:5605
+#: app/src/MainFrame.cpp:5613
 msgid "SWR trip cleared: sending allowed again"
 msgstr ""
 
-#: app/src/MainFrame.cpp:5625
+#: app/src/MainFrame.cpp:5637
 msgid "outside the bands"
 msgstr ""
 
-#: app/src/MainFrame.cpp:5629
+#: app/src/MainFrame.cpp:5641
 msgid "Dial not read"
 msgstr ""
 
-#: app/src/MainFrame.cpp:5631
+#: app/src/MainFrame.cpp:5643
 msgid "Receive only"
 msgstr ""
 
-#: app/src/MainFrame.cpp:5634
+#: app/src/MainFrame.cpp:5646
 msgid "Tuning to {0}"
 msgstr ""
 
-#: app/src/MainFrame.cpp:5634
+#: app/src/MainFrame.cpp:5646
 msgid "Tuning to {0} once this burst ends"
 msgstr ""
 
-#: app/src/MainFrame.cpp:5670
+#: app/src/MainFrame.cpp:5649
+msgid "QSY to {0} going out first; the rig tunes once it has gone"
+msgstr ""
+
+#: app/src/MainFrame.cpp:5685
 msgid ""
 "Tuning: the rig's tuner is matching the antenna; Ragtime's bursts wait {0} s"
 msgstr ""
 
-#: app/src/MainFrame.cpp:5679
+#: app/src/MainFrame.cpp:5694
 msgid "This rig has no tuner Ragtime can start (Settings > Rig)"
 msgstr ""
 
-#: app/src/MainFrame.cpp:5680
+#: app/src/MainFrame.cpp:5695
 msgid "The tuner was started just now"
 msgstr ""
 
-#: app/src/MainFrame.cpp:5681
+#: app/src/MainFrame.cpp:5696
 msgid "Not while transmitting"
 msgstr ""
 
-#: app/src/MainFrame.cpp:5682
+#: app/src/MainFrame.cpp:5697
 msgid "Not while the SWR trip holds: clear it first (click the SWR bar)"
 msgstr ""
 
-#: app/src/MainFrame.cpp:5697
+#: app/src/MainFrame.cpp:5712
 msgid ""
 "Tune: start the rig's antenna tuner (Hamlib's TUNE operation, G TUNE through "
 "rigctld). The rig keys itself while the tuner matches the antenna; Ragtime's "
 "bursts wait meanwhile"
 msgstr ""
 
-#: app/src/MainFrame.cpp:5700
+#: app/src/MainFrame.cpp:5715
 msgid "Tuning: Ragtime's bursts wait {0} s more"
 msgstr ""
 
-#: app/src/MainFrame.cpp:5712
+#: app/src/MainFrame.cpp:5727
 msgid ""
 "the SWR went over 3:1 ({0}). Clear the trip once the antenna is fixed: click "
 "the SWR bar, or Settings > Clear the SWR trip"
 msgstr ""
 
-#: app/src/MainFrame.cpp:5718
+#: app/src/MainFrame.cpp:5733
 msgid ""
 "Ragtime doesn't know the dial frequency, so it can't tell whether a burst "
 "would be inside a US data segment. {0}."
 msgstr ""
 
-#: app/src/MainFrame.cpp:5743
+#: app/src/MainFrame.cpp:5758
 msgid "Sending allowed again"
 msgstr ""
 
-#: app/src/MainFrame.cpp:5917
+#: app/src/MainFrame.cpp:5932
 msgid "{0} heard on D2G"
 msgstr ""
 
-#: app/src/MainFrame.cpp:5917
+#: app/src/MainFrame.cpp:5932
 msgid "{0} is QRV"
 msgstr ""
 
-#: app/src/MainFrame.cpp:5919
+#: app/src/MainFrame.cpp:5934
 msgid "Free for a session now. {0}"
 msgstr ""
 
-#: app/src/MainFrame.cpp:5919
+#: app/src/MainFrame.cpp:5934
 msgid "Free for a session. {0}"
 msgstr ""
 
-#: app/src/MainFrame.cpp:5922
+#: app/src/MainFrame.cpp:5937
 msgid "Bell: {0} ({1})"
 msgstr ""
 
-#: app/src/MainFrame.cpp:5931
+#: app/src/MainFrame.cpp:5946
 #, c-format
 msgid "%s just sent QRV: it's free for a session. Call it now?"
 msgstr ""
 
-#: app/src/MainFrame.cpp:5934
+#: app/src/MainFrame.cpp:5949
 msgid "Not now"
 msgstr ""
 
-#: app/src/MainFrame.cpp:6132
+#: app/src/MainFrame.cpp:6147
 msgid "PSKReporter reports now go from {0}, until it stops or Ragtime closes"
 msgstr ""
 
-#: app/src/MainFrame.cpp:6133
+#: app/src/MainFrame.cpp:6148
 msgid "PSKReporter reports go from {0} again"
 msgstr ""
 
-#: app/src/MainFrame.cpp:6134
+#: app/src/MainFrame.cpp:6149
 msgid "your locator"
 msgstr ""
 
-#: app/src/MainFrame.cpp:6300
+#: app/src/MainFrame.cpp:6315
 #, c-format
 msgid "Start %s"
 msgstr ""
 
-#: app/src/MainFrame.cpp:6308
+#: app/src/MainFrame.cpp:6323
 #, c-format
 msgid "Show %s"
 msgstr ""

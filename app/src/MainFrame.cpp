@@ -5625,6 +5625,10 @@ void MainFrame::showDial()
     std::optional<uint64_t> hz = rig_->dialHz();
     // A frequency just picked shows until the rig reads it back.
     const std::optional<uint64_t> tuning = dialMenu_ ? dialMenu_->pending(hz) : std::nullopt;
+    // The rig holds a tune while the host transmits: keep showing the
+    // frequency asked for until the burst ends and it is read back, not
+    // the old one for the rest of a long burst.
+    if (tuning && bar_->tx->isOn()) dialMenu_->expect(*tuning);
     const std::optional<uint64_t> shown = tuning ? tuning : hz;
     std::string text;
     if (shown)
@@ -5641,6 +5645,8 @@ void MainFrame::showDial()
     if (tuning)
         tip += "\n" + subst(bar_->tx->isOn() ? tr("Tuning to {0} once this burst ends") : tr("Tuning to {0}"),
                             {radio::formatMHz(*tuning)});
+    else if (qsy_)
+        tip += "\n" + subst(tr("QSY to {0} going out first; the rig tunes once it has gone"), {radio::formatMHz(qsy_->hz)});
     if (const std::string problem = rig_->tuneProblem(); !problem.empty()) tip += "\n" + problem;
     if (held_)
         tip += "\n\n" + subst(tr("Receive only: {0}"), {heldWhy_});
@@ -5656,6 +5662,7 @@ void MainFrame::tuneRig(uint64_t hz, const std::string& how)
     // shows what it reads back. Never while transmitting: the rig's side
     // holds it until the burst ends.
     rig_->tune(hz);
+    if (dialMenu_) dialMenu_->expect(hz);
     host_->recorder().note("rig tune " + std::to_string(hz) + " Hz (" + how + ")", HostConnection::nowMs());
     showDial();
 }
