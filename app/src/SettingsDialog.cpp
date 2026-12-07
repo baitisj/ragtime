@@ -356,10 +356,11 @@ wxWindow* SettingsDialog::stationPage(wxNotebook* book, const StationPrefs& pref
                                  "sessions, all stations at once. Not while you ragchew. Needs data2g-host with "
                                  "Hands (Data2G PR #146)."));
     broadcast->Add(answerRollCalls_, 0, wxLEFT | wxRIGHT | wxBOTTOM, 6);
-    qrtOnClose_ = new wxCheckBox(box, wxID_ANY, _("Send QRT when Ragtime closes"));
+    qrtOnClose_ = new wxCheckBox(box, wxID_ANY, _("Offer to send a QRT when Ragtime closes"));
     qrtOnClose_->SetValue(prefs.qrtOnClose);
-    qrtOnClose_->SetToolTip(_("Closing Ragtime broadcasts a QRT first, so other stations show you as closing down. "
-                            "It waits up to 20 s for it to go; close again to quit at once."));
+    qrtOnClose_->SetToolTip(_("Closing Ragtime asks whether to broadcast a QRT first, so other stations show you as "
+                            "closing down. It waits up to 20 s for it to go; close again to quit at once. Off, "
+                            "Ragtime closes without asking or sending one."));
     broadcast->Add(qrtOnClose_, 0, wxLEFT | wxRIGHT | wxBOTTOM, 6);
     askQsy_ = new wxCheckBox(box, wxID_ANY, _("Offer to send a QSY when I pick a frequency"));
     askQsy_->SetValue(prefs.askQsy);

@@ -189,8 +189,8 @@ frequency (USB) in Hz, 4 bytes, then the 500 Hz switch there, 1 byte
 reader skips anything after the width.
 
 A QRL goes as a session starts and a QRV as it ends. A QRT goes when
-Ragtime closes (Settings > Station, on by default; closing waits up to
-20 s for it to go) and from Station > Close down (QRT). A QSY goes on
+Ragtime closes, if the operator says Yes when asked (Settings > Station,
+on by default; closing waits up to 20 s for it to go) and from Station > Close down (QRT). A QSY goes on
 the frequency the net is on, before the rig tunes away: the tune waits
 for it to go, up to a minute. Each goes alone in its burst, never from
 a ragchew, while paused or receive only. A station heard after its QRT
