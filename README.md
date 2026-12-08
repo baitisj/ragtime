@@ -176,7 +176,12 @@ QRT first, so others see you've closed down. Yes, the default, sends
 it and closes once it has gone (close again to quit without waiting);
 No, exit immediately closes at once. Settings > Station turns the
 question off. Station > Close down (QRT) sends one without closing. Other stations show yours as "QSY 7.110" or
-"QRT" until they hear you again, with a line in the Broadcast tab.
+"QRT" until they hear you again, with a line in the Broadcast tab. A
+QSY's line has a Follow link (Ben K1PDX's idea): with a rig Ragtime can
+tune, a click asks "Follow AG7EW to 7.105 MHz?" (Cancel is the default,
+so a stray click changes nothing) and tunes there, with the 500 Hz
+switch as the QSY had it, sending a QSY of your own first if you tick
+it.
 
 **The gearshift.** Data2G's modes as gears, plotted by speed and the
 S/N each needs. The black dashed line is the path: the weakest station

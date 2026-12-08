@@ -1434,8 +1434,17 @@ void BroadcastChat::onRecord(const protocol::Record& record, uint64_t nowMs)
         if (status->state == protocol::Status::State::Qrt)
             addNote(from, std::string(), tr("QRT, closing down"), std::string(), false, nowMs);
         else if (status->state == protocol::Status::State::Qsy)
-            addNote(from, std::string(), subst(tr("QSY to {0}"), {qsyWhere(status->qsyHz, status->qsyWidth)}),
-                    std::string(), false, nowMs);
+        {
+            const uint64_t id = addNote(from, std::string(),
+                                        subst(tr("QSY to {0}"), {qsyWhere(status->qsyHz, status->qsyWidth)}),
+                                        std::string(), false, nowMs);
+            for (Message& m : messages_)
+                if (m.id == id)
+                {
+                    m.qsyHz = status->qsyHz;
+                    m.qsyWidth = status->qsyWidth;
+                }
+        }
         return;
     }
 

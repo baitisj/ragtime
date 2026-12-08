@@ -315,7 +315,12 @@ into the APK, so rebuild it after changing them.
   `MainFrame::qsyTo` tunes once it has gone (`QSY_WAIT_MS`, a minute, at
   most). Heard, each puts a line in the Broadcast tab and "QRT" or
   "QSY 7.110" in the station list until the station is heard again. A
-  signal quits at once, with no QRT.
+  heard QSY's line has a Follow link (2026-12-07, Ben K1PDX's idea,
+  Jeff's ask; `Message::qsyHz` and `qsyWidth`, live rows only, since
+  notes aren't logged), shown while the rig can tune: a click asks
+  first, Cancel the default, then `MainFrame::followQsy` goes through
+  `qsyTo`, with a QSY of our own first if ticked. A signal quits at
+  once, with no QRT.
 - Search (2026-11-25, Jeff's ask): Ctrl+F or View > Search... opens a
   Search tab after Files, there only while open (`app/src/SearchPage`).
   `search::HistorySearch` (core) reads the Broadcast log and each
