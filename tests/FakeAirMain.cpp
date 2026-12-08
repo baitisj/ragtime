@@ -9,7 +9,7 @@
 //
 //   ragtime_fake_air [--bots N] [--airtime MS] [--call CALL] [--fade] [--rate BPS]
 //                    [--loss PCT] [--files] [--voice] [--voice-file FILE.sot] [--no-snr] [--no-cut]
-//                    [--no-reasons] [--no-hands] [--lose-headers PCT] [--app-bot tictactoe|telautograph] [--plain-kiss [BYTES]]
+//                    [--no-reasons] [--no-hands] [--no-rxmode] [--lose-headers PCT] [--app-bot tictactoe|telautograph] [--plain-kiss [BYTES]]
 //                    [--rig PORT [--dial HZ] [--dial-hop] [--rig-vfo] [--rig-yaesu] [--rig-no-tuner] [--rig-swr X]
 //                     [--rig-noise DB]] [--pskr PORT]
 //   ragtime_fake_air --replay FILE|FOLDER... [--from TIME] [--speed X]
@@ -52,7 +52,9 @@
 // with Data2G PR #146, a Hand keying for 10.56 s; --no-hands plays a host
 // from before it. The bots' check-ins call the roll, and they check in by
 // Hand to every roll call they hear, yours included (docs/PROTOCOL.md,
-// "Roll calls"); two Hands in one channel collide.
+// "Roll calls"); two Hands in one channel collide. Each group burst's
+// frames come after an RXMODE frame naming its mode, as data2g-host
+// sends them with Data2G PR #455; --no-rxmode plays a host from before it.
 //
 // --plain-kiss plays a KISS modem that isn't Data2G, as Mercury is, on
 // every host (tests/FakeHost.h): no groups, no Hands, no SNRs, its frames
@@ -1174,7 +1176,7 @@ struct Bot
             }
             else
             {
-                chat.send(profile.lines[line++ % 3], "", now);
+                chat.send(profile.lines[line++ % 3], gear, now);
             }
             std::uniform_int_distribution<int> wait(20000, 90000);
             nextMs = now + (uint64_t)wait(random);
@@ -1194,7 +1196,7 @@ struct Bot
         }
         if (!replyTo.empty() && now >= replyMs)
         {
-            chat.send("@" + replyTo + " copy you fine, thanks. 73 de " + profile.call, "", now);
+            chat.send("@" + replyTo + " copy you fine, thanks. 73 de " + profile.call, gear, now);
             replyTo.clear();
         }
         inSession(now);
@@ -1224,6 +1226,9 @@ struct Bot
     uint64_t leaveMs = 0;
     size_t chewed = 0;
     bool fades = false;
+    // The gear its chat lines go in, each bot its own, so the Broadcast
+    // tab shows (and can adopt) another station's gear.
+    std::string gear;
     uint64_t fadeAtMs = 0;
     std::string callWho;
     uint64_t callMs = 0;
@@ -1324,6 +1329,7 @@ int main(int argc, char** argv)
     bool cuts = true;
     bool reasons = true;
     bool hands = true;
+    bool rxModes = true;
     int plainBytes = 0;     // --plain-kiss: a modem with no Data2G groups, frames this long
     int rigPort = 0;
     int pskrPort = 0;
@@ -1371,6 +1377,8 @@ int main(int argc, char** argv)
             reasons = false;
         else if (std::strcmp(argv[i], "--no-hands") == 0)
             hands = false;
+        else if (std::strcmp(argv[i], "--no-rxmode") == 0)
+            rxModes = false;
         else if (std::strcmp(argv[i], "--plain-kiss") == 0)
         {
             plainBytes = 126;
@@ -1407,7 +1415,7 @@ int main(int argc, char** argv)
         {
             std::fprintf(stderr, "usage: ragtime_fake_air [--bots N] [--airtime MS] [--call CALL] [--fade] "
                                  "[--rate BPS] [--loss PCT] [--files] [--voice] [--voice-file FILE.sot] "
-                                 "[--no-snr] [--no-cut] [--no-reasons] [--no-hands] [--lose-headers PCT] [--app-bot tictactoe|telautograph] [--plain-kiss [BYTES]] "
+                                 "[--no-snr] [--no-cut] [--no-reasons] [--no-hands] [--no-rxmode] [--lose-headers PCT] [--app-bot tictactoe|telautograph] [--plain-kiss [BYTES]] "
                                  "[--rig PORT [--dial HZ] [--dial-hop] [--rig-vfo] [--rig-yaesu] [--rig-no-tuner] [--rig-swr X] "
                                  "[--rig-noise DB]] [--pskr PORT]\n"
                                  "       ragtime_fake_air --replay FILE|FOLDER... [--from 2026-10-25T16:20] "
@@ -1459,6 +1467,7 @@ int main(int argc, char** argv)
         h->setCuts(cuts);
         h->setReasons(reasons);
         h->setHands(hands);
+        h->setRxModes(rxModes);
         h->setHandMs((int)(link::HAND_SECONDS * 1000.0));
         h->setSignalDb(5.0, 2.0);
         if (plainBytes > 0) h->setPlainKiss(plainBytes);
@@ -1472,6 +1481,9 @@ int main(int argc, char** argv)
         stations.push_back(std::make_unique<Bot>(air, PROFILES[i], airtimeMs, start + 3000 + 2500 * (uint64_t)i,
                                                  random));
         stations.back()->fades = fades;
+        static const char* const GEARS[] = {"qpsk-r1/3", "n10-qpsk-r1/3", "fsk8r50-r1/3", "w48-qpsk-r1/2",
+                                            "n10-16qam-r1/2", "fsk16r25-r1/3", "n10-qpsk-r1/5", "w48-16qam-r1/2"};
+        stations.back()->gear = GEARS[(size_t)i % (sizeof(GEARS) / sizeof(GEARS[0]))];
         stations.back()->host.setSessionRate(rate);
         // Each bot its own strength, strong to weak.
         static const double SIGNAL_DB[] = {12.0, -6.0, 3.0, -11.0, 8.0, -2.0, 15.0, -8.0};
@@ -1479,6 +1491,7 @@ int main(int argc, char** argv)
         stations.back()->host.setCuts(cuts);
         stations.back()->host.setReasons(reasons);
         stations.back()->host.setHands(hands);
+        stations.back()->host.setRxModes(rxModes);
         stations.back()->host.setSignalDb(SIGNAL_DB[(size_t)i % (sizeof(SIGNAL_DB) / sizeof(SIGNAL_DB[0]))], 2.0);
         if (plainBytes > 0) stations.back()->host.setPlainKiss(plainBytes);
     }

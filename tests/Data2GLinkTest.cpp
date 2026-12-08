@@ -288,6 +288,9 @@ void testHands()
 
     // REFS ON, byte for byte as Data2G's docs/broadcast.md gives it.
     CHECK(kissEncodeRefs(true) == std::vector<uint8_t>({0xC0, 0x06, 'R', 'E', 'F', 'S', ' ', 'O', 'N', 0xC0}));
+    // RXMODE ON, byte for byte as Data2G PR #455's docs/broadcast.md gives it.
+    CHECK(kissEncodeRxMode(true)
+          == std::vector<uint8_t>({0xC0, 0x06, 'R', 'X', 'M', 'O', 'D', 'E', ' ', 'O', 'N', 0xC0}));
     // A REF frame comes through the decoder with its subcommand.
     std::string text = "REF 9 1.00 0.0 2.0";
     std::vector<uint8_t> payload{KISS_REF};

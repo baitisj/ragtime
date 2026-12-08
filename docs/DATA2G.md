@@ -20,7 +20,10 @@ after v0.5.0; in v0.5.1). The universal front (Data2G PR #378, "Fronts"
 below), `REF ... LOST`, `HAND OVERHEAR`, one key-up for queued bursts
 and `TXPOWER`'s new top were read at
 [c25658d](https://github.com/arodland/Data2G/commit/c25658d)
-(2026-12-01).
+(2026-12-01). The mode heard (Data2G PR #455, "The mode heard" below)
+was read at its head,
+[e2e9275](https://github.com/arodland/Data2G/pull/455/commits/e2e9275)
+(2026-12-07, open), with master at f301f41.
 
 ## Where to look in Data2G
 
@@ -99,7 +102,8 @@ command:
 
 - `BCAST n HEARD [call] snr`: a burst for our port, at its end. The call
   is there when the control decoded (we open with `FROM`). The S/N is
-  always the last word. The burst's mode isn't given.
+  always the last word. The burst's mode isn't given here; since Data2G
+  PR #455 it comes on the KISS port ("The mode heard").
 - `BCAST n LOST k`: frames of that burst lost. "At least": see Loss.
 - `BCAST * MISSED submode n_cw [snr]`: a header with nothing else
   decoded. It may be another group's, and only outside a session.
@@ -282,6 +286,39 @@ instead of every band's preamble and every FSK grid. FM has none.
   the caller polls every 15 to 30 s (`KEEPALIVE_S`). With nothing heard
   from the partner for 90 s (`LINK_LOST_S`) the session is lost.
 
+## The mode heard
+
+Data2G PR #455 (open at e2e9275, 2026-12-07; issue #454) tells a KISS
+client the mode each heard burst came in, which `BCAST HEARD` never
+says. The host knows it (the burst header carries the submode, as
+`MISSED` shows), and `docs/broadcast.md` §5 has the details:
+
+- A client asks with SetHardware `RXMODE ON` on any port (`RXMODE OFF`
+  stops it), per connection, read as `REFS ON` is: exactly the two
+  words, case folded. As hex: `C0 06 52 58 4D 4F 44 45 20 4F 4E C0`.
+- Each burst with a frame for a KISS port then sends that client an
+  RXMODE frame ahead of its frames: SetHardware on port 0, subcommand
+  byte `0x12`, then the ASCII text `RXMODE mode`, the mode named as
+  `MODES` names it. Every frame up to the next RXMODE frame came in it.
+- With `REFS ON` too: the burst's REF frame, then its RXMODE frame,
+  then its frames. Bursts with no frame for us (ARQ, CQ, another
+  group's, or every frame lost) send none.
+- A later host may add words after the mode: a client reads the second
+  word and skips the rest.
+- A host without it logs `RXMODE ON` as a SetHardware it doesn't know,
+  and its client never gets an RXMODE frame.
+
+Ragtime sends `RXMODE ON` beside `REFS ON` once `BCAST PORT` comes
+(`link::kissEncodeRxMode`). `HostLink` keeps the mode of the last RXMODE
+frame, clears it at each REF frame (so a burst from a host that sent no
+RXMODE never takes the one before's), and puts it on each Heard event
+(`Event::rxMode`). `BroadcastChat` gives it to the rows that burst
+makes: a line, a Ping, a roll call heard. Session bursts aren't KISS,
+so a ragchew partner's gear stays unknown, and a line rebuilt from
+parity came in no burst of its own, so it has none either. The path log
+keeps no mode for a broadcast heard yet: the `HEARD` line comes on the
+command port and the frames on the KISS port, in no fixed order.
+
 ## Hands
 
 Data2G PR #146 (merged at e09e19d, 2026-11-11) adds the Hand, the D2G
@@ -415,7 +452,6 @@ payload, which Jeff has decided for Ragtime (2026-11-08).
 - `TXPOWER` back to the station's own level when the client goes, as
   `TIMEOUT` is (asked in the PR #122 review), so a Ragtime that quits
   doesn't leave the next client a level it set.
-- The mode on `BCAST HEARD` (the path log's mode column).
 - A dial report from the host's own rig control.
 - A 200 Hz session cap.
 - The 10-minute forced CW ID made to wait for a Hand or an open window

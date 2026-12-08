@@ -354,6 +354,8 @@ private:
     // The receive filter's width, for the gearshift's S-meter axis.
     std::optional<double> filterWidthHz() const;
     void gearChanged();
+    // A station's gear clicked in the Broadcast tab: ours from now on.
+    void adoptGear(const std::string& mode);
     void showGear();
     // Auto's path S/N: the weakest station heard lately
     // (Stations::weakestPath).

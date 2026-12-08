@@ -60,7 +60,7 @@ std::vector<uint16_t> tagsWritten(HostLink& link, int port, std::vector<std::vec
     std::vector<uint16_t> tags;
     for (const KissFrame& f : kiss)
     {
-        if (f.command == KISS_SETHARDWARE) continue;   // REFS ON, as the ports come up
+        if (f.command == KISS_SETHARDWARE) continue;   // REFS ON and RXMODE ON, as the ports come up
         CHECK(f.command == KISS_ACKMODE && f.port == port && f.payload.size() >= 2);
         if (f.payload.size() < 2) continue;
         tags.push_back((uint16_t)((f.payload[0] << 8) | f.payload[1]));
@@ -96,10 +96,12 @@ HostLink opened(uint64_t nowMs, bool narrow = false)
     answers += "OK\r";
     say(link, answers, nowMs);
     link.takeEvents();
-    // KISS P and REFS ON went as the ports came up.
+    // KISS P, REFS ON and RXMODE ON went as the ports came up.
     std::vector<uint8_t> up = {0xC0, KISS_PERSIST, HostLink::KISS_P, 0xC0};
     std::vector<uint8_t> refs = kissEncodeRefs(true);
     up.insert(up.end(), refs.begin(), refs.end());
+    std::vector<uint8_t> rxmode = kissEncodeRxMode(true);
+    up.insert(up.end(), rxmode.begin(), rxmode.end());
     CHECK(link.takeKissOutput() == up);
     return link;
 }
@@ -255,6 +257,8 @@ void testPlainKiss()
     std::vector<uint8_t> up = {0xC0, KISS_PERSIST, HostLink::KISS_P, 0xC0};
     std::vector<uint8_t> refs = kissEncodeRefs(true);
     up.insert(up.end(), refs.begin(), refs.end());
+    std::vector<uint8_t> rxmode = kissEncodeRxMode(true);
+    up.insert(up.end(), rxmode.begin(), rxmode.end());
     CHECK(link.takeKissOutput() == up);
 }
 
@@ -940,6 +944,49 @@ void testBurstsThatYield()
     CHECK(link.burstState(chat2) == BurstState::Sending);
 }
 
+// The mode heard (Data2G PR #455): an RXMODE frame names the mode of the
+// frames after it, and the next burst's REF clears it.
+void testRxMode()
+{
+    HostLink link = opened(0);
+    auto setHardware = [](uint8_t sub, const std::string& text) {
+        std::vector<uint8_t> payload{sub};
+        payload.insert(payload.end(), text.begin(), text.end());
+        return kissEncodeSetHardware(0, payload);
+    };
+    auto add = [](std::vector<uint8_t>& to, const std::vector<uint8_t>& more) {
+        to.insert(to.end(), more.begin(), more.end());
+    };
+    // A host from before it: no RXMODE frame, no mode.
+    std::vector<uint8_t> in = kissEncode(2, {1});
+    link.kissBytes(in.data(), in.size(), 10);
+    std::vector<HostLink::Event> events = link.takeEvents();
+    CHECK(events.size() == 1 && events[0].type == Type::Heard && events[0].rxMode.empty());
+
+    // REF, RXMODE, then the burst's frames, all in the mode named; later
+    // words are a later host's, and skipped.
+    in = setHardware(KISS_REF, "REF 3 10.00 0.0 1.0");
+    add(in, setHardware(KISS_RXMODE, "RXMODE n10-qpsk-r1/3 something more"));
+    add(in, kissEncode(2, {1, 2}));
+    add(in, kissEncode(2, {3}));
+    link.kissBytes(in.data(), in.size(), 20);
+    events = link.takeEvents();
+    CHECK_EQ(events.size(), (size_t)2);
+    for (const auto& e : events) CHECK(e.type == Type::Heard && e.rxMode == "n10-qpsk-r1/3");
+
+    // The next burst's REF with no RXMODE (an older host's, or a burst
+    // with nothing for us before it): no mode carried over.
+    in = setHardware(KISS_REF, "REF 4 20.00 0.0 1.0");
+    add(in, kissEncode(2, {4}));
+    link.kissBytes(in.data(), in.size(), 30);
+    events = link.takeEvents();
+    CHECK(events.size() == 1 && events[0].type == Type::Heard && events[0].rxMode.empty());
+
+    CHECK_EQ(parseRxMode("RXMODE qpsk-r1/5"), std::string("qpsk-r1/5"));
+    CHECK_EQ(parseRxMode("RXMODE"), std::string());
+    CHECK_EQ(parseRxMode("REF 1 2 3 4"), std::string());
+}
+
 // Hands (Data2G PR #146): references, a Hand sent, net control's window.
 void testHands()
 {
@@ -1280,6 +1327,7 @@ int main()
     testNothingWithoutTheHost();
     testWhatIsGoingOut();
     testSnippets();
+    testRxMode();
     testHands();
     testOneWindowAndHandsHold();
     return ragtime_test::finish();

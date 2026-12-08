@@ -658,6 +658,7 @@ void BroadcastChat::answerRollCall(const protocol::Record& record, const protoco
     row.round = roll.round;
     row.rollChannels = roll.channels;
     row.dialHz = dialHz_;
+    row.mode = heardMode_;
     row.answer = Message::Answer::NotAnswered;
     auto add = [&](const std::string& why) {
         row.answerWhy = why;
@@ -1001,6 +1002,7 @@ void BroadcastChat::onPing(const protocol::Record& record, const protocol::Ping&
     m.atMs = nowMs;
     m.state = State::Queued;
     m.pingNumber = ping.number;
+    m.mode = heardMode_;
     m.weHear = recentSnr(from, nowMs);
     due.row = m.id;
     messages_.push_back(std::move(m));
@@ -1388,12 +1390,16 @@ std::vector<protocol::Record> BroadcastChat::onEvent(const Event& event, uint64_
         case Event::Type::Heard:
         {
             if (!protocol::decodeFrame(event.frame, heard) && heard.empty()) foreign_++;
+            // The rows it makes carry the gear it came in, when the host
+            // says (Data2G PR #455).
+            heardMode_ = event.rxMode;
             for (const protocol::Record& r : heard)
             {
                 onRecord(r, nowMs);
                 if (const protocol::RollCall* roll = r.as<protocol::RollCall>())
                     answerRollCall(r, *roll, event.handRef, nowMs);
             }
+            heardMode_.clear();
             flushAcks(std::string(), nowMs);
             break;
         }
@@ -1477,6 +1483,7 @@ void BroadcastChat::onRecord(const protocol::Record& record, uint64_t nowMs)
         m.time = record.header.time;
         m.atMs = nowMs;
         m.state = State::Heard;
+        m.mode = heardMode_;
         auto at = placeFor(m);
         if (log_ != nullptr) log_->added(m, at != messages_.end() ? at->id : 0);
         Message& line = *messages_.insert(at, std::move(m));

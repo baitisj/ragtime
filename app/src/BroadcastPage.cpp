@@ -356,6 +356,15 @@ protected:
             owner_->CallAfter([owner, call, hz, width]() { owner->onFollow_(call, hz, width); });
             return;
         }
+        if (href == "gear")
+        {
+            // A station's gear: ours from now on.
+            if (m->mode.empty() || m->ours || !owner_->onAdoptGear_) return;
+            std::string mode = m->mode;
+            BroadcastPage* owner = owner_;
+            owner_->CallAfter([owner, mode]() { owner->onAdoptGear_(mode); });
+            return;
+        }
         if (href == "pastpicture")
         {
             if (m->path.empty() || !owner_->onViewPast_) return;
@@ -404,11 +413,9 @@ protected:
         Mark mark = owner_->sealMark_ && !m->past ? owner_->sealMark_(*m).mark : Mark::None;
         wxString badge = badgeFor(*m, mark, this);
         // On the right, the gear it went (or goes) in, by its short name
-        // (Jeff, 2026-10-24: in place of the state's words).
-        wxString gear;
-        if (!m->mode.empty())
-            gear << "<font" << colour(secondaryText()) << ">"
-                 << htmlEscape(owner_->nameMode_ ? owner_->nameMode_(m->mode) : m->mode) << "</font>";
+        // (Jeff, 2026-10-24: in place of the state's words); a station's,
+        // the gear it came in, as a link that adopts it.
+        wxString gear = gearCell(*m, picked, colour(secondaryText()));
 
         wxString html;
         html << "<table width=\"100%\" cellspacing=\"0\" cellpadding=\"2\"><tr>"
@@ -468,6 +475,18 @@ private:
         return html;
     }
 
+    // The right-hand column: the gear a line went or came in, by its short
+    // name. Ours, and what came before Ragtime last closed, in grey; a
+    // station's heard now, in the gear its host says it came in (Data2G PR
+    // #455), as a link that puts us in that gear (Jeff, 2026-12-07).
+    wxString gearCell(const Message& m, bool picked, const wxString& font) const
+    {
+        if (m.mode.empty()) return wxString();
+        wxString name = htmlEscape(owner_->nameMode_ ? owner_->nameMode_(m.mode) : m.mode);
+        if (!m.ours && !m.past && owner_->onAdoptGear_) return htmlLink("gear", name, picked);
+        return "<font" + font + ">" + name + "</font>";
+    }
+
     wxString pingItem(const Message& m, bool picked) const
     {
         wxString font = picked ? wxString() : " color=\"" + htmlColour(secondaryText()) + "\"";
@@ -501,10 +520,7 @@ private:
                     break;
             }
         }
-        wxString gear;
-        if (!m.mode.empty())
-            gear << "<font" << font << ">"
-                 << htmlEscape(owner_->nameMode_ ? owner_->nameMode_(m.mode) : m.mode) << "</font>";
+        wxString gear = gearCell(m, picked, font);
         wxString html;
         html << "<table width=\"100%\" cellspacing=\"0\" cellpadding=\"2\"><tr>"
              << "<td width=\"" << BADGE_ROOM << "\" valign=\"top\">" << badge << "</td>"
@@ -776,7 +792,14 @@ BroadcastPage::BroadcastPage(wxWindow* parent, const BroadcastChat& chat)
             else
             {
                 tip = wxDateTime((time_t)m->time).FormatISOCombined(' ') + wxString::Format(_(", item %u"), m->seq);
-                if (!m->mode.empty()) tip += ", " + wxString::FromUTF8(nameMode_ ? nameMode_(m->mode) : m->mode);
+                if (!m->mode.empty())
+                {
+                    const wxString name = wxString::FromUTF8(nameMode_ ? nameMode_(m->mode) : m->mode);
+                    if (m->ours || m->past || !onAdoptGear_)
+                        tip += ", " + name;
+                    else
+                        tip += "\n" + wxString::Format(_("Heard in %s. Click %s on the right to send in it too."), name, name);
+                }
                 if (m->edited && !m->firstText.empty())
                     tip += "\n" + wxString::Format(m->ours ? _("Edited before its seal. First sent as: %s")
                                                             : _("Edited before its seal. First heard as: %s"),

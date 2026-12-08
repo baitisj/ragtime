@@ -70,6 +70,11 @@
 //   or an open window holds the group's bursts. A Hand lasts setHandMs
 //   (0 in tests, 10560 on the bench). With setHands(false), a host from
 //   before it: no REF, and HAND is WRONG.
+// - The mode heard, as data2g-host since Data2G PR #455: to a KISS
+//   client that sent SETHARDWARE "RXMODE ON", an RXMODE frame ("RXMODE
+//   mode", the sender's mode) ahead of each group burst's frames, after
+//   its REF frame. With setRxModes(false), a host from before it, which
+//   ignores RXMODE ON.
 // - With setPlainKiss, a KISS modem that isn't Data2G, as Mercury 1.9.24
 //   is (read from its source): DATA2G ON, BCAST OPEN, BCAST MODE, HAND,
 //   TIMEOUT and TXPOWER are WRONG, MODES answers "MODE 1 DATAC3" and OK.
@@ -145,6 +150,7 @@ public:
     // Hands and REF lines, as data2g-host since Data2G PR #146 (off: as
     // before it). A Hand keys the radio this long.
     void setHands(bool on) { hands_ = on; }
+    void setRxModes(bool on) { rxModes_ = on; }
     void setHandMs(int ms) { handMs_ = ms; }
     // How far off this host's bursts land as the others hear them, Hz:
     // their REF lines' offset.
@@ -308,6 +314,8 @@ private:
     bool hands_ = true;
     bool handClient_ = false;   // the command client sent a HAND command
     bool refsOn_ = false;       // the KISS client sent REFS ON
+    bool rxModes_ = true;       // a host since Data2G PR #455
+    bool rxModeOn_ = false;     // the KISS client sent RXMODE ON
     bool narrow_ = false;       // BW500
     int handMs_ = 0;
     double offsetHz_ = 0.0;

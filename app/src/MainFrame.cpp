@@ -968,6 +968,7 @@ void MainFrame::buildLayout()
     broadcast_->onCallsign([this](const std::string& call) { openSession(call); },
                            [this](const std::string& call) { return knownStation(call); });
     broadcast_->onGear([this]() { showGearshift(); });
+    broadcast_->onAdoptGear([this](const std::string& mode) { adoptGear(mode); });
     broadcast_->nameModes([this](const std::string& mode) { return gearshift_.shortName(mode); });
     broadcast_->sealMarks(
         [this](const broadcast::Message& m) {
@@ -4778,6 +4779,50 @@ void MainFrame::gearChanged()
     // limits data2g-host. That is the 500 Hz switch's job (setNarrow).
     saveGearshift(gearshift_);
     showGear();
+}
+
+void MainFrame::adoptGear(const std::string& mode)
+{
+    // The gear a station's line came in (Data2G PR #455), picked as the
+    // gearshift's Any mode picks one: Auto goes off, and the choice holds
+    // until another gear is picked.
+    const std::string name = gearshift_.shortName(mode);
+    const link::ModeInfo* info = nullptr;
+    for (const link::ModeInfo& m : link_.modes())
+    {
+        if (m.name == mode) info = &m;
+    }
+    if (info == nullptr)
+    {
+        note_ = subst(tr("data2g-host doesn't offer {0} ({1}), so we can't send in it"), {name, mode});
+        showStatus();
+        return;
+    }
+    if (gearshift_.narrowOnly() && info->bandwidthHz > 500)
+    {
+        note_ = subst(tr("{0} is {1} Hz wide: turn off the 500 Hz switch to send in it"),
+                      {name, std::to_string(info->bandwidthHz)});
+        showStatus();
+        return;
+    }
+    // The gearshift's width only picks the modes gears come from: widen it
+    // to take this one.
+    if (info->bandwidthHz > gearbox::widthCapHz(gearshift_.width()))
+    {
+        for (gearbox::Width w : gearbox::ALL_WIDTHS)
+        {
+            if (gearbox::widthCapHz(w) >= info->bandwidthHz || w == gearbox::Width::Hz2400)
+            {
+                gearshift_.setWidth(w);
+                break;
+            }
+        }
+    }
+    const bool inEffect = gearshift_.selectMode(mode);
+    gearChanged();
+    note_ = inEffect ? subst(tr("Sending in {0} from now on (Auto is off)"), {name})
+                     : subst(tr("{0} isn't on the gearshift's map, so broadcasts stay in the gear they were in"), {name});
+    showStatus();
 }
 
 void MainFrame::showGear()

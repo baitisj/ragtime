@@ -6,8 +6,8 @@
 //
 // What it does:
 // - Opening: MYCALL, CHAT ON, DATA2G ON, LISTEN, BW500 or BW2300, BCAST
-//   OPEN D2G FROM <call>, then MODES; KISS P and REFS ON on the KISS
-//   port once BCAST PORT comes. DATA2G ON (Data2G PR #118) asks for
+//   OPEN D2G FROM <call>, then MODES; KISS P, REFS ON and RXMODE ON on
+//   the KISS port once BCAST PORT comes. DATA2G ON (Data2G PR #118) asks for
 //   host byte offsets in CLEANTXBUFFER's answers; a host from before it
 //   answers WRONG, which is not refused, and sessions there go without
 //   cuts. Once the host takes it, TIMEOUT and TXPOWER (Data2G PR #122)
@@ -175,6 +175,10 @@ public:
         // a host since Data2G PR #146 (the KISS port's REF frame before it).
         std::optional<HandRef> handRef;
         uint64_t handPayload = 0;   // HandHeard: its 63 bits
+        // Heard: the mode the frame's burst came in, from a host since
+        // Data2G PR #455 (the KISS port's RXMODE frame before it); empty
+        // from an older host.
+        std::string rxMode;
     };
 
     // A broadcast written to the host but not sent is given up after this
@@ -517,6 +521,7 @@ private:
     bool modeAsked_ = false;            // BCAST MODE sent for the current burst, not yet answered
     bool listenAsked_ = false;          // HAND LISTEN sent for the current burst, not yet answered
     std::optional<HandRef> kissRef_;    // the burst the KISS port's next frames came in
+    std::string kissMode_;              // the mode the KISS port's next frames came in (RXMODE)
     // The window the host took HAND LISTEN for. The host gives an armed
     // listen up after HAND_ARM_EXPIRE_S if its burst hasn't gone by then
     // (it was busy, or held by a ragchew), with a HAND END that is not a

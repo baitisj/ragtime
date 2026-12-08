@@ -103,6 +103,20 @@ five ticks at 16, 80, 400, 2000 and 10000 bit/s (`gearbox::dialPosition`),
 and the Data2G name, speed, S/N and width in its tooltip. The connection
 bar keeps only the `500 Hz` switch. FSK, PSK and the rest show only in the popup.
 
+## Another station's gear
+
+From a data2g-host with Data2G PR #455, each line, ping and roll call
+heard in the Broadcast tab shows on the right the gear it came in, by
+its short name, as our own lines show the gear they went in
+(DATA2G.md, "The mode heard"). A station's gear is a blue link: a click
+puts us in it, as picking it under Any mode in the popup would (Auto
+goes off, and the choice holds until another gear is picked;
+`MainFrame::adoptGear`, Jeff 2026-12-07). The width chips widen to take
+it if they must; with the 500 Hz switch on, a wider mode isn't taken,
+and the status bar says why. Lines from before Ragtime last closed keep
+their gear in grey, with no link. From an older host, heard lines show
+no gear.
+
 ## How the gears are chosen
 
 For each width cap and path:
