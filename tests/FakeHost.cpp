@@ -566,6 +566,7 @@ void FakeHost::serviceKiss()
     {
         kissDecoder_.reset();
         refsOn_ = false;
+        rxModeOn_ = false;
     }
     if (kiss_.in.empty()) return;
     std::vector<KissFrame> frames;
@@ -594,6 +595,7 @@ void FakeHost::serviceKiss()
         {
             std::string text(f.payload.begin(), f.payload.end());
             if (hands_ && (text == "REFS ON" || text == "REFS OFF")) refsOn_ = text == "REFS ON";
+            if (rxModes_ && (text == "RXMODE ON" || text == "RXMODE OFF")) rxModeOn_ = text == "RXMODE ON";
             continue;
         }
         if (f.port != groupPort_ || !groupOpen_) continue;
@@ -742,6 +744,14 @@ void FakeHost::finishBurst()
                           && std::uniform_real_distribution<double>(0.0, 1.0)(h->lossRandom_) < h->headerLoss_;
         h->reply("BCAST " + std::to_string(h->groupPort_) + " HEARD" + (headerLost ? std::string() : " " + from_)
                  + (h->reportsSnr_ ? h->snrSuffix(dB) : std::string()));
+        // The mode it came in, ahead of its frames (Data2G PR #455).
+        if (h->rxModeOn_)
+        {
+            std::string text = "RXMODE " + mode_;
+            std::vector<uint8_t> payload{KISS_RXMODE};
+            payload.insert(payload.end(), text.begin(), text.end());
+            h->writeTo(h->kiss_, kissEncodeSetHardware(0, payload));
+        }
         for (const Tagged* t : heard) h->writeTo(h->kiss_, kissEncode(h->groupPort_, t->frame));
     }
     for (const Tagged& t : burst)

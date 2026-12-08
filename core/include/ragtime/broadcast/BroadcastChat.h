@@ -154,7 +154,9 @@ struct Message
     uint64_t atMs = 0;          // when we made or heard it
     State state = State::Heard;
     uint64_t burst = 0;         // ours: HostLink's burst id
-    std::string mode;           // the mode it went (or is going) out in, when known
+    std::string mode;           // the mode it went (or is going) out in, when known;
+                                // a heard row's, the mode it came in, from a host
+                                // since Data2G PR #455
     // A broadcast file's card rather than a message: BroadcastFiles' id
     // for it, with text the file's name. 0 for a file line from the log.
     uint64_t file = 0;
@@ -661,6 +663,7 @@ private:
     std::set<uint64_t> armed_;                      // bursts whose window the host took
     CallFinder callFinder_;
     uint64_t dialHz_ = 0;                           // setDial's, 0 when not known
+    std::string heardMode_;                         // the mode of the burst being read, while its records are
     std::function<bool()> pluginHandWaiting_;
     std::function<bool()> pluginWindowOpen_;
 

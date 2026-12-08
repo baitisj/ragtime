@@ -98,6 +98,9 @@ public:
     // Send pressed: true when the text went, and the line is cleared.
     void onSend(std::function<bool(const std::string& typed)> fn) { onSend_ = std::move(fn); }
     void onGear(std::function<void()> fn) { onGear_ = std::move(fn); }
+    // A station's gear clicked on the right of its line: send in that
+    // mode (Data2G's name) from now on.
+    void onAdoptGear(std::function<void(const std::string& mode)> fn) { onAdoptGear_ = std::move(fn); }
     void onCancel(std::function<void(uint64_t id)> fn) { onCancel_ = std::move(fn); }
     void onResend(std::function<void(uint64_t id)> fn) { onResend_ = std::move(fn); }
     // Fixing a line of ours before its seal (docs/PROTOCOL.md, "Edits"):
@@ -280,6 +283,7 @@ private:
 
     std::function<bool(const std::string&)> onSend_;
     std::function<void()> onGear_;
+    std::function<void(const std::string&)> onAdoptGear_;
     std::function<void(uint64_t)> onCancel_, onResend_;
     std::function<void(wxMenu&, const std::string&)> onLineMenu_;
     std::function<EditResult(uint64_t, const std::string&)> onEdit_;

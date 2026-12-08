@@ -39,6 +39,7 @@ constexpr uint8_t KISS_ACKMODE = 0x0C;
 constexpr uint8_t KISS_PERSIST = 0x02;      // KISS P: one byte, a slot taken with probability (P + 1) / 256
 constexpr uint8_t KISS_SETHARDWARE = 0x06;  // data2g-host's subcommands: a first byte 0x20-0x7E is text
 constexpr uint8_t KISS_REF = 0x11;          // SETHARDWARE subcommand, host to app: a heard burst's REF line
+constexpr uint8_t KISS_RXMODE = 0x12;       // SETHARDWARE subcommand, host to app: "RXMODE mode", the mode the frames after it came in
 
 // A data frame for a KISS port (0 to 15).
 std::vector<uint8_t> kissEncode(int port, const std::vector<uint8_t>& data);
@@ -53,6 +54,14 @@ std::vector<uint8_t> kissEncodeCommand(int port, uint8_t command, uint8_t value)
 // REF frame (SETHARDWARE, subcommand KISS_REF, then the REF line's text)
 // ahead of that burst's frames (Data2G PR #146, docs/DATA2G.md "Hands").
 std::vector<uint8_t> kissEncodeRefs(bool on);
+// SETHARDWARE "RXMODE ON" (or OFF) on port 0: from then on, on this
+// connection, the host sends an RXMODE frame (SETHARDWARE, subcommand
+// KISS_RXMODE, then "RXMODE mode") ahead of each heard burst's frames,
+// after its REF frame (Data2G PR #455, docs/DATA2G.md "The mode heard").
+std::vector<uint8_t> kissEncodeRxMode(bool on);
+// The mode an RXMODE frame's text names ("RXMODE qpsk-r1/5", more words
+// may follow in a later host); empty when it isn't one.
+std::string parseRxMode(const std::string& text);
 // A SETHARDWARE frame with this payload (a subcommand byte, or text).
 std::vector<uint8_t> kissEncodeSetHardware(int port, const std::vector<uint8_t>& payload);
 

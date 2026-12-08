@@ -191,6 +191,8 @@ the band's noise from the rig's S-meter, with an axis on the right
 saying what each gear's station reads on your S-meter; the blue
 shading is "under the needle", stations you can copy but the S-meter
 can't show.
+A line heard shows on the right the gear it came in (from a
+data2g-host with Data2G PR #455); click it to send in that gear too.
 
 ![The gearshift](docs/images/readme/gearshift.png)
 

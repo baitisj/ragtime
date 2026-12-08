@@ -88,6 +88,10 @@ void HostLink::groupOpened(int port)
         // #146); a host from before it reads no command it knows.
         std::vector<uint8_t> refs = kissEncodeRefs(true);
         kissOut_.insert(kissOut_.end(), refs.begin(), refs.end());
+        // ... and the mode it came in (Data2G PR #455); a host from
+        // before it logs the command and sends no RXMODE frames.
+        std::vector<uint8_t> rxmode = kissEncodeRxMode(true);
+        kissOut_.insert(kissOut_.end(), rxmode.begin(), rxmode.end());
     }
     groupPort_ = port;
     Event e;
@@ -185,6 +189,7 @@ void HostLink::commandDown(uint64_t nowMs)
     listenAsked_ = false;
     window_.reset();
     kissRef_.reset();
+    kissMode_.clear();
     handsSeen_ = false;
     handsMissing_ = false;
     modesComing_.clear();
@@ -282,14 +287,23 @@ void HostLink::kissBytes(const uint8_t* bytes, size_t length, uint64_t nowMs)
         else if (frame.command == KISS_SETHARDWARE)
         {
             // A REF frame: the frames after it, up to the next, are its burst's.
+            // Its RXMODE frame, from a host since Data2G PR #455, comes
+            // after it, so a REF clears the mode: a burst with nothing for
+            // us (ARQ, CQ) has a REF and no RXMODE.
             if (!frame.payload.empty() && frame.payload[0] == KISS_REF)
             {
+                kissMode_.clear();
                 kissRef_ = parseHandRef(std::string(frame.payload.begin() + 1, frame.payload.end()));
                 if (kissRef_)
                 {
                     handsSeen_ = true;
                     handsMissing_ = false;
                 }
+            }
+            // An RXMODE frame: the frames after it, up to the next, came in this mode.
+            else if (!frame.payload.empty() && frame.payload[0] == KISS_RXMODE)
+            {
+                kissMode_ = parseRxMode(std::string(frame.payload.begin() + 1, frame.payload.end()));
             }
         }
         else if (frame.port == groupPort_ && !frame.payload.empty())
@@ -298,6 +312,7 @@ void HostLink::kissBytes(const uint8_t* bytes, size_t length, uint64_t nowMs)
             e.type = Event::Type::Heard;
             e.frame = std::move(frame.payload);
             e.handRef = kissRef_;
+            e.rxMode = kissMode_;
             emit(std::move(e));
         }
     }

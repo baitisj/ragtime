@@ -218,8 +218,9 @@ one.
 **Ping** (`0x12`), on the group: to (the station asked, packed), number
 (2 bytes, the sender's own count, so a Pong names its Ping), mode (a
 short string: the Data2G mode the Ping goes in, as `MODES` names it;
-empty for the group's). `BCAST HEARD` doesn't say a burst's mode, so the
-Ping carries it.
+empty for the group's). `BCAST HEARD` doesn't say a burst's mode (only
+a host with Data2G PR #455 tells it, on the KISS port), so the Ping
+carries it.
 
 **Pong** (`0x13`): to (the Ping's sender), number (2, the Ping's), S/N
 (1 byte: the S/N the answering host gave for the Ping's burst, in

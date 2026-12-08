@@ -140,6 +140,20 @@ std::vector<uint8_t> kissEncodeRefs(bool on)
     return kissEncodeSetHardware(0, std::vector<uint8_t>(text.begin(), text.end()));
 }
 
+std::vector<uint8_t> kissEncodeRxMode(bool on)
+{
+    std::string text = on ? "RXMODE ON" : "RXMODE OFF";
+    return kissEncodeSetHardware(0, std::vector<uint8_t>(text.begin(), text.end()));
+}
+
+std::string parseRxMode(const std::string& text)
+{
+    std::istringstream in(text);
+    std::string word, mode;
+    if (!(in >> word) || word != "RXMODE" || !(in >> mode)) return std::string();
+    return mode;
+}
+
 void KissDecoder::feed(const uint8_t* bytes, size_t length, std::vector<KissFrame>& framesOut)
 {
     for (size_t i = 0; i < length; i++)

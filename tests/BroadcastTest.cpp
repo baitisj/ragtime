@@ -1344,9 +1344,47 @@ void testEdits()
     CHECK(a.chat.edit(ids[0], "now gone", "", now) == BroadcastChat::EditResult::Busy);
 }
 
+// A line heard carries the gear it came in when the host names it (Data2G
+// PR #455's RXMODE frame ahead of its burst's frames), and none from an
+// older host.
+void testHeardInAGear()
+{
+    End a("TEST1", "CN87"), b("TEST2", "FN31");
+    b.link.commandUp(now);
+    settle(a, b);
+    protocol::Numbering numbering("W1AW");
+    protocol::Text text;
+    text.text = "QST QST";
+    std::string rx = "RXMODE n10-qpsk-r1/3";
+    std::vector<uint8_t> sub{link::KISS_RXMODE};
+    sub.insert(sub.end(), rx.begin(), rx.end());
+    std::vector<uint8_t> in = link::kissEncodeSetHardware(0, sub);
+    std::vector<uint8_t> frame = link::kissEncode(GROUP_PORT, protocol::encodeFrame({numbering.record(text, 1792627200)}));
+    in.insert(in.end(), frame.begin(), frame.end());
+    b.link.kissBytes(in.data(), in.size(), now);
+    b.events();
+    CHECK_EQ(b.chat.messages().size(), (size_t)1);
+    CHECK_EQ(b.chat.messages().back().mode, std::string("n10-qpsk-r1/3"));
+    CHECK(!b.chat.messages().back().ours);
+
+    // The same host, a burst with no RXMODE before it (its REF clears the last).
+    std::string ref = "REF 2 1.00 0.0 1.0";
+    std::vector<uint8_t> refSub{link::KISS_REF};
+    refSub.insert(refSub.end(), ref.begin(), ref.end());
+    in = link::kissEncodeSetHardware(0, refSub);
+    text.text = "CQ CQ";
+    frame = link::kissEncode(GROUP_PORT, protocol::encodeFrame({numbering.record(text, 1792627210)}));
+    in.insert(in.end(), frame.begin(), frame.end());
+    b.link.kissBytes(in.data(), in.size(), now + 1000);
+    b.events();
+    CHECK_EQ(b.chat.messages().size(), (size_t)2);
+    CHECK(b.chat.messages().back().mode.empty());
+}
+
 int main()
 {
     testAddressee();
+    testHeardInAGear();
     testPhrasesTyped();
     testMessageBothWays();
     testAddressedAndAcknowledged();

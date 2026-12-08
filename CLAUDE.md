@@ -268,6 +268,18 @@ into the APK, so rebuild it after changing them.
   the floor modes a 1.6 s head). `MODES` airtimes include it, so Ragtime
   needs no change for it (docs/DATA2G.md, "Fronts"). Read with it:
   `REF ... LOST` (`HandRef::lost`) and `TXPOWER` topping out at 0 dB.
+- Data2G PR #455 (RXMODE, open 2026-12-07, read at e2e9275) tells a KISS
+  client each heard burst's mode. Ragtime speaks it ahead of the merge
+  (Jeff, 2026-12-07): `HostLink` sends `RXMODE ON` beside `REFS ON` and
+  puts the mode on each Heard event (`Event::rxMode`, cleared at each
+  REF), `BroadcastChat` gives it to the rows heard (lines, Pings, roll
+  calls), and the Broadcast tab shows a station's gear on the right as a
+  blue link that adopts it (`MainFrame::adoptGear`: Auto off, the
+  width chips widened if they must; with the 500 Hz switch on, a wider
+  mode is refused with a note). The fake hosts send it (`--no-rxmode`
+  for an older one), and the bots each chat in a gear of their own
+  (docs/DATA2G.md, "The mode heard"; GEARBOX.md, "Another station's
+  gear").
 - The dial, the path log and the watch list (2026-10-25): `core/src/radio/` (`DialReader`, which only ever
   asks rigctld `\chk_vfo`, `f`, while transmitting the meters
   `+l ALC`, `+l SWR` and `+l RFPOWER_METER_WATTS`, and between bursts
