@@ -260,6 +260,8 @@ private:
     // naming it when announce: the tune waits until the QSY has gone (or
     // QSY_WAIT_MS), as it goes on the frequency the net is on.
     void qsyTo(uint64_t hz, std::optional<bool> narrow, const std::string& how, bool announce);
+    // A heard QSY's Follow link clicked: asks first, then tunes there.
+    void followQsy(const std::string& call, uint64_t hz, ragtime::protocol::Status::Width width);
     // The QSY waiting is over: tune; why says what went wrong, or "".
     void finishQsy(const std::string& why);
     // A frequency picked on the dial: asks whether to send a QSY first.

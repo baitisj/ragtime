@@ -345,6 +345,17 @@ protected:
             owner_->CallAfter([owner, notice]() { owner->onNoticeOpened_(notice); });
             return;
         }
+        if (href == "follow")
+        {
+            // A heard QSY's Follow: MainFrame asks first, then tunes.
+            if (m->kind != Message::Kind::Note || m->qsyHz == 0 || !owner_->onFollow_) return;
+            std::string call = m->from;
+            uint64_t hz = m->qsyHz;
+            ragtime::protocol::Status::Width width = m->qsyWidth;
+            BroadcastPage* owner = owner_;
+            owner_->CallAfter([owner, call, hz, width]() { owner->onFollow_(call, hz, width); });
+            return;
+        }
         if (href == "pastpicture")
         {
             if (m->path.empty() || !owner_->onViewPast_) return;
@@ -444,6 +455,9 @@ private:
         std::string line = m.from.empty() ? m.text : m.from + " " + m.text;
         wxString name = noteName(m.appName, m.app != 0 && owner_->noticeOpens_ && owner_->noticeOpens_(m.app),
                                  picked);
+        // A heard QSY: follow the station there, when the rig can be tuned.
+        if (m.qsyHz != 0 && !m.ours && owner_->canFollow_ && owner_->canFollow_())
+            name << wxString::FromUTF8(" \xc2\xb7 ") << htmlLink("follow", _("Follow"), picked);
         wxString html;
         html << "<table width=\"100%\" cellspacing=\"0\" cellpadding=\"2\"><tr>"
              << "<td width=\"" << BADGE_ROOM << "\" valign=\"top\"></td>"

@@ -304,10 +304,14 @@ void testQrtAndQsy()
     const Message* ours = a.chat.messages().empty() ? nullptr : &a.chat.messages().back();
     CHECK(ours != nullptr && ours->kind == Message::Kind::Note && ours->ours &&
           ours->text == "QSY to 7.110 MHz (500 Hz)");
+    // Our own QSY's line offers nothing to follow.
+    CHECK(ours != nullptr && ours->qsyHz == 0);
     settle(a, b);
     const Message* heard = b.chat.messages().empty() ? nullptr : &b.chat.messages().back();
     CHECK(heard != nullptr && heard->kind == Message::Kind::Note && heard->from == "TEST1" &&
           heard->text == "QSY to 7.110 MHz (500 Hz)");
+    // A heard one keeps where the station went, for the Follow link.
+    CHECK(heard != nullptr && heard->qsyHz == 7110000 && heard->qsyWidth == protocol::Status::Width::Narrow);
     const broadcast::Station* s = b.stations.find("TEST1");
     CHECK(s != nullptr);
     if (s)

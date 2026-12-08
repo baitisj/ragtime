@@ -1024,6 +1024,10 @@ void MainFrame::buildLayout()
         if (plugins_) plugins_->openNotice(n);
     };
     broadcast_->onPluginNotice(noticeOpens, openNotice);
+    broadcast_->onFollowQsy([this] { return rig_ && rig_->canTune(); },
+                            [this](const std::string& call, uint64_t hz, protocol::Status::Width width) {
+                                followQsy(call, hz, width);
+                            });
     sessionPage_->onPluginNotice(noticeOpens, openNotice);
     broadcast_->pastPictures(
         [this](const std::string& path, const wxWindow* list, const wxString& href) {
@@ -3127,6 +3131,26 @@ bool MainFrame::dialPicked(uint64_t hz, std::optional<bool> narrow, const std::s
     }
     qsyTo(hz, narrow, how, answer == wxID_YES);
     return true;
+}
+
+void MainFrame::followQsy(const std::string& call, uint64_t hz, protocol::Status::Width width)
+{
+    // Ben K1PDX's idea (Jeff, 2026-12-07): a heard QSY's Follow link tunes
+    // there, but only once the operator says so, so a stray click never
+    // moves the rig.
+    if (!rig_ || !rig_->canTune()) return;
+    const std::optional<bool> narrow = width == protocol::Status::Width::Narrow ? std::optional<bool>(true)
+                                       : width == protocol::Status::Width::Wide ? std::optional<bool>(false)
+                                                                                 : std::nullopt;
+    wxRichMessageDialog ask(this,
+                            utf8(subst(tr("Follow {0} to {1}?\n\nThis tunes your rig there."),
+                                       {call, broadcast::qsyWhere(hz, width)})),
+                            _("Follow a QSY"), wxOK | wxCANCEL | wxCANCEL_DEFAULT | wxICON_QUESTION);
+    ask.SetOKCancelLabels(_("Follow"), _("Cancel"));
+    const bool canAnnounce = whyNoAnnounce().empty();
+    if (canAnnounce) ask.ShowCheckBox(_("Send a QSY of my own first, so the net knows I'm going too"), prefs_.askQsy);
+    if (ask.ShowModal() != wxID_OK) return;
+    qsyTo(hz, narrow, "follow " + call, canAnnounce && ask.IsCheckBoxChecked());
 }
 
 void MainFrame::changeFrequency()

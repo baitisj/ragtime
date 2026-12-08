@@ -195,6 +195,11 @@ struct Message
     // theirs: the roll call heard), shown in its line with its band
     // (issue #234). 0 when not known: no rig, or none on the Android app.
     uint64_t dialHz = 0;
+    // A heard QSY's note (Kind::Note, not ours): where the station went,
+    // for the line's Follow link (Ben K1PDX's idea, Jeff 2026-12-07).
+    // 0 on every other row.
+    uint64_t qsyHz = 0;
+    protocol::Status::Width qsyWidth = protocol::Status::Width::Unknown;
 
     // A text line's reactions (docs/PROTOCOL.md, "Reactions"): the
     // stations', one each, and ours, on the air or waiting to go.

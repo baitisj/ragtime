@@ -175,6 +175,16 @@ public:
         cardHtml_ = std::move(html);
         onCard_ = std::move(clicked);
     }
+    // A heard QSY's Follow link (Ben K1PDX's idea, Jeff 2026-12-07):
+    // whether it shows (the rig can be tuned), and the link clicked, with
+    // the station and where it went.
+    void onFollowQsy(std::function<bool()> can,
+                     std::function<void(const std::string& call, uint64_t hz, ragtime::protocol::Status::Width width)>
+                         follow)
+    {
+        canFollow_ = std::move(can);
+        onFollow_ = std::move(follow);
+    }
     void pastPictures(std::function<wxString(const std::string& path, const wxWindow* list, const wxString& href)> html,
                       std::function<void(const std::string& path)> view)
     {
@@ -285,6 +295,8 @@ private:
     std::function<wxString(uint64_t, const wxWindow*, const wxString&)> pictureHtml_;
     std::function<wxString(const std::string&, const wxWindow*, const wxString&)> pastPictureHtml_;
     std::function<void(const std::string&)> onViewPast_;
+    std::function<bool()> canFollow_;
+    std::function<void(const std::string&, uint64_t, ragtime::protocol::Status::Width)> onFollow_;
     std::function<bool(uint16_t)> noticeOpens_;
     std::function<void(const ragtime::plugin::Notice&)> onNoticeOpened_;
     std::function<wxString(uint64_t, bool, const wxWindow*)> cardHtml_;
