@@ -22,6 +22,7 @@ const char* const BCAST_PORT = "BCAST PORT";
 const char* const MODES = "MODES";
 const char* const SN = "SN";
 const char* const DATA2G = "DATA2G";
+const char* const IONHF = "IONHF";
 const char* const CLEAN = "CLEANTXBUFFER";
 const char* const TXPOWER = "TXPOWER";
 const char* const TIMEOUT = "TIMEOUT";
@@ -65,7 +66,7 @@ void HostLink::commandUp(uint64_t nowMs)
     std::string call = commandCallsign(settings_.callsign);
     sendLine("MYCALL " + call, OK, nowMs);
     sendLine("CHAT ON", OK, nowMs);
-    sendLine("DATA2G ON", DATA2G, nowMs);
+    sendLine("IONHF ON", IONHF, nowMs);
     sendLine(settings_.acceptSessions ? "LISTEN ON" : "LISTEN OFF", OK, nowMs);
     sendLine(settings_.narrow ? "BW500" : "BW2300", OK, nowMs);
     sendLine(std::string("BCAST OPEN ") + GROUP + " FROM " + call, BCAST_PORT, nowMs);
@@ -217,6 +218,7 @@ void HostLink::commandDown(uint64_t nowMs)
     }
     busy_ = false;
     data2g_ = false;
+    ionhf_ = false;
     bench_ = false;
     lastMode_.clear();
     lastDataMode_.clear();
@@ -409,6 +411,20 @@ void HostLink::answered(bool ok, uint64_t nowMs)
     }
 }
 
+void HostLink::extensionsTaken(uint64_t nowMs)
+{
+    data2g_ = true;
+    // Its own idle timeout first, then ours, if any.
+    sendLine(TIMEOUT, TIMEOUT, nowMs);
+    sendIdleTimeout(nowMs);
+    sendLine(TXPOWER, TXPOWER, nowMs);
+    // Does it do Hands (Data2G PR #146)? HAND CANCEL is always OK at a
+    // host that does, and a host from before answers WRONG, so a roll call
+    // needn't wait for a burst heard (issue #263). We have no Hand or
+    // window yet.
+    sendLine("HAND CANCEL", HAND_PROBE, nowMs);
+}
+
 void HostLink::onLine(const std::string& line, uint64_t nowMs)
 {
     CommandEvent c = parseCommandLine(line);
@@ -432,22 +448,18 @@ void HostLink::onLine(const std::string& line, uint64_t nowMs)
             Awaiting a = popAwaiting();
             // No SNR yet, or a host from before Data2G PR #98: nothing refused.
             if (a.answer == SN) break;
+            if (a.answer == IONHF)
+            {
+                ionhf_ = ok;
+                if (ok) extensionsTaken(nowMs);
+                else sendLine("DATA2G ON", DATA2G, nowMs);
+                break;
+            }
             // A host from before Data2G PR #118: no cuts, nothing refused.
             if (a.answer == DATA2G)
             {
                 data2g_ = ok;
-                if (ok)
-                {
-                    // Its own idle timeout first, then ours, if any.
-                    sendLine(TIMEOUT, TIMEOUT, nowMs);
-                    sendIdleTimeout(nowMs);
-                    sendLine(TXPOWER, TXPOWER, nowMs);
-                    // Does it do Hands (Data2G PR #146)? HAND CANCEL is
-                    // always OK at a host that does, and a host from before
-                    // answers WRONG, so a roll call needn't wait for a burst
-                    // heard (issue #263). We have no Hand or window yet.
-                    sendLine("HAND CANCEL", HAND_PROBE, nowMs);
-                }
+                if (ok) extensionsTaken(nowMs);
                 break;
             }
             if (a.answer == HAND_PROBE)

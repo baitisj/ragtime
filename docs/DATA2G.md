@@ -101,6 +101,12 @@ and broadcasts on port 0 with KISS without extensions instead
 command and data ports. data2g-host never refuses `BCAST OPEN`, so
 nothing changes on it.
 
+Ion HF (jesseforkum/ion-hf) takes the same commands, groups included,
+and `IONHF ON`, which is its `DATA2G ON`. Ragtime opens with `IONHF ON`
+where it used to send `DATA2G ON`; any other host answers it `WRONG`
+and is then sent `DATA2G ON`, so data2g-host and Mercury go on as
+before (`HostLink::ionhf`).
+
 Broadcast statuses reach a client only once it has sent a `BCAST`
 command:
 
