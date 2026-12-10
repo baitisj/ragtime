@@ -9,7 +9,7 @@
 //
 //   ragtime_fake_air [--bots N] [--airtime MS] [--call CALL] [--fade] [--rate BPS]
 //                    [--loss PCT] [--files] [--voice] [--voice-file FILE.sot] [--no-snr] [--no-cut]
-//                    [--no-reasons] [--no-hands] [--no-rxmode] [--lose-headers PCT] [--app-bot tictactoe|telautograph] [--plain-kiss [BYTES]]
+//                    [--no-reasons] [--no-hands] [--no-rxmode] [--lose-headers PCT] [--newer PCT] [--status-keys] [--app-bot tictactoe|telautograph] [--plain-kiss [BYTES]]
 //                    [--rig PORT [--dial HZ] [--dial-hop] [--rig-vfo] [--rig-yaesu] [--rig-no-tuner] [--rig-swr X]
 //                     [--rig-noise DB]] [--pskr PORT]
 //   ragtime_fake_air --replay FILE|FOLDER... [--from TIME] [--speed X]
@@ -32,7 +32,11 @@
 // share of the group frames they hear, so a Ragtime on them asks for
 // repairs; --lose-headers PCT has them lose that share of the headers of
 // the group bursts they hear, so the HEARD line names no call and the
-// station's SNR comes from its frames' Hand reference; --files has the first bot broadcast a short bulletin file a
+// station's SNR comes from its frames' Hand reference; --newer PCT has
+// them report that share as a later Data2G format they can't read (BCAST
+// NEWER, Data2G issue #468), and --status-keys puts key=value words at
+// the end of their HEARD, LOST and DROPPED lines, as that issue lets
+// data2g-host; --files has the first bot broadcast a short bulletin file a
 // minute in and every six minutes after. --voice has the last bot
 // broadcast a short voice message (a made-up clip, no speech) 40 s in and
 // every four minutes, and every bot answer a voice message sent to it in
@@ -1322,6 +1326,8 @@ int main(int argc, char** argv)
     bool fades = false;
     int lossPct = 0;
     int headerLossPct = 0;
+    int newerPct = 0;
+    bool statusKeys = false;
     bool share = false;
     bool voiceToo = false;
     int rate = 400;
@@ -1358,6 +1364,10 @@ int main(int argc, char** argv)
             lossPct = std::atoi(argv[++i]);
         else if (std::strcmp(argv[i], "--lose-headers") == 0 && i + 1 < argc)
             headerLossPct = std::atoi(argv[++i]);
+        else if (std::strcmp(argv[i], "--newer") == 0 && i + 1 < argc)
+            newerPct = std::atoi(argv[++i]);
+        else if (std::strcmp(argv[i], "--status-keys") == 0)
+            statusKeys = true;
         else if (std::strcmp(argv[i], "--voice-file") == 0 && i + 1 < argc)
             voiceClip = argv[++i];
         else if (std::strcmp(argv[i], "--app-bot") == 0 && i + 1 < argc
@@ -1415,7 +1425,7 @@ int main(int argc, char** argv)
         {
             std::fprintf(stderr, "usage: ragtime_fake_air [--bots N] [--airtime MS] [--call CALL] [--fade] "
                                  "[--rate BPS] [--loss PCT] [--files] [--voice] [--voice-file FILE.sot] "
-                                 "[--no-snr] [--no-cut] [--no-reasons] [--no-hands] [--no-rxmode] [--lose-headers PCT] [--app-bot tictactoe|telautograph] [--plain-kiss [BYTES]] "
+                                 "[--no-snr] [--no-cut] [--no-reasons] [--no-hands] [--no-rxmode] [--lose-headers PCT] [--newer PCT] [--status-keys] [--app-bot tictactoe|telautograph] [--plain-kiss [BYTES]] "
                                  "[--rig PORT [--dial HZ] [--dial-hop] [--rig-vfo] [--rig-yaesu] [--rig-no-tuner] [--rig-swr X] "
                                  "[--rig-noise DB]] [--pskr PORT]\n"
                                  "       ragtime_fake_air --replay FILE|FOLDER... [--from 2026-10-25T16:20] "
@@ -1463,6 +1473,8 @@ int main(int argc, char** argv)
         h->setIdleBroadcastMs(3000);
         h->setLoss(std::min(100, std::max(0, lossPct)) / 100.0);
         h->setHeaderLoss(std::min(100, std::max(0, headerLossPct)) / 100.0);
+        h->setNewer(std::min(100, std::max(0, newerPct)) / 100.0);
+        h->setStatusKeys(statusKeys);
         h->setReportsSnr(snr);
         h->setCuts(cuts);
         h->setReasons(reasons);

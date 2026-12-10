@@ -1255,6 +1255,10 @@ void MainFrame::onHostEvents(const std::vector<Event>& events)
             case Event::Type::HeardFrom:
                 heardBurst(e.text, e.snr, now);
                 break;
+            case Event::Type::Newer:
+                // Unreadable, but the station is there and its path real.
+                if (!e.text.empty()) heardBurst(e.text, e.snr, now);
+                break;
             case Event::Type::SessionSnr:
                 stations_.heard(e.peer, now, e.snr);
                 logPath(e.peer, e.snr, true, now);

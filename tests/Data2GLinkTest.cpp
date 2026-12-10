@@ -126,6 +126,47 @@ void testCommandLines()
     CHECK_EQ(lines.size(), (size_t)2);
 }
 
+// Data2G issue #468: BCAST status lines may end in key=value words, and a
+// word or key we don't know is ignored.
+void testBcastKeys()
+{
+    using Type = CommandEvent::Type;
+    CommandEvent e = parseCommandLine("BCAST 3 HEARD K2XYZ 12.5 mode=qpsk-r1/2");
+    CHECK(e.type == Type::BcastHeard && e.number == 3 && e.text == "K2XYZ" && e.snr && *e.snr == 12.5);
+    // No call: the SNR is still the last positional word, never a call.
+    e = parseCommandLine("BCAST 3 HEARD 12.5 mode=qpsk-r1/2 later_key=x");
+    CHECK(e.type == Type::BcastHeard && e.text.empty() && e.snr && *e.snr == 12.5);
+    e = parseCommandLine("BCAST 3 HEARD K2XYZ mode=qpsk-r1/2");
+    CHECK(e.type == Type::BcastHeard && e.text == "K2XYZ" && !e.snr);
+    e = parseCommandLine("BCAST 3 LOST 2 mode=qpsk-r1/2");
+    CHECK(e.type == Type::BcastLost && e.count == 2);
+    e = parseCommandLine("BCAST 3 DROPPED 4 why=busy");
+    CHECK(e.type == Type::BcastDropped && e.count == 4);
+    e = parseCommandLine("BCAST * MISSED qpsk-r1/3 2 -4.0 key=1");
+    CHECK(e.type == Type::BcastMissed && e.count == 2 && e.snr && *e.snr == -4.0);
+    e = parseCommandLine("BCAST * MISSED qpsk-r1/3 2 key=1");
+    CHECK(e.type == Type::BcastMissed && e.count == 2 && !e.snr);
+    // An extra positional word still makes LOST and DROPPED unknown.
+    CHECK(parseCommandLine("BCAST 3 LOST 2 more").type == Type::Other);
+    // A key-looking word can't stand in for the status word.
+    CHECK(parseCommandLine("BCAST 3 mode=x HEARD").type == Type::Other);
+    // Words and keys we don't know.
+    CHECK(parseCommandLine("BCAST 3 SOMETHING K2XYZ 1.0 k=v").type == Type::Other);
+    CHECK(parseCommandLine("BCAST SOFT 3 LIST").type == Type::Other);
+
+    // NEWER: a burst in a format this host can't read.
+    e = parseCommandLine("BCAST 3 NEWER K2XYZ -4.5 ver=4");
+    CHECK(e.type == Type::BcastNewer && e.number == 3 && e.text == "K2XYZ" && e.snr && *e.snr == -4.5 &&
+          e.count == 4);
+    e = parseCommandLine("BCAST 3 NEWER K2XYZ 2.0");
+    CHECK(e.type == Type::BcastNewer && e.text == "K2XYZ" && e.count == 0);
+    e = parseCommandLine("BCAST 3 NEWER 2.0 ver=5");
+    CHECK(e.type == Type::BcastNewer && e.text.empty() && e.snr && *e.snr == 2.0 && e.count == 5);
+    e = parseCommandLine("BCAST 3 NEWER K2XYZ 2.0 ver=x");
+    CHECK(e.type == Type::BcastNewer && e.count == 0);
+    CHECK(parseCommandLine("BCAST PORT 3").type == Type::BcastPort);
+}
+
 void testCleanTxBufferLines()
 {
     // Data2G PR #118, with DATA2G ON.
@@ -308,6 +349,7 @@ int main()
 {
     testKissPortsAndAckMode();
     testCommandLines();
+    testBcastKeys();
     testCleanTxBufferLines();
     testDisconnectReasons();
     testCommandCallsign();

@@ -268,6 +268,13 @@ into the APK, so rebuild it after changing them.
   the floor modes a 1.6 s head). `MODES` airtimes include it, so Ragtime
   needs no change for it (docs/DATA2G.md, "Fronts"). Read with it:
   `REF ... LOST` (`HandRef::lost`) and `TXPOWER` topping out at 0 dB.
+- Data2G issue #468 (2026-12-09, proposed): BCAST status lines may end
+  in key=value words, unknown words and keys ignored, and `BCAST n NEWER
+  [call] snr [ver=N]` tells of group traffic in a format the host can't
+  read. `Data2GLink`'s `parseBcast` drops the keys first (the S/N is the
+  last positional word), and NEWER counts the station heard and puts a
+  note in the Broadcast tab once an hour a station
+  (`BroadcastChat::noteNewer`; docs/DATA2G.md, "Commands Ragtime uses").
 - Data2G PR #455 (RXMODE, open 2026-12-07, read at e2e9275) tells a KISS
   client each heard burst's mode. Ragtime speaks it ahead of the merge
   (Jeff, 2026-12-07): `HostLink` sends `RXMODE ON` beside `REFS ON` and
@@ -1009,7 +1016,10 @@ from host A or B is answered on its second try, and each host says
 each bot at its own strength; `--no-snr` plays a host from before Data2G
 PR #98; `--lose-headers PCT` loses that share of the burst headers
 hosts A and B hear, so the HEARD line names no call and the SNR comes
-on the frames' Hand reference. `--pskr PORT` plays PSKReporter on
+on the frames' Hand reference. `--newer PCT` reports that share as
+`BCAST n NEWER` (a later Data2G format the host can't read, Data2G
+issue #468), and `--status-keys` ends HEARD, LOST and DROPPED with
+key=value words as that issue allows. `--pskr PORT` plays PSKReporter on
 loopback, its UDP reports printed decoded and its MQTT feed on the same
 TCP port, a bot hearing each subscriber now and then
 (docs/PSKREPORTER.md, "On the bench"). `--rig PORT` plays a rigctld for the dial (14.105 MHz, or

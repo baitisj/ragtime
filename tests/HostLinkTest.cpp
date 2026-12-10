@@ -356,6 +356,18 @@ void testSnrReports()
         CHECK(events[2].type == Type::HeardFrom && events[2].text == "K1ABC" && !events[2].snr);
     }
 
+    // Keys on the lines (Data2G issue #468) leave the SNR read, and NEWER
+    // on our group comes through; another port's doesn't.
+    say(link, "BCAST 2 HEARD W1AW 9.5 mode=qpsk-r1/2\rBCAST 2 NEWER K2XYZ -3.0 ver=4\rBCAST 5 NEWER K2XYZ 1.0\r", 20);
+    events = link.takeEvents();
+    CHECK_EQ(events.size(), (size_t)2);
+    if (events.size() == 2)
+    {
+        CHECK(events[0].type == Type::HeardFrom && events[0].text == "W1AW" && events[0].snr == 9.5);
+        CHECK(events[1].type == Type::Newer && events[1].text == "K2XYZ" && events[1].snr == -3.0 &&
+              events[1].count == 4);
+    }
+
     // In a session, SN once the partner's burst has likely come.
     CHECK(link.call("W1AW", 100));
     say(link, "OK\rCONNECTED AG7EW W1AW 2300\r", 200);

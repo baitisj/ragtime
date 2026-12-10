@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <map>
 #include <sstream>
 
 namespace ragtime
@@ -335,6 +336,77 @@ std::string handListenLine(double delayS, int tag, uint16_t ack, const std::vect
     return line;
 }
 
+namespace
+{
+
+// A key=value word on a BCAST status line (Data2G issue #468): a key of
+// [a-z][a-z0-9_]* and an '='. Positional words never hold one.
+bool keyWord(const std::string& word, std::string* key = nullptr, std::string* value = nullptr)
+{
+    size_t eq = word.find('=');
+    if (eq == std::string::npos || eq == 0 || !std::islower((unsigned char)word[0])) return false;
+    for (size_t i = 1; i < eq; i++)
+    {
+        unsigned char c = (unsigned char)word[i];
+        if (!std::islower(c) && !std::isdigit(c) && c != '_') return false;
+    }
+    if (key) *key = word.substr(0, eq);
+    if (value) *value = word.substr(eq + 1);
+    return true;
+}
+
+// BCAST <port|*> <WORD> <positional words> [key=value ...]: the keys come
+// after the positional words, and an unknown word or key is ignored, so a
+// host can add either without breaking us (Data2G issue #468).
+void parseBcast(const std::vector<std::string>& all, CommandEvent& event)
+{
+    std::vector<std::string> w;
+    std::map<std::string, std::string> keys;
+    for (size_t i = 0; i < all.size(); i++)
+    {
+        std::string key, value;
+        if (i >= 3 && keyWord(all[i], &key, &value)) keys[key] = value;
+        else w.push_back(all[i]);
+    }
+    if (w.size() < 3) return;
+    const std::string what = upper(w[2]);
+    if (upper(w[1]) == "PORT" && w.size() == 3 && toInt(w[2], event.number))
+    {
+        event.type = CommandEvent::Type::BcastPort;
+    }
+    else if (w[1] == "*")
+    {
+        // BCAST * MISSED submode n_cw [snr]
+        if (what == "MISSED" && w.size() >= 5 && toInt(w[4], event.count))
+        {
+            event.type = CommandEvent::Type::BcastMissed;
+            event.text = w[3];
+            if (w.size() > 5) event.snr = trailingSnr(w[5]);
+        }
+    }
+    else if (toInt(w[1], event.number))
+    {
+        if (what == "HEARD" || what == "NEWER")
+        {
+            // BCAST n HEARD [call] [snr], and BCAST n NEWER [call] snr [ver=N]
+            // for a burst in a format this host can't read: the SNR, when
+            // there, is the last positional word.
+            event.type = what == "HEARD" ? CommandEvent::Type::BcastHeard : CommandEvent::Type::BcastNewer;
+            size_t end = w.size();
+            if (end > 3 && (event.snr = trailingSnr(w[end - 1]))) end--;
+            if (end > 3) event.text = w[3];
+            auto ver = keys.find("ver");
+            if (what == "NEWER" && ver != keys.end() && !toInt(ver->second, event.count)) event.count = 0;
+        }
+        else if ((what == "LOST" || what == "DROPPED") && w.size() == 4 && toInt(w[3], event.count))
+        {
+            event.type = what == "LOST" ? CommandEvent::Type::BcastLost : CommandEvent::Type::BcastDropped;
+        }
+    }
+}
+
+} // namespace
+
 CommandEvent parseCommandLine(const std::string& line)
 {
     CommandEvent event;
@@ -399,32 +471,9 @@ CommandEvent parseCommandLine(const std::string& line)
         }
         event.type = CommandEvent::Type::ModeThreshold;
     }
-    else if (verb == "BCAST" && w.size() == 3 && arg1 == "PORT" && toInt(w[2], event.number))
+    else if (verb == "BCAST")
     {
-        event.type = CommandEvent::Type::BcastPort;
-    }
-    else if (verb == "BCAST" && w.size() >= 3 && toInt(w[1], event.number))
-    {
-        std::string what = upper(w[2]);
-        if (what == "HEARD")
-        {
-            // BCAST n HEARD [call] [snr]: the SNR, when there, is the last word.
-            event.type = CommandEvent::Type::BcastHeard;
-            size_t end = w.size();
-            if (end > 3 && (event.snr = trailingSnr(w[end - 1]))) end--;
-            if (end > 3) event.text = w[3];
-        }
-        else if ((what == "LOST" || what == "DROPPED") && w.size() == 4 && toInt(w[3], event.count))
-        {
-            event.type = what == "LOST" ? CommandEvent::Type::BcastLost : CommandEvent::Type::BcastDropped;
-        }
-    }
-    else if (verb == "BCAST" && w.size() >= 5 && w[1] == "*" && upper(w[2]) == "MISSED" && toInt(w[4], event.count))
-    {
-        // BCAST * MISSED submode n_cw [snr]
-        event.type = CommandEvent::Type::BcastMissed;
-        event.text = w[3];
-        if (w.size() > 5) event.snr = trailingSnr(w[5]);
+        parseBcast(w, event);
     }
     else if (verb == "SN" && w.size() == 2 && (event.snr = trailingSnr(w[1])))
     {

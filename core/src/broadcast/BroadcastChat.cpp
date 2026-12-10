@@ -1237,6 +1237,27 @@ uint64_t BroadcastChat::sendApps(const std::vector<protocol::App>& apps, const s
     return burst;
 }
 
+void BroadcastChat::noteNewer(const std::string& call, int version, uint64_t nowMs)
+{
+    // Once an hour a station: it may send many bursts we can't read.
+    auto it = newerNotedMs_.find(call);
+    if (it != newerNotedMs_.end() && nowMs - it->second < NEWER_NOTE_MS) return;
+    newerNotedMs_[call] = nowMs;
+    std::string text;
+    if (call.empty())
+        text = version > 0 ? subst(tr("A station is sending on D2G in a newer Data2G format (version {0}) that this "
+                                      "data2g-host can't read. Update data2g-host to read it."),
+                                   {std::to_string(version)})
+                           : tr("A station is sending on D2G in a form this data2g-host can't read. Update "
+                                "data2g-host to read it.");
+    else
+        text = version > 0 ? subst(tr("Sending on D2G in a newer Data2G format (version {0}) that this data2g-host "
+                                      "can't read. Update data2g-host to read it."),
+                                   {std::to_string(version)})
+                           : tr("Sending on D2G in a form this data2g-host can't read. Update data2g-host to read it.");
+    addNote(call, std::string(), text, std::string(), false, nowMs);
+}
+
 uint64_t BroadcastChat::addNote(const std::string& from, const std::string& to, const std::string& text,
                                 const std::string& appName, bool ours, uint64_t nowMs, uint16_t app,
                                 uint32_t appTime, std::vector<uint8_t> appData)
@@ -1386,6 +1407,9 @@ std::vector<protocol::Record> BroadcastChat::onEvent(const Event& event, uint64_
             break;
         case Event::Type::HeardFrom:
             if (event.snr) heardSnr(event.text, *event.snr, nowMs);
+            break;
+        case Event::Type::Newer:
+            noteNewer(event.text, event.count, nowMs);
             break;
         case Event::Type::Heard:
         {

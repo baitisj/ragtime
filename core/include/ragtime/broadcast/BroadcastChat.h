@@ -262,6 +262,9 @@ constexpr size_t MAX_EARLY_REACTIONS = 200;
 
 // How often a Hello rides along with our messages.
 constexpr uint64_t HELLO_EVERY_MS = 10 * 60 * 1000;
+// A station heard on D2G in a format data2g-host can't read (BCAST NEWER)
+// gets a note in the tab at most this often.
+constexpr uint64_t NEWER_NOTE_MS = 60 * 60 * 1000;
 // The longest message taken at once, in bytes: about a screenful, a few
 // frames.
 constexpr size_t MAX_TYPED = 2000;
@@ -596,6 +599,10 @@ private:
     void onPing(const protocol::Record& record, const protocol::Ping& ping, uint64_t nowMs);
     void onPong(const protocol::Record& record, const protocol::Pong& pong, uint64_t nowMs);
     void heardSnr(const std::string& call, double dB, uint64_t nowMs);
+    // The host heard a station on D2G in a format it can't read (BCAST
+    // NEWER, Data2G issue #468): a note in the tab, at most once an hour
+    // for each station (NEWER_NOTE_MS).
+    void noteNewer(const std::string& call, int version, uint64_t nowMs);
     // The host's S/N for call's burst just heard, if it has said.
     std::optional<double> recentSnr(const std::string& call, uint64_t nowMs) const;
     struct PongDue
@@ -660,6 +667,7 @@ private:
     std::vector<Message::Hand> checkIns_;
     std::vector<std::string> handNotes_;
     std::set<std::string> calls_;                   // every call heard on the group
+    std::map<std::string, uint64_t> newerNotedMs_;  // when each station's NEWER note last went in the tab
     std::set<uint64_t> armed_;                      // bursts whose window the host took
     CallFinder callFinder_;
     uint64_t dialHz_ = 0;                           // setDial's, 0 when not known

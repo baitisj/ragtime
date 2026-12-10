@@ -102,13 +102,28 @@ command:
 
 - `BCAST n HEARD [call] snr`: a burst for our port, at its end. The call
   is there when the control decoded (we open with `FROM`). The S/N is
-  always the last word. The burst's mode isn't given here; since Data2G
-  PR #455 it comes on the KISS port ("The mode heard").
+  always the last positional word (below). The burst's mode isn't given
+  here; since Data2G PR #455 it comes on the KISS port ("The mode heard").
 - `BCAST n LOST k`: frames of that burst lost. "At least": see Loss.
 - `BCAST * MISSED submode n_cw [snr]`: a header with nothing else
   decoded. It may be another group's, and only outside a session.
 - `BCAST n DROPPED k`: frames of ours thrown out unsent (port closed,
   or a frame too big for the mode). They get no ACKMODE ack.
+- `BCAST n NEWER [call] snr [ver=N]` (Data2G issue #468, proposed
+  2026-12-09): a burst for our group in a later format this host can't
+  read, with `ver` when its version is above the host's. No frames
+  follow. Ragtime counts the station as heard and puts a note in the
+  Broadcast tab, once an hour a station, saying data2g-host needs
+  updating (`BroadcastChat::noteNewer`).
+
+The same issue sets one grammar for all these lines: `BCAST <port|*>
+<WORD> <positional words> [key=value ...]`. Positional words never
+hold `=`; keys are `[a-z][a-z0-9_]*` and come after them, in any order;
+a client ignores a word or a key it doesn't know. `Data2GLink`'s
+`parseBcast` drops the keys before reading the line, so a key on
+`HEARD`, `LOST`, `DROPPED` or `MISSED` changes nothing it reads, and an
+unknown word (or `BCAST SOFT ...`) is Other. The bench's
+`--status-keys` puts keys on its lines, and `--newer PCT` plays NEWER.
 
 When our command connection closes, the host closes our ports, puts
 port 0 back to its defaults, ends a session gracefully and stops

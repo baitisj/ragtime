@@ -586,6 +586,17 @@ void HostLink::onLine(const std::string& line, uint64_t nowMs)
             emit(e);
             break;
         }
+        case Type::BcastNewer:
+        {
+            if (c.number != groupPort_) break;
+            Event e;
+            e.type = Event::Type::Newer;
+            e.text = c.text;
+            e.snr = c.snr;
+            e.count = c.count;
+            emit(e);
+            break;
+        }
         case Type::BcastMissed:
         {
             // Any open port's, maybe another group's: only a hint.
