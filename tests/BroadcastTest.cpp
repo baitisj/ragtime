@@ -1381,9 +1381,41 @@ void testHeardInAGear()
     CHECK(b.chat.messages().back().mode.empty());
 }
 
+// A station heard in a Data2G format the host can't read (BCAST NEWER,
+// Data2G issue #468): a note, once an hour a station.
+void testNewerFormat()
+{
+    End a("TEST1", "CN87"), b("TEST2", "FN31");
+    b.link.commandUp(now);
+    settle(a, b);
+    size_t before = b.chat.messages().size();
+    std::string lines = "BCAST " + std::to_string(GROUP_PORT) + " NEWER K2XYZ -3.0 ver=4\r";
+    b.link.commandBytes(lines.data(), lines.size(), now);
+    b.events();
+    CHECK_EQ(b.chat.messages().size(), before + 1);
+    const Message* note = b.chat.messages().empty() ? nullptr : &b.chat.messages().back();
+    CHECK(note != nullptr && note->kind == Message::Kind::Note && note->from == "K2XYZ" &&
+          note->text.find("version 4") != std::string::npos && note->text.find("data2g-host") != std::string::npos);
+    // Again soon: no second note. Another station: its own.
+    now += 60 * 1000;
+    b.link.commandBytes(lines.data(), lines.size(), now);
+    std::string other = "BCAST " + std::to_string(GROUP_PORT) + " NEWER 1.0\r";
+    b.link.commandBytes(other.data(), other.size(), now);
+    b.events();
+    CHECK_EQ(b.chat.messages().size(), before + 2);
+    CHECK(b.chat.messages().back().from.empty() &&
+          b.chat.messages().back().text.find("A station") == 0);
+    // An hour on: noted again.
+    now += broadcast::NEWER_NOTE_MS;
+    b.link.commandBytes(lines.data(), lines.size(), now);
+    b.events();
+    CHECK_EQ(b.chat.messages().size(), before + 3);
+}
+
 int main()
 {
     testAddressee();
+    testNewerFormat();
     testHeardInAGear();
     testPhrasesTyped();
     testMessageBothWays();

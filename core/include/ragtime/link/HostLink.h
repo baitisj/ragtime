@@ -133,6 +133,9 @@ public:
             ModeUsed,           // text: the mode a burst went out in
             Heard,              // frame: a frame heard on the group
             HeardFrom,          // text: the call a host heard a group burst from, snr
+            Newer,              // text: the call (maybe empty), snr, count: the format's version
+                                // (0 when not newer: a part it doesn't know): a group
+                                // burst in a format this host can't read (Data2G #468)
             GroupLost,          // count: bursts the host heard but couldn't decode
             Missed,             // text: submode, count: codewords, snr: a burst no port could claim
             Burst,              // id, burstState

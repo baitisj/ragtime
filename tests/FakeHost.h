@@ -186,6 +186,14 @@ public:
     // with this chance (0 to 1), its HEARD line names no call
     // ("BCAST n HEARD snr"), as data2g-host's does then.
     void setHeaderLoss(double fraction) { headerLoss_ = fraction; }
+    // Data2G issue #468's grammar: key=value words at the end of the HEARD,
+    // LOST and DROPPED lines ("mode=... bench=1"), which a client ignores
+    // unless it knows them.
+    void setStatusKeys(bool on) { statusKeys_ = on; }
+    // A burst in a later Data2G format this host can't read: with this
+    // chance (0 to 1), a group burst heard is "BCAST n NEWER call snr ver=N"
+    // and no frames, as data2g-host's will be (Data2G issue #468).
+    void setNewer(double fraction) { newer_ = fraction; }
     size_t framesLost() const { return framesLost_; }
     // Closes the command port's client, as a host that stopped would.
     void closeCommand();
@@ -241,6 +249,8 @@ private:
     double heardAtDb();
     // " 12.5" for a HEARD line, when this host reports SNRs.
     std::string snrSuffix(double dB) const;
+    // " mode=... bench=1" with setStatusKeys, else nothing.
+    std::string statusKeys(const std::string& mode) const;
     void writeTo(Port& port, const std::vector<uint8_t>& bytes);
 
     FakeAir& air_;
@@ -269,6 +279,8 @@ private:
     size_t burstsSent_ = 0;
     double loss_ = 0.0;
     double headerLoss_ = 0.0;
+    bool statusKeys_ = false;
+    double newer_ = 0.0;
     size_t framesLost_ = 0;
     std::mt19937 lossRandom_{12345};
     int airtimeMs_ = 0;

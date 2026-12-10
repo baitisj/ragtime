@@ -224,6 +224,9 @@ struct CommandEvent
         BcastLost,      // number, count
         BcastDropped,   // number, count
         BcastMissed,    // text: the submode, count: its codewords, snr (any port's: "BCAST *")
+        BcastNewer,     // number, text: the sender's call when known, snr, count: the format's
+                        // version when newer than the host's, else 0 (Data2G issue #468):
+                        // a burst for the group in a format this host can't read
         Sn,             // snr: the session partner's last burst (the answer to SN)
         Connected,      // text: caller, peer: called station, number: bandwidth when given
         Disconnected,   // disconnect: why, from hosts since Data2G PR #122
