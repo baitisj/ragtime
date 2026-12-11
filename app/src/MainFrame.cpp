@@ -783,6 +783,7 @@ void MainFrame::buildMenus()
         info.AddDeveloper(_("Tim Vetter: the macOS port"));
         info.AddDeveloper(_("Eduardo, N4EAC: hot frequencies on the dial"));
         info.AddDeveloper(_("Larry O'Cull: dark mode on Windows"));
+        info.AddDeveloper(_("KJ4PRT: the control socket and ragtimectl"));
         wxAboutBox(info, this);
     }, wxID_ABOUT);
 }
