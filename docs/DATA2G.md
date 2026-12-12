@@ -23,7 +23,11 @@ and `TXPOWER`'s new top were read at
 (2026-12-01). The mode heard (Data2G PR #455, "The mode heard" below)
 was read at its head,
 [e2e9275](https://github.com/arodland/Data2G/pull/455/commits/e2e9275)
-(2026-12-07, open), with master at f301f41.
+(2026-12-07), and merged unchanged on 2026-12-08, in v1.0.0-beta2.
+`NEWER` and the status lines' grammar (Data2G PR #469, issue #468)
+were read at master
+[85d10fa](https://github.com/arodland/Data2G/commit/85d10fa)
+(2026-12-10), after v1.0.0-beta2.
 
 ## Where to look in Data2G
 
@@ -109,14 +113,16 @@ command:
   decoded. It may be another group's, and only outside a session.
 - `BCAST n DROPPED k`: frames of ours thrown out unsent (port closed,
   or a frame too big for the mode). They get no ACKMODE ack.
-- `BCAST n NEWER [call] snr [ver=N]` (Data2G issue #468, proposed
-  2026-12-09): a burst for our group in a later format this host can't
-  read, with `ver` when its version is above the host's. No frames
-  follow. Ragtime counts the station as heard and puts a note in the
+- `BCAST n NEWER [call] snr [ver=N]` (Data2G PR #469, merged
+  2026-12-10, after v1.0.0-beta2): a burst for our group in a later
+  format this host can't read, with `ver` when its version is above the
+  host's (none when the cause is a critical TLV it doesn't know). No
+  frames follow. Ragtime counts the station as heard and puts a note in the
   Broadcast tab, once an hour a station, saying data2g-host needs
   updating (`BroadcastChat::noteNewer`).
 
-The same issue sets one grammar for all these lines: `BCAST <port|*>
+The same change sets one grammar for all these lines, frozen with
+Data2G 1.0 (its `docs/broadcast.md` §5): `BCAST <port|*>
 <WORD> <positional words> [key=value ...]`. Positional words never
 hold `=`; keys are `[a-z][a-z0-9_]*` and come after them, in any order;
 a client ignores a word or a key it doesn't know. `Data2GLink`'s
@@ -124,6 +130,9 @@ a client ignores a word or a key it doesn't know. `Data2GLink`'s
 `HEARD`, `LOST`, `DROPPED` or `MISSED` changes nothing it reads, and an
 unknown word (or `BCAST SOFT ...`) is Other. The bench's
 `--status-keys` puts keys on its lines, and `--newer PCT` plays NEWER.
+Only NEWER's `ver` is sent so far: Data2G keeps keys off `HEARD` until
+a Ragtime release that reads its S/N as the last positional word is
+out, which 0.6.0-beta is.
 
 When our command connection closes, the host closes our ports, puts
 port 0 back to its defaults, ends a session gracefully and stops
@@ -303,7 +312,7 @@ instead of every band's preamble and every FSK grid. FM has none.
 
 ## The mode heard
 
-Data2G PR #455 (open at e2e9275, 2026-12-07; issue #454) tells a KISS
+Data2G PR #455 (merged 2026-12-08, in v1.0.0-beta2; issue #454) tells a KISS
 client the mode each heard burst came in, which `BCAST HEARD` never
 says. The host knows it (the burst header carries the submode, as
 `MISSED` shows), and `docs/broadcast.md` §5 has the details:

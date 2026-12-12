@@ -90,6 +90,7 @@ std::string ControlSocket::defaultPath()
 bool ControlSocket::start(const std::string& path, std::string& why)
 {
 #ifdef _WIN32
+    (void)path;
     why = "the control socket is Unix only";
     return false;
 #else
@@ -230,5 +231,7 @@ void ControlSocket::serve(int fd)
         p += n;
         left -= static_cast<size_t>(n);
     }
+#else
+    (void)fd;
 #endif
 }

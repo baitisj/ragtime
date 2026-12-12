@@ -132,6 +132,13 @@ into the APK, so rebuild it after changing them.
   Larry O'Cull's, GitHub `ldocull`, PRs #243 and #246). It chats and
   repairs with 0.4.0 (App records are skipped there, and a sealed App
   record reads as an item that never went).
+  0.6.0-beta adds QRT and QSY with the Follow link, the tune button,
+  the control socket and ragtimectl (KJ4PRT's, GitHub
+  `positivecontrols`, PR #264), the desk's rig actions for Raggety,
+  French, Spanish, German and Russian, a station's gear in the
+  Broadcast tab (Data2G's RXMODE) and Data2G's NEWER and key=value
+  status lines. It chats and repairs with 0.5.0 (a QSY isn't shown
+  there).
 - The macOS port (2026-11-20) is Tim Vetter's (GitHub `finitor`), brought
   in with his commits as he wrote them: the Cocoa build (wxWidgets
   3.2.11 on the Mac, `-DRAGTIME_BUILD_WX=ON`), the app bundle
@@ -268,16 +275,17 @@ into the APK, so rebuild it after changing them.
   the floor modes a 1.6 s head). `MODES` airtimes include it, so Ragtime
   needs no change for it (docs/DATA2G.md, "Fronts"). Read with it:
   `REF ... LOST` (`HandRef::lost`) and `TXPOWER` topping out at 0 dB.
-- Data2G issue #468 (2026-12-09, proposed): BCAST status lines may end
+- Data2G PR #469 (issue #468, merged at 85d10fa on 2026-12-10, after
+  v1.0.0-beta2): BCAST status lines may end
   in key=value words, unknown words and keys ignored, and `BCAST n NEWER
   [call] snr [ver=N]` tells of group traffic in a format the host can't
   read. `Data2GLink`'s `parseBcast` drops the keys first (the S/N is the
   last positional word), and NEWER counts the station heard and puts a
   note in the Broadcast tab once an hour a station
   (`BroadcastChat::noteNewer`; docs/DATA2G.md, "Commands Ragtime uses").
-- Data2G PR #455 (RXMODE, open 2026-12-07, read at e2e9275) tells a KISS
-  client each heard burst's mode. Ragtime speaks it ahead of the merge
-  (Jeff, 2026-12-07): `HostLink` sends `RXMODE ON` beside `REFS ON` and
+- Data2G PR #455 (RXMODE, read at e2e9275, merged unchanged on
+  2026-12-08, in v1.0.0-beta2) tells a KISS client each heard burst's
+  mode. Ragtime spoke it ahead of the merge (Jeff, 2026-12-07): `HostLink` sends `RXMODE ON` beside `REFS ON` and
   puts the mode on each Heard event (`Event::rxMode`, cleared at each
   REF), `BroadcastChat` gives it to the rows heard (lines, Pings, roll
   calls), and the Broadcast tab shows a station's gear on the right as a
@@ -1018,7 +1026,7 @@ PR #98; `--lose-headers PCT` loses that share of the burst headers
 hosts A and B hear, so the HEARD line names no call and the SNR comes
 on the frames' Hand reference. `--newer PCT` reports that share as
 `BCAST n NEWER` (a later Data2G format the host can't read, Data2G
-issue #468), and `--status-keys` ends HEARD, LOST and DROPPED with
+PR #469), and `--status-keys` ends HEARD, LOST and DROPPED with
 key=value words as that issue allows. `--pskr PORT` plays PSKReporter on
 loopback, its UDP reports printed decoded and its MQTT feed on the same
 TCP port, a bot hearing each subscriber now and then
