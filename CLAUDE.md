@@ -136,8 +136,10 @@ into the APK, so rebuild it after changing them.
   the control socket and ragtimectl (KJ4PRT's, GitHub
   `positivecontrols`, PR #264), the desk's rig actions for Raggety,
   French, Spanish, German and Russian, a station's gear in the
-  Broadcast tab (Data2G's RXMODE) and Data2G's NEWER and key=value
-  status lines. It chats and repairs with 0.5.0 (a QSY isn't shown
+  Broadcast tab (Data2G's RXMODE), Data2G's NEWER and key=value
+  status lines, plain text from clients that don't speak Ragtime
+  (#274) and opening with `IONHF ON` for Ion HF (Jesse Forkum's,
+  GitHub `jesseforkum`, PR #275). It chats and repairs with 0.5.0 (a QSY isn't shown
   there).
 - The macOS port (2026-11-20) is Tim Vetter's (GitHub `finitor`), brought
   in with his commits as he wrote them: the Cocoa build (wxWidgets
