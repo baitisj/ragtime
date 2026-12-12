@@ -12,6 +12,7 @@
 #include "ragtime/broadcast/Stations.h"
 #include "ragtime/gearbox/Gearbox.h"
 #include "ragtime/radio/Bands.h"
+#include "ragtime/text/PlainText.h"
 #include "ragtime/Translate.h"
 
 namespace ragtime
@@ -926,6 +927,18 @@ bool BroadcastChat::pingGoingOut(const std::string& call) const
 
 void BroadcastChat::tick(uint64_t nowMs)
 {
+    // Plain text whose sender the host never named.
+    for (size_t i = 0; i < plainWaiting_.size();)
+    {
+        if (nowMs < plainWaiting_[i].atMs + PLAIN_CALL_MS)
+        {
+            i++;
+            continue;
+        }
+        addPlain(std::string(), plainWaiting_[i].text, plainWaiting_[i].mode, plainWaiting_[i].atMs);
+        plainWaiting_.erase(plainWaiting_.begin() + (long)i);
+    }
+
     // A window the host never closed (the link dropped, an old host).
     for (Message& m : messages_)
     {
@@ -1056,6 +1069,59 @@ void BroadcastChat::onPong(const protocol::Record& record, const protocol::Pong&
         ackHeard(m.id, nowMs);
         version_++;
     }
+}
+
+void BroadcastChat::plainHeard(const std::vector<uint8_t>& frame, const std::string& mode, uint64_t nowMs)
+{
+    text::PlainLines lines;
+    lines.feed(frame, nowMs);
+    lines.flush();
+    bool named = lastCallMs_ != 0 && nowMs <= lastCallMs_ + PLAIN_CALL_MS;
+    for (std::string& line : lines.take())
+    {
+        if (named)
+            addPlain(lastCall_, line, mode, nowMs);
+        else
+            plainWaiting_.push_back({std::move(line), mode, nowMs});
+    }
+}
+
+void BroadcastChat::heardCall(const std::string& call, uint64_t nowMs)
+{
+    if (call.empty()) return;
+    lastCall_ = call;
+    lastCallMs_ = nowMs;
+    // Plain text that came just before the host named its sender.
+    for (size_t i = 0; i < plainWaiting_.size();)
+    {
+        if (nowMs > plainWaiting_[i].atMs + PLAIN_CALL_MS)
+        {
+            i++;
+            continue;
+        }
+        addPlain(call, plainWaiting_[i].text, plainWaiting_[i].mode, plainWaiting_[i].atMs);
+        plainWaiting_.erase(plainWaiting_.begin() + (long)i);
+    }
+}
+
+void BroadcastChat::addPlain(const std::string& from, const std::string& text, const std::string& mode,
+                             uint64_t atMs)
+{
+    if (!from.empty() && from == settings_.callsign) return;
+    Message m;
+    m.id = nextId_++;
+    m.from = from;
+    m.text = text;
+    m.plain = true;
+    m.time = seconds(atMs);
+    m.atMs = atMs;
+    m.state = State::Heard;
+    m.mode = mode;
+    auto at = placeFor(m);
+    if (log_ != nullptr) log_->added(m, at != messages_.end() ? at->id : 0);
+    messages_.insert(at, std::move(m));
+    trim();
+    version_++;
 }
 
 void BroadcastChat::heardSnr(const std::string& call, double dB, uint64_t nowMs)
@@ -1407,13 +1473,21 @@ std::vector<protocol::Record> BroadcastChat::onEvent(const Event& event, uint64_
             break;
         case Event::Type::HeardFrom:
             if (event.snr) heardSnr(event.text, *event.snr, nowMs);
+            heardCall(event.text, nowMs);
             break;
         case Event::Type::Newer:
             noteNewer(event.text, event.count, nowMs);
             break;
         case Event::Type::Heard:
         {
-            if (!protocol::decodeFrame(event.frame, heard) && heard.empty()) foreign_++;
+            if (!protocol::decodeFrame(event.frame, heard) && heard.empty())
+            {
+                // Not Ragtime's: shown if it reads as text (issue #274).
+                if (text::looksLikePlainText(event.frame))
+                    plainHeard(event.frame, event.rxMode, nowMs);
+                else
+                    foreign_++;
+            }
             // The rows it makes carry the gear it came in, when the host
             // says (Data2G PR #455).
             heardMode_ = event.rxMode;
@@ -2031,10 +2105,14 @@ void BroadcastChat::logState(const Message& m)
 
 std::deque<Message>::iterator BroadcastChat::placeFor(const Message& m)
 {
+    // Plain text has no numbers: it goes at the end, and is no mark for
+    // the lines that have.
+    if (m.plain) return messages_.end();
     // Numbers wrap after 0xFFFFFF: later means up to half the range on.
     auto later = [&m](const Message& o) {
         uint32_t ahead = (o.seq - m.seq) & 0xFFFFFF;
-        return o.kind == Message::Kind::Text && !o.past && o.from == m.from && ahead != 0 && ahead < 0x800000;
+        return o.kind == Message::Kind::Text && !o.plain && !o.past && o.from == m.from && ahead != 0
+               && ahead < 0x800000;
     };
     auto at = std::find_if(messages_.begin(), messages_.end(), later);
     if (at == messages_.end()) return at;

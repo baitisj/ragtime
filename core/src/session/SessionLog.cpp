@@ -135,6 +135,7 @@ std::vector<Message> parseSessionLog(const std::string& text, size_t max)
             m.seq = (uint32_t)seq;
             m.from = unescape(f[7]);
             m.text = unescape(f[8]);
+            m.plain = f.size() >= 10 && f[9] == "1";
             if (!open)
             {
                 // A session whose B was cut away by compact().
@@ -245,9 +246,13 @@ void SessionLog::began(const std::string& peer, uint64_t nowMs)
 
 void SessionLog::added(const std::string& peer, const Message& m)
 {
-    append(peer, join({"M", std::to_string(m.id), std::to_string(m.atMs), std::to_string(m.time),
-                       std::to_string(m.seq), m.ours ? "1" : "0", std::string(1, stateLetter(m.state)),
-                       escape(m.from), escape(m.text)}));
+    std::string line = join({"M", std::to_string(m.id), std::to_string(m.atMs), std::to_string(m.time),
+                             std::to_string(m.seq), m.ours ? "1" : "0", std::string(1, stateLetter(m.state)),
+                             escape(m.from), escape(m.text)});
+    // A plain text line (issue #274) says so in a field after; a reader
+    // from before ignores it.
+    if (m.plain) line += "\t1";
+    append(peer, line);
 }
 
 void SessionLog::settled(const std::string& peer, const Message& m)

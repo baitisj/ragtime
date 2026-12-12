@@ -48,7 +48,7 @@ std::string snapshot(const Engines& e, uint64_t now)
             << ",\"to\":" << json::quoted(m.to) << ",\"ours\":" << json::boolean(m.ours) << ",\"time\":" << m.atMs
             << ",\"state\":" << json::quoted(m.kind == broadcast::Message::Kind::File ? m.outcome : broadcast::stateLabel(m.state)) << ",\"kind\":" << (int)m.kind
             << ",\"file\":" << json::quoted(file) << ",\"path\":" << json::quoted(m.path) << ",\"picture\":" << json::boolean(isPicture)
-            << ",\"voice\":" << json::boolean(isVoice) << '}';
+            << ",\"voice\":" << json::boolean(isVoice) << ",\"plain\":" << json::boolean(m.plain) << '}';
     }
     out << "],\"session\":["; first = true;
     auto sessionRow = [&](const session::Message& m, const std::string& file) {
@@ -59,7 +59,7 @@ std::string snapshot(const Engines& e, uint64_t now)
             << ",\"state\":" << json::quoted(m.kind == session::Message::Kind::File ? std::string() : session::stateLabel(m.state))
             << ",\"kind\":" << (int)m.kind << ",\"past\":" << json::boolean(m.past)
             << ",\"file\":" << json::quoted(file) << ",\"path\":" << json::quoted(m.path) << ",\"picture\":" << json::boolean(m.picture)
-            << ",\"voice\":" << json::boolean(m.voice) << '}';
+            << ",\"voice\":" << json::boolean(m.voice) << ",\"plain\":" << json::boolean(m.plain) << '}';
     };
     // This ragchew's files go in among its lines, by time: the finished
     // ones, and the pictures still coming or going, which show as they do.

@@ -21,6 +21,12 @@
 // - Reactions (react()): an emoji or ham word from the palette on one of
 //   the far end's messages, written into the stream at once (it always
 //   arrives, and costs about 21 bytes), or when Pause sending lifts.
+// - Plain text (issue #274; docs/PROTOCOL.md, "Plain text"): a far end
+//   whose stream doesn't open with 0xA0 isn't Ragtime, a terminal or
+//   another chat client, perhaps. Its bytes are shown as lines of text
+//   (text::PlainLines), unless they look binary, and what the operator
+//   types goes to it as plain UTF-8 lines ending in LF; no files,
+//   reactions, plugins' records or farewell go to it.
 // - Leave: a Status QRV goes into the stream first, so the far end can say
 //   "Session ended by AG7EW" rather than "Link lost"; once the host has
 //   read it, DISCONNECT, which waits for what is unacknowledged. Leave now
@@ -59,6 +65,7 @@
 #include "ragtime/protocol/Records.h"
 #include "ragtime/protocol/Stream.h"
 #include "ragtime/session/StreamLog.h"
+#include "ragtime/text/PlainText.h"
 
 namespace ragtime
 {
@@ -160,6 +167,9 @@ struct Message
     // A file row: all of it came and matched the digest its offer carried
     // (files::checkedWhole), so it has the seal badge as a live card does.
     bool checked = false;
+    // A text row in plain text, not a record: a line from a far end that
+    // isn't speaking Ragtime, or ours to it (seq 0).
+    bool plain = false;
 
     // Reactions (docs/PROTOCOL.md, "Reactions"): the far end's, and ours,
     // written or waiting for Pause sending to lift.
@@ -341,6 +351,10 @@ public:
     // A cut the host hasn't answered in this long is taken as made of
     // nothing.
     static constexpr uint64_t CUT_ANSWER_MS = 10 * 1000;
+    // Plain text that began this little before a session did is that
+    // session's far end, a step ahead of CONNECTED; older, it is the last
+    // session's late bytes, and the new session starts clean.
+    static constexpr uint64_t PLAIN_EARLY_MS = 5 * 1000;
 
     explicit SessionChat(link::HostLink& link);
 
@@ -462,6 +476,10 @@ public:
     Ending ending() const { return ending_; }
     // The far end's stream isn't Ragtime's.
     bool foreign() const { return reader_.foreign(); }
+    // ... and is plain text: its lines are shown, and ours go as lines.
+    bool plainText() const { return reader_.plain(); }
+    // ... that turned out to be binary, and isn't shown.
+    bool plainBinary() const { return reader_.plain() && plain_.binary(); }
     bool greeted() const { return reader_.greeted(); }
     const protocol::StreamReader& reader() const { return reader_; }
     const protocol::Hello& theirHello() const { return reader_.hello(); }
@@ -521,7 +539,13 @@ private:
     void trim();
     // Rules heading a page of history go back to the pages.
     void keepUnder(std::vector<Message>& page);
-    void endAfterglow();
+    void endAfterglow(uint64_t nowMs);
+    void resetReader();
+    // A plain far end's lines into the tab (up: the session is, so the
+    // files are told it takes none).
+    void showPlain(uint64_t nowMs, bool up);
+    void flushPlain(uint64_t nowMs);
+    bool isPlainMessage(uint64_t id) const;
     void endLog();
     void showHistory(const std::string& peer);
     void logState(const Message& m);
@@ -564,6 +588,9 @@ private:
 
     protocol::Numbering numbering_;
     protocol::StreamReader reader_;
+    text::PlainLines plain_;        // a plain far end's lines
+    uint64_t plainSinceMs_ = 0;     // when the reader found the stream plain
+    bool binaryTold_ = false;
     std::vector<protocol::Record> early_;   // the far end's, read before the session was up
     StreamAccount account_;
     std::vector<uint8_t> out_;

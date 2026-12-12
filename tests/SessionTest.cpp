@@ -3,7 +3,8 @@
 // Sent and Delivered by the BUFFER count, Pause sending, Link quiet,
 // Leave with its farewell, Leave now, the far end leaving, the link lost,
 // no answer, a refused call, the data port closing, a stream that isn't
-// Ragtime's, and the hook for what else rides in a session. Then the
+// Ragtime's (and one in plain text, issue #274), and the hook for what
+// else rides in a session. Then the
 // QRL and QRV broadcasts, the station list's session partner, and the
 // log that carries a station's sessions on from one to the next. The
 // clock is simulated.
@@ -22,6 +23,7 @@
 #include "ragtime/protocol/Stream.h"
 #include "ragtime/session/SessionChat.h"
 #include "ragtime/session/SessionLog.h"
+#include "ragtime/text/PlainText.h"
 
 using namespace ragtime;
 using link::HostLink;
@@ -710,15 +712,30 @@ void testTheDataPortCloses()
 
 void testAStreamThatIsntRagtimes()
 {
+    // One that opens with 0xA0 and then breaks its framing: nothing more
+    // is read from it.
     Rig rig;
     CHECK(rig.chat.call("W1AW", rig.now));
     rig.say("OK\rCONNECTED AG7EW W1AW\r");
-    std::string vara = "Hello from some other program";
-    rig.from(std::vector<uint8_t>(vara.begin(), vara.end()));
-    CHECK(rig.chat.foreign() && !rig.chat.greeted());
-    CHECK(contains(rig.chat.strip(rig.now).text, "W1AW's end isn't speaking Ragtime"));
+    rig.from(std::vector<uint8_t>{protocol::FRAME_BYTE, 0x55, 0x01, 0x02});
+    CHECK(rig.chat.foreign() && !rig.chat.plainText() && !rig.chat.greeted());
+    CHECK(contains(rig.chat.strip(rig.now).text, "W1AW's end isn't speaking Ragtime: nothing more is read"));
     CHECK(rig.chat.phase() == Phase::Connected); // the operator decides to leave
 }
+
+std::vector<uint8_t> bytesOf(const std::string& s)
+{
+    return std::vector<uint8_t>(s.begin(), s.end());
+}
+
+std::string writtenText(const Rig& rig, size_t from)
+{
+    return std::string(rig.written.begin() + (long)from, rig.written.end());
+}
+
+void testAFarEndInPlainText();
+void testABinaryFarEnd();
+void testPlainTextBeforeConnected();
 
 // What package G's files will plug in as.
 struct Traffic : session::SessionTraffic
@@ -821,6 +838,144 @@ void testWhatElseRidesInASession()
           && ours.back().as<protocol::Status>() != nullptr);
     rig.say("DISCONNECTED\r");
     CHECK_EQ(traffic.endedWith, std::string("W1AW"));
+}
+
+// A far end that isn't Ragtime but sends text (issue #274): its lines
+// shown, ours sent as plain lines, and nothing else of Ragtime's to it.
+void testAFarEndInPlainText()
+{
+    Rig rig;
+    Traffic traffic;
+    traffic.offer = false;
+    rig.chat.setTraffic(&traffic);
+    CHECK(rig.chat.call("W1AW", rig.now));
+    rig.say("OK\rCONNECTED AG7EW W1AW 2300\r");
+    rig.events();
+    size_t opened = rig.written.size();
+    CHECK(opened > 0 && rig.written[0] == protocol::FRAME_BYTE);   // our Hello went, as always
+
+    rig.from(bytesOf("Hello from QtTermTCP\nhow copy?\r\n"));
+    CHECK(rig.chat.foreign() && rig.chat.plainText() && !rig.chat.plainBinary());
+    CHECK(contains(rig.chat.strip(rig.now).text, "W1AW's end is plain text"));
+    CHECK(rig.chat.messages().size() == 2);
+    if (rig.chat.messages().size() == 2)
+    {
+        const session::Message& first = rig.chat.messages()[0];
+        CHECK(first.plain && !first.ours && first.from == "W1AW" && first.text == "Hello from QtTermTCP");
+        CHECK_EQ(first.seq, (uint32_t)0);
+        CHECK_EQ(rig.chat.messages()[1].text, std::string("how copy?"));
+        CHECK(!rig.chat.canReact(first));
+    }
+    int heard = 0;
+    for (const auto& e : rig.events()) heard += e.type == SessionChat::Event::Type::Heard;
+    CHECK_EQ(heard, 2);
+    // The files are told it takes none.
+    CHECK(traffic.greetings.size() == 1 && traffic.greetings[0] == "W1AW 0");
+
+    // A part line waits for the rest, or for the idle time.
+    rig.from(bytesOf("bad \xFF\xFE byte\x07s and a "));
+    rig.from(bytesOf("part"));
+    CHECK_EQ(rig.chat.messages().size(), (size_t)2);
+    rig.advance(text::PlainLines::IDLE_MS);
+    CHECK_EQ(rig.chat.messages().size(), (size_t)3);
+    CHECK_EQ(rig.chat.messages().back().text, std::string("bad \xEF\xBF\xBD bytes and a part"));
+
+    // Ours: the text and an LF, no record.
+    uint64_t id = rig.chat.send("Fine, 73", rig.now);
+    CHECK(id != 0);
+    rig.pump();
+    CHECK_EQ(writtenText(rig, opened), std::string("Fine, 73\n"));
+    const session::Message* mine = rig.chat.find(id);
+    CHECK(mine != nullptr && mine->plain && mine->state == MState::Sent && mine->seq == 0);
+    // Delivered by the BUFFER count as any message is.
+    rig.say("BUFFER " + std::to_string(rig.written.size()) + "\r");
+    rig.advance(5000);
+    rig.say("BUFFER 0\r");
+    CHECK(rig.chat.find(id)->state == MState::Delivered);
+    // Line breaks typed go as LF.
+    size_t before = rig.written.size();
+    CHECK(rig.chat.send("two\r\nlines\rhere", rig.now) != 0);
+    rig.pump();
+    CHECK_EQ(writtenText(rig, before), std::string("two\nlines\nhere\n"));
+
+    // No plugins' records, and no files: what it would write is dropped.
+    protocol::App app;
+    app.app = 0xF000;
+    CHECK_EQ(rig.chat.sendApp(app, rig.now), (uint64_t)0);
+    traffic.offer = true;
+    before = rig.written.size();
+    rig.advance(1000);
+    CHECK_EQ(rig.written.size(), before);
+
+    // Leave: no farewell record, only DISCONNECT once the host has read
+    // what we typed.
+    CHECK(rig.chat.send("bye", rig.now) != 0);
+    rig.pump();
+    before = rig.written.size();
+    CHECK(rig.chat.leave(rig.now));
+    rig.pump();
+    CHECK_EQ(rig.written.size(), before);
+    CHECK(!rig.sent("DISCONNECT"));
+    rig.say("BUFFER " + std::to_string(rig.written.size()) + "\r");
+    CHECK(rig.sent("DISCONNECT"));
+    rig.say("OK\rDISCONNECTED\r");
+    CHECK(rig.chat.phase() == Phase::Ended);
+
+    // The next session starts clean: a Ragtime far end is read as one.
+    rig.advance(60 * 1000);
+    Far far("W1AW");
+    connect(rig, far);
+    CHECK(rig.chat.greeted() && !rig.chat.plainText());
+}
+
+void testABinaryFarEnd()
+{
+    Rig rig;
+    CHECK(rig.chat.call("W1AW", rig.now));
+    rig.say("OK\rCONNECTED AG7EW W1AW\r");
+    std::vector<uint8_t> junk;
+    for (int i = 1; i <= 100; i++) junk.push_back((uint8_t)(i * 37));
+    rig.from(junk);
+    rig.from(junk);
+    CHECK(rig.chat.plainText() && rig.chat.plainBinary());
+    CHECK(contains(rig.chat.strip(rig.now).text, "W1AW's end isn't speaking Ragtime and sends binary data"));
+    // One row says so, not rows of garbage.
+    CHECK(rig.chat.messages().size() == 1);
+    if (rig.chat.messages().size() == 1)
+    {
+        CHECK(rig.chat.messages()[0].kind == session::Message::Kind::Note);
+        CHECK_EQ(rig.chat.messages()[0].text, std::string("is sending binary data, not shown"));
+    }
+    rig.advance(5000);
+    CHECK_EQ(rig.chat.messages().size(), (size_t)1);
+}
+
+void testPlainTextBeforeConnected()
+{
+    // The far end's first line can come before our CONNECTED.
+    Rig rig;
+    CHECK(rig.chat.call("W1AW", rig.now));
+    rig.pump();
+    rig.from(bytesOf("QRV here\n"));
+    CHECK(rig.chat.messages().empty());
+    rig.advance(1000);
+    rig.say("OK\rCONNECTED AG7EW W1AW\r");
+    CHECK(rig.chat.messages().size() == 1 && rig.chat.messages()[0].text == "QRV here");
+
+    // A ragchew that ends without a farewell: its last words still come
+    // in the afterglow, a part line too.
+    rig.from(bytesOf("last words"));
+    rig.say("DISCONNECTED\r");
+    CHECK(rig.chat.ending() == Ending::LinkLost);
+    rig.advance(SessionChat::AFTERGLOW_MS);
+    CHECK(!rig.chat.messages().empty() && rig.chat.messages().back().text == "last words");
+
+    // Late bytes long before the next session don't make it plain.
+    rig.from(bytesOf("\x13stray"));
+    rig.advance(SessionChat::PLAIN_EARLY_MS + 1000);
+    Far far("W1AW");
+    connect(rig, far);
+    CHECK(rig.chat.greeted() && !rig.chat.foreign());
 }
 
 void testTheHostLinkSide()
@@ -1280,6 +1435,9 @@ int main()
     testACallAfterOneWeStopped();
     testTheDataPortCloses();
     testAStreamThatIsntRagtimes();
+    testAFarEndInPlainText();
+    testABinaryFarEnd();
+    testPlainTextBeforeConnected();
     testWhatElseRidesInASession();
     testTheHostLinkSide();
     testQrlAndQrv();

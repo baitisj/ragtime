@@ -28,6 +28,11 @@ modem. Current features include:
   or with an older host from mode_thresholds.json (see below).
 - Peer-to-peer sessions, which feature automatic rate negotiation and
   file transfer.
+- Plain text with stations that aren't running Ragtime: a terminal or
+  another chat client on the far end of a session gets what you type
+  as plain lines, and its lines show in the Session tab, marked plain
+  text; a frame of text heard on the D2G group shows in the Broadcast
+  tab the same way (docs/PROTOCOL.md, "Plain text").
 - Group file transfer which includes repair rounds.
 - Progressive inline images using JPEG 2000, or the much more impressive
   [Cool-Chic](https://github.com/Orange-OpenSource/Cool-Chic) low complexity

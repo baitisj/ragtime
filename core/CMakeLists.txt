@@ -27,6 +27,7 @@ add_library(ragtime_core STATIC
     src/protocol/Records.cpp
     src/protocol/Stream.cpp
     src/text/HamText.cpp
+    src/text/PlainText.cpp
     # JSON, for the gearbox thresholds and the plugins' JSON-RPC.
     src/json/Json.cpp
     # Plugins (docs/PLUGINS.md): their JSON-RPC, manifests, menus, and the

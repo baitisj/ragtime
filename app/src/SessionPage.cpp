@@ -313,6 +313,8 @@ protected:
         }
         wxString what = htmlEscape(m->text);
         if (m->kind == Message::Kind::File) what = (m->voice ? "<i>Voice</i>&nbsp; " : "<i>File</i>&nbsp; ") + what;
+        // To or from a far end that isn't speaking Ragtime (issue #274).
+        if (m->plain) what << " <font size=\"-1\"" << colour(secondaryText()) << ">" << _("(plain text)") << "</font>";
 
         // Each state of ours is a badge on the left, its words on hover
         // (Jeff, 2026-10-24: in place of the words on the right).
@@ -648,8 +650,9 @@ void SessionPage::refresh(uint64_t nowMs, long utcOffsetS)
         compose_->SetEditable(connected);
         compose_->Enable(connected || showingWords_);
         send_->Enable(connected);
-        sendFile_->Enable(connected);
-        sendPicture_->Enable(connected);
+        // A far end in plain text takes no files.
+        sendFile_->Enable(connected && !session_.plainText());
+        sendPicture_->Enable(connected && !session_.plainText());
         // After a session ends any other way than a lost link (Jeff,
         // 2026-11-15), the grey hint points the same two ways.
         compose_->SetHint(connected ? wxString::Format(_("Message to %s in the session"),

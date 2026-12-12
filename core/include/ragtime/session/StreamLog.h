@@ -46,7 +46,9 @@ public:
 
     // Bytes written at end(): whole records, and first the stream's
     // opening byte. message names the record the bytes start (a Text).
-    void wrote(const uint8_t* bytes, size_t length, uint64_t message = 0);
+    // Plain: the bytes are a plain text line to a far end that isn't
+    // Ragtime (docs/PROTOCOL.md, "Plain text"), one span of their own.
+    void wrote(const uint8_t* bytes, size_t length, uint64_t message = 0, bool plain = false);
     void wrote(const std::vector<uint8_t>& bytes, uint64_t message = 0)
     {
         wrote(bytes.data(), bytes.size(), message);
