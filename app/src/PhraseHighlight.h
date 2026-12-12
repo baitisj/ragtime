@@ -38,6 +38,16 @@ void followThemeEntry(wxTextCtrl* entry);
 // lines through this, never GetValue().
 wxString typedText(const wxTextCtrl* entry);
 
+// Sets an entry line's hint; use it for the entry lines, never SetHint().
+// On Windows the rich edit reports every colour or style set on it as a
+// change of text, and wxWidgets' stand-in hint takes such a report, while
+// its words are up, as the operator having typed them: the line filled
+// with "Message to KC2G in the session", green phrases and all, to be
+// deleted by hand (issue #277). So there the line's text-changed events
+// that change nothing typed (text::isEntryEcho) are dropped before anyone
+// sees them. Elsewhere this is SetHint().
+void setEntryHint(wxTextCtrl* entry, const wxString& hint);
+
 // The style an entry line needs for highlightPhrases(), beside its own.
 #ifdef __WXMSW__
 constexpr long PHRASE_ENTRY_STYLE = wxTE_RICH2;

@@ -655,10 +655,10 @@ void SessionPage::refresh(uint64_t nowMs, long utcOffsetS)
         sendPicture_->Enable(connected && !session_.plainText());
         // After a session ends any other way than a lost link (Jeff,
         // 2026-11-15), the grey hint points the same two ways.
-        compose_->SetHint(connected ? wxString::Format(_("Message to %s in the session"),
-                                                       wxString::FromUTF8(session_.peer()))
-                          : p == Phase::Ended ? _("No session; try Broadcast, or Call the remote station again.")
-                                              : wxString(_("No session: nothing to type into")));
+        setEntryHint(compose_, connected ? wxString::Format(_("Message to %s in the session"),
+                                                            wxString::FromUTF8(session_.peer()))
+                               : p == Phase::Ended ? _("No session; try Broadcast, or Call the remote station again.")
+                                                   : wxString(_("No session: nothing to type into")));
         // Only in a window already in front (FrontWindow.h).
         if (phase != shownPhase_ && connected && IsShownOnScreen())
             CallAfter([this]() {
