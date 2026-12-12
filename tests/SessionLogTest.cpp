@@ -187,6 +187,20 @@ void testLinesCutShortOrUnknown()
     }
     CHECK(session::parseSessionLog("", 100).empty());
     CHECK(session::parseSessionLog("garbage", 100).empty());
+
+    // A plain text line (issue #274) keeps its mark; a line from before
+    // the mark reads as Ragtime's.
+    std::vector<Message> plain = session::parseSessionLog("ragtime session log 1\n"
+                                                          "B\t1000\n"
+                                                          "M\t1\t1100\t1\t0\t0\tH\tW1AW\tfrom a terminal\t1\n"
+                                                          "M\t2\t1200\t1\t3\t0\tH\tW1AW\tin Ragtime\n",
+                                                          100);
+    CHECK(plain.size() >= 2);
+    if (plain.size() >= 2)
+    {
+        CHECK(plain[0].plain && plain[0].text == "from a terminal");
+        CHECK(!plain[1].plain && plain[1].text == "in Ragtime");
+    }
 }
 
 void testTheFileIsRolled()

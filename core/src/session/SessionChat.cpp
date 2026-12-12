@@ -184,7 +184,7 @@ bool SessionChat::call(const std::string& peer, uint64_t nowMs)
     std::string them = protocol::normalCallsign(peer);
     if (active() || !dataUp_ || them.empty() || them == settings_.callsign) return false;
     if (!link_.call(them, nowMs)) return false;
-    endAfterglow();
+    endAfterglow(nowMs);
     phase_ = Phase::Calling;
     peer_ = them;
     incoming_ = false;
@@ -237,11 +237,15 @@ bool SessionChat::leave(uint64_t nowMs)
 // QRV, so the far end knows we left on purpose.
 void SessionChat::writeFarewell(uint64_t nowMs)
 {
+    // A plain far end can't read one: what we typed goes, then DISCONNECT.
     std::vector<uint8_t> out;
-    if (traffic_ != nullptr) traffic_->leaving(peer_, numbering_, nowMs, out);
-    protocol::Status qrv;
-    qrv.state = protocol::Status::State::Qrv;
-    protocol::encodeRecord(numbering_.record(qrv, seconds(nowMs)), out);
+    if (!reader_.plain())
+    {
+        if (traffic_ != nullptr) traffic_->leaving(peer_, numbering_, nowMs, out);
+        protocol::Status qrv;
+        qrv.state = protocol::Status::State::Qrv;
+        protocol::encodeRecord(numbering_.record(qrv, seconds(nowMs)), out);
+    }
     write(out, nowMs);
     farewellPending_ = true;
     farewellEnd_ = account_.written() + out_.size();
@@ -264,19 +268,41 @@ uint64_t SessionChat::send(const std::string& typed, uint64_t nowMs)
 {
     if (phase_ != Phase::Connected || settings_.callsign.empty() || blank(typed) || typed.size() > MAX_TYPED)
         return 0;
-    protocol::Text t;
-    t.text = typed;
-    protocol::Record record = numbering_.record(t, seconds(nowMs));
-    std::vector<uint8_t> bytes = protocol::encodeRecord(record);
-    if (bytes.empty()) return 0;
-
     Message m;
+    std::vector<uint8_t> bytes;
+    if (reader_.plain())
+    {
+        // To a far end that isn't Ragtime: the text as typed, ending in LF,
+        // each line break in it an LF.
+        for (size_t i = 0; i < typed.size(); i++)
+        {
+            char c = typed[i];
+            if (c == '\r')
+            {
+                if (i + 1 < typed.size() && typed[i + 1] == '\n') continue;
+                c = '\n';
+            }
+            bytes.push_back((uint8_t)c);
+        }
+        bytes.push_back('\n');
+        m.plain = true;
+        m.time = seconds(nowMs);
+    }
+    else
+    {
+        protocol::Text t;
+        t.text = typed;
+        protocol::Record record = numbering_.record(t, seconds(nowMs));
+        bytes = protocol::encodeRecord(record);
+        if (bytes.empty()) return 0;
+        m.seq = record.header.seq;
+        m.time = record.header.time;
+    }
+
     m.id = nextId_++;
     m.ours = true;
     m.from = settings_.callsign;
     m.text = typed;
-    m.seq = record.header.seq;
-    m.time = record.header.time;
     m.atMs = nowMs;
     m.state = State::Queued;
     queued_.push_back({m.id, std::move(bytes)});
@@ -308,7 +334,7 @@ uint64_t SessionChat::resend(uint64_t id, uint64_t nowMs)
 
 uint64_t SessionChat::sendApp(const protocol::App& app, uint64_t nowMs)
 {
-    if (phase_ != Phase::Connected || settings_.callsign.empty()) return 0;
+    if (phase_ != Phase::Connected || settings_.callsign.empty() || reader_.plain()) return 0;
     std::vector<uint8_t> bytes = protocol::encodeRecord(numbering_.record(app, seconds(nowMs)));
     if (bytes.empty()) return 0;
     AppOut out;
@@ -497,7 +523,8 @@ std::vector<uint8_t> SessionChat::takeDataOutput(uint64_t nowMs)
         }
         std::vector<uint8_t> more;
         traffic_->write(peer_, numbering_, account_.written() + out_.size(), nowMs, more);
-        write(more, nowMs);
+        // A plain far end takes no files (told so at its first bytes).
+        if (!reader_.plain()) write(more, nowMs);
     }
     std::vector<uint8_t> out;
     out.swap(out_);
@@ -514,7 +541,7 @@ std::vector<uint8_t> SessionChat::takeDataOutput(uint64_t nowMs)
         if (i == messages.size()) break;
         size_t to = i + 1 < messages.size() ? messages[i + 1].first : out.size();
         uint64_t start = sent_.end();
-        sent_.wrote(out.data() + next, to - next, messages[i].second);
+        sent_.wrote(out.data() + next, to - next, messages[i].second, isPlainMessage(messages[i].second));
         for (const StreamLog::Span& span : sent_.spans())
         {
             if (span.start != start) continue;
@@ -542,7 +569,7 @@ std::vector<uint8_t> SessionChat::takeDataOutput(uint64_t nowMs)
 bool SessionChat::canCut() const
 {
     bool up = phase_ == Phase::Connected || (phase_ == Phase::Leaving && leaveAfterCut_);
-    return up && dataUp_ && connectedMs_ != 0 && link_.canCut();
+    return up && dataUp_ && connectedMs_ != 0 && link_.canCut() && !reader_.plain();
 }
 
 void SessionChat::startCut(uint64_t nowMs)
@@ -708,11 +735,16 @@ void SessionChat::endCut()
 
 std::vector<protocol::Record> SessionChat::dataBytes(const uint8_t* bytes, size_t length, uint64_t nowMs)
 {
-    if (afterglowUntilMs_ != 0 && nowMs >= afterglowUntilMs_) endAfterglow();
+    if (afterglowUntilMs_ != 0 && nowMs >= afterglowUntilMs_) endAfterglow(nowMs);
     std::vector<protocol::Record> records;
     bool wasForeign = reader_.foreign();
     reader_.feed(bytes, length, records);
-    if (reader_.foreign() != wasForeign) changed();
+    if (reader_.foreign() != wasForeign)
+    {
+        if (reader_.plain()) plainSinceMs_ = nowMs;
+        changed();
+    }
+    if (reader_.plain()) plain_.feed(reader_.takePlain(), nowMs);
 
     if (afterglowUntilMs_ != 0)
     {
@@ -726,6 +758,7 @@ std::vector<protocol::Record> SessionChat::dataBytes(const uint8_t* bytes, size_
             ending_ = Ending::LeftThere;
             changed();
         }
+        showPlain(nowMs, false);
         return records;
     }
 
@@ -738,6 +771,7 @@ std::vector<protocol::Record> SessionChat::dataBytes(const uint8_t* bytes, size_
     }
     if (length > 0) heard(nowMs);
     for (const protocol::Record& r : records) onRecord(r, nowMs);
+    showPlain(nowMs, true);
     uint32_t offer = 0, offset = 0;
     const uint8_t* data = nullptr;
     size_t arrived = 0;
@@ -989,7 +1023,7 @@ void SessionChat::begin(const std::string& peer, bool incoming, int bandwidth, u
     // Our own call answered while we stop it. A call that ended stopped
     // leaves its flags for the strip; they don't stop the next session.
     bool stopping = phase_ == Phase::Leaving && connectedMs_ == 0 && (cancelling_ || gaveUp_);
-    endAfterglow();
+    endAfterglow(nowMs);
     if (incoming || phase_ != Phase::Calling || peer != peer_) showHistory(peer);
     if (log_ != nullptr) log_->began(peer, nowMs);
     phase_ = Phase::Connected;
@@ -1041,10 +1075,13 @@ void SessionChat::begin(const std::string& peer, bool incoming, int bandwidth, u
     write(protocol::streamOpening(numbering_.record(hello, seconds(nowMs))), nowMs);
 
     // Late bytes of the last session made the reader give up: start clean.
-    if (reader_.foreign() && early_.empty()) reader_.reset();
+    // Plain text that began a moment ago is this session's far end.
+    bool earlyPlain = reader_.plain() && nowMs < plainSinceMs_ + PLAIN_EARLY_MS;
+    if (reader_.foreign() && early_.empty() && !earlyPlain) resetReader();
     std::vector<protocol::Record> early;
     early.swap(early_);
     for (const protocol::Record& r : early) onRecord(r, nowMs);
+    showPlain(nowMs, true);
 }
 
 void SessionChat::finish(Ending ending, uint64_t nowMs)
@@ -1078,7 +1115,8 @@ void SessionChat::finish(Ending ending, uint64_t nowMs)
     }
     else
     {
-        reader_.reset();
+        flushPlain(nowMs);
+        resetReader();
         endLog();
     }
 
@@ -1090,12 +1128,84 @@ void SessionChat::finish(Ending ending, uint64_t nowMs)
     changed();
 }
 
-void SessionChat::endAfterglow()
+void SessionChat::endAfterglow(uint64_t nowMs)
 {
     if (afterglowUntilMs_ == 0) return;
     afterglowUntilMs_ = 0;
-    reader_.reset();
+    flushPlain(nowMs);
+    resetReader();
     endLog();
+}
+
+void SessionChat::resetReader()
+{
+    reader_.reset();
+    plain_.reset();
+    plainSinceMs_ = 0;
+    binaryTold_ = false;
+}
+
+void SessionChat::showPlain(uint64_t nowMs, bool up)
+{
+    if (!reader_.plain()) return;
+    if (up && !greetedTold_)
+    {
+        // A far end that isn't Ragtime takes no files: offers to it end
+        // at once, saying so.
+        greetedTold_ = true;
+        if (traffic_ != nullptr)
+        {
+            protocol::Hello none;
+            none.takes = 0;
+            none.acceptsSessions = false;
+            traffic_->greeted(peer_, none);
+        }
+        changed();
+    }
+    if (plain_.binary())
+    {
+        if (!binaryTold_)
+        {
+            binaryTold_ = true;
+            addNote(peer_, tr("is sending binary data, not shown"), std::string(), false, nowMs);
+        }
+        return;
+    }
+    for (std::string& line : plain_.take())
+    {
+        Message m;
+        m.id = nextId_++;
+        m.from = peer_;
+        m.text = std::move(line);
+        m.plain = true;
+        m.time = seconds(nowMs);
+        m.atMs = nowMs;
+        if (log_ != nullptr) log_->added(peer_, m);
+        messages_.push_back(m);
+        trim();
+        SessionChat::Event e;
+        e.type = SessionChat::Event::Type::Heard;
+        e.peer = peer_;
+        e.id = m.id;
+        emit(e);
+        changed();
+    }
+}
+
+void SessionChat::flushPlain(uint64_t nowMs)
+{
+    if (!reader_.plain()) return;
+    plain_.flush();
+    showPlain(nowMs, false);
+}
+
+bool SessionChat::isPlainMessage(uint64_t id) const
+{
+    for (auto m = messages_.rbegin(); m != messages_.rend(); ++m)
+    {
+        if (m->id == id) return m->plain;
+    }
+    return false;
 }
 
 void SessionChat::endLog()
@@ -1197,7 +1307,7 @@ void SessionChat::dataPort(bool up, uint64_t nowMs)
         else
         {
             afterglowUntilMs_ = 0;
-            reader_.reset();
+            resetReader();
             early_.clear();
         }
     }
@@ -1206,7 +1316,14 @@ void SessionChat::dataPort(bool up, uint64_t nowMs)
 
 void SessionChat::tick(uint64_t nowMs)
 {
-    if (afterglowUntilMs_ != 0 && nowMs >= afterglowUntilMs_) endAfterglow();
+    if (afterglowUntilMs_ != 0 && nowMs >= afterglowUntilMs_) endAfterglow(nowMs);
+    if (reader_.plain())
+    {
+        // A part line quiet long enough is shown.
+        plain_.tick(nowMs);
+        bool up = (phase_ == Phase::Connected || phase_ == Phase::Leaving) && connectedMs_ != 0;
+        if (up || afterglowUntilMs_ != 0) showPlain(nowMs, up);
+    }
     if (phase_ == Phase::Calling && nowMs >= sinceMs_ + CALL_GIVE_UP_MS)
     {
         gaveUp_ = true;
@@ -1311,7 +1428,14 @@ SessionChat::Strip SessionChat::strip(uint64_t nowMs, long utcOffsetS) const
             if (!mode_.empty()) s.text += DOT + mode_;
             if (waiting > 0) s.text += DOT + subst(tr("{0} waiting"), {bytes});
             s.text += DOT + subst(tr("heard {0}"), {broadcast::heardAgo(lastHeardMs_, nowMs)});
-            if (reader_.foreign())
+            if (plainBinary())
+                s.text += DOT + subst(tr("{0}'s end isn't speaking Ragtime and sends binary data: nothing more is shown"),
+                                      {peer_});
+            else if (reader_.plain())
+                s.text += DOT + subst(tr("{0}'s end is plain text: no files or reactions, and what you type goes as "
+                                         "plain lines"),
+                                      {peer_});
+            else if (reader_.foreign())
                 s.text += DOT + subst(tr("{0}'s end isn't speaking Ragtime: nothing more is read from it"), {peer_});
             break;
         }

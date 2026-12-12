@@ -802,6 +802,16 @@ into the APK, so rebuild it after changing them.
   (`kiss`) so the engines' airtimes are the modem's, no KISS commands
   (KISS P keyed Mercury), no Hands or gearshift. The bench's
   `--plain-kiss` plays such modems (`FakeHost::setPlainKiss`).
+- Plain text (2026-12-12, issue #274, Tim Vetter's proposal, Jeff's
+  ask; PROTOCOL.md "Plain text"): a session stream whose first byte
+  isn't `0xA0` is a terminal or another chat client, its lines shown
+  (`text::PlainLines` in `core/src/text/PlainText`, kept by
+  `StreamReader::takePlain`) and what the operator types sent as plain
+  lines ending in LF, with no files, reactions, plugins' records, cuts
+  or farewell; a binary one gets one row. A D2G frame that reads as
+  UTF-8 is a plain line in the Broadcast tab, its sender the call of a
+  BCAST HEARD within `PLAIN_CALL_MS`, else unknown. Our Hello still
+  opens every session. The logs keep a line's plain mark.
 - Data2G PR #98 (merged 2026-10-23) gives SNRs: on `BCAST HEARD` and
   `MISSED`, and `SN` for the session partner. Ragtime shows them in the
   station list's SNR column and feeds the gearshift's Auto the weakest

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Ragtime 0.6.0\n"
 "Report-Msgid-Bugs-To: https://github.com/baitisj/ragtime/issues\n"
-"POT-Creation-Date: 2026-12-11 19:23+0000\n"
+"POT-Creation-Date: 2026-12-12 15:04+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -83,7 +83,7 @@ msgstr ""
 
 #: app/src/BroadcastPage.cpp:138 app/src/BroadcastPage.cpp:166
 #: app/src/BroadcastPage.cpp:198 app/src/MainFrame.cpp:3485
-#: core/src/broadcast/BroadcastChat.cpp:84
+#: core/src/broadcast/BroadcastChat.cpp:85
 #: core/src/broadcast/BroadcastFiles.cpp:115 core/src/files/FileRows.cpp:197
 #: core/src/session/SessionChat.cpp:133
 msgid "Sent"
@@ -180,168 +180,176 @@ msgid ""
 "It answers by itself, in the same gear, with the S/N its host heard us at."
 msgstr ""
 
-#: app/src/BroadcastPage.cpp:447
+#: app/src/BroadcastPage.cpp:426
+msgid "unknown"
+msgstr ""
+
+#: app/src/BroadcastPage.cpp:431 app/src/SessionPage.cpp:317
+msgid "(plain text)"
+msgstr ""
+
+#: app/src/BroadcastPage.cpp:450
 #, c-format
 msgid "Ragtime closed %s"
 msgstr ""
 
-#: app/src/BroadcastPage.cpp:467 app/src/MainFrame.cpp:3155
+#: app/src/BroadcastPage.cpp:470 app/src/MainFrame.cpp:3155
 msgid "Follow"
 msgstr ""
 
-#: app/src/BroadcastPage.cpp:648
+#: app/src/BroadcastPage.cpp:651
 msgid "Message to everyone on D2G; start with @CALL for one station"
 msgstr ""
 
-#: app/src/BroadcastPage.cpp:652
+#: app/src/BroadcastPage.cpp:655
 msgid ""
 "Broadcast a file to everyone on D2G (300 KB at most), with repairs for "
 "stations that miss pieces"
 msgstr ""
 
-#: app/src/BroadcastPage.cpp:656
+#: app/src/BroadcastPage.cpp:659
 msgid ""
 "Broadcast a picture to everyone on D2G: shrunk and coded as JPEG 2000 or "
 "Cool-chic to fit the time you allow, shown as it comes"
 msgstr ""
 
-#: app/src/BroadcastPage.cpp:660
+#: app/src/BroadcastPage.cpp:663
 msgid ""
 "The microphone deck: hold Push to talk to record a voice message for the "
 "net, or for the station you're in a session with"
 msgstr ""
 
-#: app/src/BroadcastPage.cpp:667 app/src/BroadcastPage.cpp:869
-#: app/src/BroadcastPage.cpp:886 app/src/PictureDialog.cpp:227
-#: app/src/SessionPage.cpp:421 app/src/VoiceDeck.cpp:486
+#: app/src/BroadcastPage.cpp:670 app/src/BroadcastPage.cpp:872
+#: app/src/BroadcastPage.cpp:889 app/src/PictureDialog.cpp:227
+#: app/src/SessionPage.cpp:423 app/src/VoiceDeck.cpp:486
 msgid "Send"
 msgstr ""
 
-#: app/src/BroadcastPage.cpp:794
+#: app/src/BroadcastPage.cpp:797
 #, c-format
 msgid ", item %u"
 msgstr ""
 
-#: app/src/BroadcastPage.cpp:801
+#: app/src/BroadcastPage.cpp:804
 #, c-format
 msgid "Heard in %s. Click %s on the right to send in it too."
 msgstr ""
 
-#: app/src/BroadcastPage.cpp:804
+#: app/src/BroadcastPage.cpp:807
 #, c-format
 msgid "Edited before its seal. First sent as: %s"
 msgstr ""
 
-#: app/src/BroadcastPage.cpp:805
+#: app/src/BroadcastPage.cpp:808
 #, c-format
 msgid "Edited before its seal. First heard as: %s"
 msgstr ""
 
-#: app/src/BroadcastPage.cpp:808
+#: app/src/BroadcastPage.cpp:811
 msgid "Edited before its seal, before we heard it"
 msgstr ""
 
-#: app/src/BroadcastPage.cpp:861
+#: app/src/BroadcastPage.cpp:864
 msgid "Fix"
 msgstr ""
 
-#: app/src/BroadcastPage.cpp:887
+#: app/src/BroadcastPage.cpp:890
 msgid ""
 "That line is sealed now, so it can't be fixed. Enter sends this as a new "
 "line; Esc lets it go."
 msgstr ""
 
-#: app/src/BroadcastPage.cpp:892
+#: app/src/BroadcastPage.cpp:895
 msgid "Fixing your line: Enter sends the fix"
 msgstr ""
 
-#: app/src/BroadcastPage.cpp:894
+#: app/src/BroadcastPage.cpp:897
 msgid ". Esc cancels."
 msgstr ""
 
-#: app/src/BroadcastPage.cpp:898
+#: app/src/BroadcastPage.cpp:901
 msgid ""
 "A broadcast line can be fixed until its seal goes, or would go: 60 s after "
 "your last line, 10 minutes at most. Stations that heard it see the fix "
 "marked (edited)."
 msgstr ""
 
-#: app/src/BroadcastPage.cpp:918
+#: app/src/BroadcastPage.cpp:921
 msgid "Too long to fix in place: shorten it, or Esc and send it as a new line."
 msgstr ""
 
-#: app/src/BroadcastPage.cpp:920
+#: app/src/BroadcastPage.cpp:923
 msgid ""
 "The line is with data2g-host now: wait until it has gone, then Enter again."
 msgstr ""
 
-#: app/src/BroadcastPage.cpp:1069
+#: app/src/BroadcastPage.cpp:1072
 #, c-format
 msgid "Reply to %s"
 msgstr ""
 
-#: app/src/BroadcastPage.cpp:1077 app/src/SessionPage.cpp:1112
+#: app/src/BroadcastPage.cpp:1080 app/src/SessionPage.cpp:1115
 msgid "React"
 msgstr ""
 
-#: app/src/BroadcastPage.cpp:1081
+#: app/src/BroadcastPage.cpp:1084
 msgid "Edit..."
 msgstr ""
 
-#: app/src/BroadcastPage.cpp:1085
+#: app/src/BroadcastPage.cpp:1088
 msgid "Edit (once it has gone)"
 msgstr ""
 
-#: app/src/BroadcastPage.cpp:1088 app/src/BroadcastPage.cpp:1167
-#: app/src/BroadcastPage.cpp:1195 app/src/MainFrame.cpp:451
+#: app/src/BroadcastPage.cpp:1091 app/src/BroadcastPage.cpp:1170
+#: app/src/BroadcastPage.cpp:1198 app/src/MainFrame.cpp:451
 #: app/src/MainFrame.cpp:2385 app/src/MainFrame.cpp:2412
 #: app/src/MainFrame.cpp:2733 app/src/MainFrame.cpp:2844
 #: app/src/MainFrame.cpp:3129 app/src/MainFrame.cpp:3155
 #: app/src/MainFrame.cpp:3410 app/src/PictureDialog.cpp:125
 #: app/src/PictureDialog.cpp:226 app/src/PictureDialog.cpp:641
 #: app/src/PictureDialog.cpp:643 app/src/PluginsDialog.cpp:205
-#: app/src/SessionPage.cpp:373 app/src/SessionPage.cpp:931
-#: app/src/SessionPage.cpp:970 app/src/SessionPage.cpp:978
+#: app/src/SessionPage.cpp:375 app/src/SessionPage.cpp:934
+#: app/src/SessionPage.cpp:973 app/src/SessionPage.cpp:981
 msgid "Cancel"
 msgstr ""
 
-#: app/src/BroadcastPage.cpp:1089 app/src/SessionPage.cpp:1127
+#: app/src/BroadcastPage.cpp:1092 app/src/SessionPage.cpp:1130
 msgid "Re-send"
 msgstr ""
 
-#: app/src/BroadcastPage.cpp:1091 app/src/BroadcastPage.cpp:1175
-#: app/src/BroadcastPage.cpp:1201 app/src/SessionPage.cpp:1131
+#: app/src/BroadcastPage.cpp:1094 app/src/BroadcastPage.cpp:1178
+#: app/src/BroadcastPage.cpp:1204 app/src/SessionPage.cpp:1134
 msgid "Copy text"
 msgstr ""
 
-#: app/src/BroadcastPage.cpp:1164 app/src/BroadcastPage.cpp:1192
+#: app/src/BroadcastPage.cpp:1167 app/src/BroadcastPage.cpp:1195
 msgid "not here"
 msgstr ""
 
-#: app/src/BroadcastPage.cpp:1170
+#: app/src/BroadcastPage.cpp:1173
 #, c-format
 msgid "Ping %s again"
 msgstr ""
 
-#: app/src/BroadcastPage.cpp:1170
+#: app/src/BroadcastPage.cpp:1173
 #, c-format
 msgid "Ping back %s"
 msgstr ""
 
-#: app/src/BroadcastPage.cpp:1196
+#: app/src/BroadcastPage.cpp:1199
 msgid "Request roll call"
 msgstr ""
 
-#: app/src/BroadcastPage.cpp:1196
+#: app/src/BroadcastPage.cpp:1199
 msgid "Request roll call again"
 msgstr ""
 
-#: app/src/BroadcastPage.cpp:1243 app/src/MainFrame.cpp:2950
-#: app/src/SessionPage.cpp:1086
+#: app/src/BroadcastPage.cpp:1246 app/src/MainFrame.cpp:2950
+#: app/src/SessionPage.cpp:1089
 msgid "Save as &WAV..."
 msgstr ""
 
-#: app/src/BroadcastPage.cpp:1250
+#: app/src/BroadcastPage.cpp:1253
 msgid "Copy file name"
 msgstr ""
 
@@ -1050,7 +1058,7 @@ msgstr ""
 msgid "Completed (%zu)"
 msgstr ""
 
-#: app/src/FilesPage.cpp:361 app/src/SessionPage.cpp:1084
+#: app/src/FilesPage.cpp:361 app/src/SessionPage.cpp:1087
 msgid "&Play"
 msgstr ""
 
@@ -1931,7 +1939,7 @@ msgid_plural "{0} messages on D2G"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/src/MainFrame.cpp:1725 core/src/session/SessionChat.cpp:1313
+#: app/src/MainFrame.cpp:1725 core/src/session/SessionChat.cpp:1430
 msgid "heard {0}"
 msgstr ""
 
@@ -1968,7 +1976,7 @@ msgstr ""
 
 #: app/src/MainFrame.cpp:1822 app/src/MainFrame.cpp:2383
 #: app/src/MainFrame.cpp:2411 app/src/MainFrame.cpp:6039
-#: app/src/SessionPage.cpp:622
+#: app/src/SessionPage.cpp:624
 #, c-format
 msgid "Call %s"
 msgstr ""
@@ -2185,7 +2193,7 @@ msgstr ""
 msgid "Leave the session"
 msgstr ""
 
-#: app/src/MainFrame.cpp:2442 app/src/SessionPage.cpp:375
+#: app/src/MainFrame.cpp:2442 app/src/SessionPage.cpp:377
 msgid "Leave"
 msgstr ""
 
@@ -2722,12 +2730,12 @@ msgstr ""
 msgid "Saved without asking"
 msgstr ""
 
-#: app/src/MainFrame.cpp:3551 app/src/SessionPage.cpp:940
+#: app/src/MainFrame.cpp:3551 app/src/SessionPage.cpp:943
 msgid "Open"
 msgstr ""
 
 #: app/src/MainFrame.cpp:3551 app/src/Report.cpp:167
-#: app/src/SessionPage.cpp:941
+#: app/src/SessionPage.cpp:944
 msgid "Open folder"
 msgstr ""
 
@@ -3583,7 +3591,7 @@ msgid "Seated now: {0}"
 msgstr ""
 
 #: app/src/PictureDialog.cpp:53 core/src/files/FileRows.cpp:462
-#: core/src/session/SessionChat.cpp:1286
+#: core/src/session/SessionChat.cpp:1403
 msgid "{0} byte"
 msgid_plural "{0} bytes"
 msgstr[0] ""
@@ -3826,7 +3834,7 @@ msgstr ""
 msgid "Zoom"
 msgstr ""
 
-#: app/src/PictureFrame.cpp:57 app/src/SessionPage.cpp:920
+#: app/src/PictureFrame.cpp:57 app/src/SessionPage.cpp:923
 msgid "Save as..."
 msgstr ""
 
@@ -4440,7 +4448,7 @@ msgstr ""
 msgid "Pick a line to see it in place."
 msgstr ""
 
-#: app/src/SearchPage.cpp:627 app/src/SessionPage.cpp:588
+#: app/src/SearchPage.cpp:627 app/src/SessionPage.cpp:590
 msgid "read only"
 msgstr ""
 
@@ -4505,214 +4513,214 @@ msgstr ""
 msgid "Session with {0} ended {1}"
 msgstr ""
 
-#: app/src/SessionPage.cpp:374
+#: app/src/SessionPage.cpp:376
 msgid "Stops the call (ABORT)"
 msgstr ""
 
-#: app/src/SessionPage.cpp:376
+#: app/src/SessionPage.cpp:378
 msgid "Leaves the session once what you sent is acknowledged (DISCONNECT)"
 msgstr ""
 
-#: app/src/SessionPage.cpp:377
+#: app/src/SessionPage.cpp:379
 msgid "Leave now"
 msgstr ""
 
-#: app/src/SessionPage.cpp:378
+#: app/src/SessionPage.cpp:380
 msgid "Leaves at once, without waiting for acknowledgements (ABORT)"
 msgstr ""
 
-#: app/src/SessionPage.cpp:379
+#: app/src/SessionPage.cpp:381
 msgid "Call again"
 msgstr ""
 
-#: app/src/SessionPage.cpp:382
+#: app/src/SessionPage.cpp:384
 msgid ""
 "Plugins: what they offer for this station, as on its callsign's right-click "
 "menu"
 msgstr ""
 
-#: app/src/SessionPage.cpp:424
+#: app/src/SessionPage.cpp:426
 msgid ""
 "Send a file: offers files to the station you're in a session with; you can "
 "also drop files on this tab. They go one at a time, in the order queued."
 msgstr ""
 
-#: app/src/SessionPage.cpp:429
+#: app/src/SessionPage.cpp:431
 msgid ""
 "Send a picture: shrunk and coded as JPEG 2000 or Cool-chic to fit the time "
 "you allow; the far end sees it as it comes, and can stop it once they have "
 "enough"
 msgstr ""
 
-#: app/src/SessionPage.cpp:434
+#: app/src/SessionPage.cpp:436
 msgid ""
 "The microphone deck: hold Push to talk to record a voice message for the "
 "station you're in a session with"
 msgstr ""
 
-#: app/src/SessionPage.cpp:454
+#: app/src/SessionPage.cpp:456
 msgid "Waiting their turn"
 msgstr ""
 
-#: app/src/SessionPage.cpp:457
+#: app/src/SessionPage.cpp:459
 msgid "Up"
 msgstr ""
 
-#: app/src/SessionPage.cpp:458
+#: app/src/SessionPage.cpp:460
 msgid "Down"
 msgstr ""
 
-#: app/src/SessionPage.cpp:459 app/src/WatchDialog.cpp:41
+#: app/src/SessionPage.cpp:461 app/src/WatchDialog.cpp:41
 msgid "Remove"
 msgstr ""
 
-#: app/src/SessionPage.cpp:588
+#: app/src/SessionPage.cpp:590
 msgid "Earlier ragchews with {0}"
 msgstr ""
 
-#: app/src/SessionPage.cpp:623
+#: app/src/SessionPage.cpp:625
 #, c-format
 msgid "Call %s again"
 msgstr ""
 
-#: app/src/SessionPage.cpp:655
+#: app/src/SessionPage.cpp:658
 #, c-format
 msgid "Message to %s in the session"
 msgstr ""
 
-#: app/src/SessionPage.cpp:657
+#: app/src/SessionPage.cpp:660
 msgid "No session; try Broadcast, or Call the remote station again."
 msgstr ""
 
-#: app/src/SessionPage.cpp:658
+#: app/src/SessionPage.cpp:661
 msgid "No session: nothing to type into"
 msgstr ""
 
-#: app/src/SessionPage.cpp:695
+#: app/src/SessionPage.cpp:698
 msgid "Read only: earlier ragchews with {0}. Call {0} to ragchew again."
 msgstr ""
 
-#: app/src/SessionPage.cpp:863
+#: app/src/SessionPage.cpp:866
 #, c-format
 msgid "Waiting their turn for %s (%zu)"
 msgstr ""
 
-#: app/src/SessionPage.cpp:864
+#: app/src/SessionPage.cpp:867
 #, c-format
 msgid "Queued for the next session with %s (%zu)"
 msgstr ""
 
-#: app/src/SessionPage.cpp:887
+#: app/src/SessionPage.cpp:890
 #, c-format
 msgid "the picture %s"
 msgstr ""
 
-#: app/src/SessionPage.cpp:888
+#: app/src/SessionPage.cpp:891
 #, c-format
 msgid "The picture %s"
 msgstr ""
 
-#: app/src/SessionPage.cpp:892
+#: app/src/SessionPage.cpp:895
 #, c-format
 msgid "the voice message %s"
 msgstr ""
 
-#: app/src/SessionPage.cpp:893
+#: app/src/SessionPage.cpp:896
 #, c-format
 msgid "The voice message %s"
 msgstr ""
 
-#: app/src/SessionPage.cpp:911
+#: app/src/SessionPage.cpp:914
 #, c-format
 msgid "%s offers %s, %s"
 msgstr ""
 
-#: app/src/SessionPage.cpp:913
+#: app/src/SessionPage.cpp:916
 msgid "answer within {0}"
 msgstr ""
 
-#: app/src/SessionPage.cpp:917
+#: app/src/SessionPage.cpp:920
 #, c-format
 msgid "%s kept from before: Save carries on from there."
 msgstr ""
 
-#: app/src/SessionPage.cpp:920
+#: app/src/SessionPage.cpp:923
 msgid "Save"
 msgstr ""
 
-#: app/src/SessionPage.cpp:921
+#: app/src/SessionPage.cpp:924
 msgid "Decline"
 msgstr ""
 
-#: app/src/SessionPage.cpp:924
+#: app/src/SessionPage.cpp:927
 #, c-format
 msgid "Receiving %s from %s"
 msgstr ""
 
-#: app/src/SessionPage.cpp:926
+#: app/src/SessionPage.cpp:929
 msgid "(taken without asking)"
 msgstr ""
 
-#: app/src/SessionPage.cpp:929
+#: app/src/SessionPage.cpp:932
 #, c-format
 msgid "Carrying on from %s bytes kept from before"
 msgstr ""
 
-#: app/src/SessionPage.cpp:934
+#: app/src/SessionPage.cpp:937
 #, c-format
 msgid "%s from %s: %s as %s"
 msgstr ""
 
-#: app/src/SessionPage.cpp:935
+#: app/src/SessionPage.cpp:938
 msgid "saved, stopped at {0}"
 msgstr ""
 
-#: app/src/SessionPage.cpp:937
+#: app/src/SessionPage.cpp:940
 msgid "saved"
 msgstr ""
 
-#: app/src/SessionPage.cpp:954
+#: app/src/SessionPage.cpp:957
 #, c-format
 msgid "%s from %s: %s"
 msgstr ""
 
-#: app/src/SessionPage.cpp:957
+#: app/src/SessionPage.cpp:960
 msgid "{0} kept, to carry on next time"
 msgstr ""
 
-#: app/src/SessionPage.cpp:968
+#: app/src/SessionPage.cpp:971
 #, c-format
 msgid "You offered %s, %s"
 msgstr ""
 
-#: app/src/SessionPage.cpp:968
+#: app/src/SessionPage.cpp:971
 msgid "waiting for an answer"
-msgstr ""
-
-#: app/src/SessionPage.cpp:973
-#, c-format
-msgid "Sending %s"
 msgstr ""
 
 #: app/src/SessionPage.cpp:976
 #, c-format
+msgid "Sending %s"
+msgstr ""
+
+#: app/src/SessionPage.cpp:979
+#, c-format
 msgid "%s had %s bytes from before; the rest is going"
 msgstr ""
 
-#: app/src/SessionPage.cpp:982
+#: app/src/SessionPage.cpp:985
 msgid "{0} had enough at {1}"
 msgstr ""
 
-#: app/src/SessionPage.cpp:984
+#: app/src/SessionPage.cpp:987
 msgid "{0} saved it"
 msgstr ""
 
-#: app/src/SessionPage.cpp:1119
+#: app/src/SessionPage.cpp:1122
 #, c-format
 msgid "React (%s's Ragtime takes none)"
 msgstr ""
 
-#: app/src/SessionPage.cpp:1128
+#: app/src/SessionPage.cpp:1131
 msgid "Re-send (no session up)"
 msgstr ""
 
@@ -6381,7 +6389,7 @@ msgstr ""
 msgid "Windows stopped playing"
 msgstr ""
 
-#: core/include/ragtime/session/SessionChat.h:498
+#: core/include/ragtime/session/SessionChat.h:516
 msgid "Session lost; try Broadcast"
 msgstr ""
 
@@ -6438,371 +6446,371 @@ msgstr ""
 msgid "Sep"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:78 core/src/files/FileTraffic.cpp:327
+#: core/src/broadcast/BroadcastChat.cpp:79 core/src/files/FileTraffic.cpp:327
 #: core/src/session/SessionChat.cpp:131
 msgid "Queued"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:80
+#: core/src/broadcast/BroadcastChat.cpp:81
 #: core/src/broadcast/BroadcastFiles.cpp:111
 msgid "Sending"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:82
+#: core/src/broadcast/BroadcastChat.cpp:83
 msgid "Waiting for the session to go idle"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:86
+#: core/src/broadcast/BroadcastChat.cpp:87
 msgid "Not sent"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:88
+#: core/src/broadcast/BroadcastChat.cpp:89
 #: core/src/broadcast/BroadcastFiles.cpp:117 core/src/files/FileRows.cpp:201
 msgid "Cancelled"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:90
+#: core/src/broadcast/BroadcastChat.cpp:91
 msgid "Acknowledged"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:102
+#: core/src/broadcast/BroadcastChat.cpp:103
 msgid "Ping {0}, queued"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:104
+#: core/src/broadcast/BroadcastChat.cpp:105
 msgid "Ping {0}, sending"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:106
+#: core/src/broadcast/BroadcastChat.cpp:107
 msgid "Ping {0}, held until the session goes idle"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:108
+#: core/src/broadcast/BroadcastChat.cpp:109
 msgid "Ping {0} not sent"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:110
+#: core/src/broadcast/BroadcastChat.cpp:111
 msgid "Ping {0} cancelled"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:117
+#: core/src/broadcast/BroadcastChat.cpp:118
 msgid "Pong from {0} in {1} s: "
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:118
+#: core/src/broadcast/BroadcastChat.cpp:119
 msgid "it hears us at {0}"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:119
+#: core/src/broadcast/BroadcastChat.cpp:120
 msgid "it gave no S/N for us"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:120
+#: core/src/broadcast/BroadcastChat.cpp:121
 msgid ", we hear it at {0}"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:121
+#: core/src/broadcast/BroadcastChat.cpp:122
 msgid ", our host gave no S/N for it"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:125
+#: core/src/broadcast/BroadcastChat.cpp:126
 msgid "Ping {0}, waiting for its pong"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:127
+#: core/src/broadcast/BroadcastChat.cpp:128
 msgid "No pong from {0} in {1} s"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:129
+#: core/src/broadcast/BroadcastChat.cpp:130
 msgid "{0} pinged us; we hear it at {1}"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:130
+#: core/src/broadcast/BroadcastChat.cpp:131
 msgid "{0} pinged us"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:134
+#: core/src/broadcast/BroadcastChat.cpp:135
 msgid ". Pong sent"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:136
+#: core/src/broadcast/BroadcastChat.cpp:137
 msgid ". Pong not sent"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:138
+#: core/src/broadcast/BroadcastChat.cpp:139
 msgid ". Pong cancelled"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:140
+#: core/src/broadcast/BroadcastChat.cpp:141
 msgid ". Pong held until the session goes idle"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:142
+#: core/src/broadcast/BroadcastChat.cpp:143
 msgid ". Pong sending"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:148
+#: core/src/broadcast/BroadcastChat.cpp:149
 msgid ". Pong queued"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:156
+#: core/src/broadcast/BroadcastChat.cpp:157
 msgid "a call we haven't heard (#{0})"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:165
+#: core/src/broadcast/BroadcastChat.cpp:166
 msgid "no sessions"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:180
+#: core/src/broadcast/BroadcastChat.cpp:181
 msgid "{0} called the roll{1}: "
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:181
+#: core/src/broadcast/BroadcastChat.cpp:182
 msgid " (Hand channel {0})"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:185
+#: core/src/broadcast/BroadcastChat.cpp:186
 msgid "checking in by Hand"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:187
+#: core/src/broadcast/BroadcastChat.cpp:188
 msgid "checked in by Hand"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:189
+#: core/src/broadcast/BroadcastChat.cpp:190
 msgid "our Hand didn't go, the radio was busy"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:191
+#: core/src/broadcast/BroadcastChat.cpp:192
 msgid "data2g-host wouldn't send our Hand"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:195
+#: core/src/broadcast/BroadcastChat.cpp:196
 msgid "not answered"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:195
+#: core/src/broadcast/BroadcastChat.cpp:196
 msgid "not answered, {0}"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:203
+#: core/src/broadcast/BroadcastChat.cpp:204
 msgid "Your check-in{0}, queued: no roll call, {1}"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:205
+#: core/src/broadcast/BroadcastChat.cpp:206
 msgid "Your check-in{0}, sending: no roll call, {1}"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:207
+#: core/src/broadcast/BroadcastChat.cpp:208
 msgid "Your check-in{0}, held until the session goes idle"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:209
+#: core/src/broadcast/BroadcastChat.cpp:210
 msgid "Your check-in didn't go"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:211
+#: core/src/broadcast/BroadcastChat.cpp:212
 msgid "Your check-in cancelled"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:213
+#: core/src/broadcast/BroadcastChat.cpp:214
 msgid "You checked in{0}, with no roll call: {1}"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:216
+#: core/src/broadcast/BroadcastChat.cpp:217
 msgid "{0} Hand channel"
 msgid_plural "{0} Hand channels"
 msgstr[0] ""
 msgstr[1] ""
 
-#: core/src/broadcast/BroadcastChat.cpp:221
+#: core/src/broadcast/BroadcastChat.cpp:222
 msgid "Your check-in, calling the roll{0} ({1}), queued"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:223
+#: core/src/broadcast/BroadcastChat.cpp:224
 msgid "Your check-in, calling the roll{0} ({1}), sending"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:225
+#: core/src/broadcast/BroadcastChat.cpp:226
 msgid "Your check-in, calling the roll{0}, held until the session goes idle"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:227
+#: core/src/broadcast/BroadcastChat.cpp:228
 msgid "Your check-in and roll call didn't go"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:229
+#: core/src/broadcast/BroadcastChat.cpp:230
 msgid "Your check-in and roll call cancelled"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:234
+#: core/src/broadcast/BroadcastChat.cpp:235
 msgid ""
 "Your check-in went as a plain one: data2g-host wouldn't open a window for "
 "Hands"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:236
+#: core/src/broadcast/BroadcastChat.cpp:237
 msgid ""
 "Roll call: no window, so no Hands heard. data2g-host gave up waiting for "
 "your check-in to go (it waits 30 s); request a roll call again when the "
 "channel is quiet"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:243
+#: core/src/broadcast/BroadcastChat.cpp:244
 msgid "Roll call{0}: no Hands heard"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:245
+#: core/src/broadcast/BroadcastChat.cpp:246
 msgid "Roll call{0}: {1} checked in by Hand"
 msgid_plural "Roll call{0}: {1} checked in by Hand"
 msgstr[0] ""
 msgstr[1] ""
 
-#: core/src/broadcast/BroadcastChat.cpp:251
+#: core/src/broadcast/BroadcastChat.cpp:252
 msgid "Roll call{0}: listening for Hands ({1})"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:252
+#: core/src/broadcast/BroadcastChat.cpp:253
 msgid ", {0} so far"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:255
+#: core/src/broadcast/BroadcastChat.cpp:256
 msgid " (the window's start was missed)"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:574
-#: core/src/broadcast/BroadcastChat.cpp:671
+#: core/src/broadcast/BroadcastChat.cpp:575
+#: core/src/broadcast/BroadcastChat.cpp:672
 msgid "no callsign set"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:575
+#: core/src/broadcast/BroadcastChat.cpp:576
 msgid "this modem has no Hands (KISS without extensions, not data2g-host)"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:578
+#: core/src/broadcast/BroadcastChat.cpp:579
 msgid "Ragtime isn't connected to data2g-host's command port"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:579
+#: core/src/broadcast/BroadcastChat.cpp:580
 msgid "data2g-host hasn't opened the D2G group yet"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:580
+#: core/src/broadcast/BroadcastChat.cpp:581
 msgid "this data2g-host does no Hands: it is older than Data2G PR #146"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:581
+#: core/src/broadcast/BroadcastChat.cpp:582
 msgid "data2g-host hasn't said yet whether it does Hands (Data2G PR #146)"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:582
+#: core/src/broadcast/BroadcastChat.cpp:583
 msgid "no Hand channels"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:583
+#: core/src/broadcast/BroadcastChat.cpp:584
 msgid "a plugin's Hand window is open"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:588
+#: core/src/broadcast/BroadcastChat.cpp:589
 msgid "you're in a ragchew, whose bursts don't stop for Hands: leave it first"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:589
+#: core/src/broadcast/BroadcastChat.cpp:590
 msgid "a seal's Hand window is waiting to go"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:595
+#: core/src/broadcast/BroadcastChat.cpp:596
 msgid "a roll call of ours is still under way"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:670
+#: core/src/broadcast/BroadcastChat.cpp:671
 msgid "Check in by Hand is off in Settings"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:672
+#: core/src/broadcast/BroadcastChat.cpp:673
 msgid "data2g-host gave its burst no Hand reference"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:674
+#: core/src/broadcast/BroadcastChat.cpp:675
 msgid "we're in a ragchew"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:679
+#: core/src/broadcast/BroadcastChat.cpp:680
 msgid "Heard {0}'s roll call while a plugin's Hand waits to go: one at a time"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:680
+#: core/src/broadcast/BroadcastChat.cpp:681
 msgid "a plugin's Hand was still waiting to go"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:685
+#: core/src/broadcast/BroadcastChat.cpp:686
 msgid ""
 "Heard {0}'s roll call while our Hand for {1}'s waits to go: one at a time"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:686
+#: core/src/broadcast/BroadcastChat.cpp:687
 msgid "our Hand for {0}'s roll call was still waiting to go"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:689
+#: core/src/broadcast/BroadcastChat.cpp:690
 msgid "data2g-host has no Hand channels"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:697
+#: core/src/broadcast/BroadcastChat.cpp:698
 msgid "our callsign doesn't fit in a Hand"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:701
+#: core/src/broadcast/BroadcastChat.cpp:702
 msgid "data2g-host couldn't take it"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:730
+#: core/src/broadcast/BroadcastChat.cpp:731
 msgid "Checked in by Hand to {0}'s roll call"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:735
+#: core/src/broadcast/BroadcastChat.cpp:736
 msgid "Our Hand for {0}'s roll call didn't go: the radio was busy"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:741
+#: core/src/broadcast/BroadcastChat.cpp:742
 msgid "data2g-host wouldn't send our Hand for {0}'s roll call"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:862
-#: core/src/broadcast/BroadcastChat.cpp:1465
+#: core/src/broadcast/BroadcastChat.cpp:863
+#: core/src/broadcast/BroadcastChat.cpp:1539
 msgid "QRT, closing down"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:879
-#: core/src/broadcast/BroadcastChat.cpp:1469
+#: core/src/broadcast/BroadcastChat.cpp:880
+#: core/src/broadcast/BroadcastChat.cpp:1543
 msgid "QSY to {0}"
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:1248
+#: core/src/broadcast/BroadcastChat.cpp:1314
 msgid ""
 "A station is sending on D2G in a newer Data2G format (version {0}) that this "
 "data2g-host can't read. Update data2g-host to read it."
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:1251
+#: core/src/broadcast/BroadcastChat.cpp:1317
 msgid ""
 "A station is sending on D2G in a form this data2g-host can't read. Update "
 "data2g-host to read it."
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:1254
+#: core/src/broadcast/BroadcastChat.cpp:1320
 msgid ""
 "Sending on D2G in a newer Data2G format (version {0}) that this data2g-host "
 "can't read. Update data2g-host to read it."
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:1257
+#: core/src/broadcast/BroadcastChat.cpp:1323
 msgid ""
 "Sending on D2G in a form this data2g-host can't read. Update data2g-host to "
 "read it."
 msgstr ""
 
-#: core/src/broadcast/BroadcastChat.cpp:1345
+#: core/src/broadcast/BroadcastChat.cpp:1411
 msgid "the link to data2g-host started again before it went"
 msgstr ""
 
@@ -7480,91 +7488,91 @@ msgstr ""
 msgid "(last contact)"
 msgstr ""
 
-#: core/src/link/HostLink.cpp:1364
+#: core/src/link/HostLink.cpp:1393
 msgid "ack"
 msgstr ""
 
-#: core/src/link/HostLink.cpp:1364
+#: core/src/link/HostLink.cpp:1393
 msgid "check-in"
 msgstr ""
 
-#: core/src/link/HostLink.cpp:1364
+#: core/src/link/HostLink.cpp:1393
 msgid "roll call"
 msgstr ""
 
-#: core/src/link/HostLink.cpp:1364
+#: core/src/link/HostLink.cpp:1393
 msgid "seal"
 msgstr ""
 
-#: core/src/link/HostLink.cpp:1364
+#: core/src/link/HostLink.cpp:1393
 msgid "seal again"
 msgstr ""
 
-#: core/src/link/HostLink.cpp:1365
+#: core/src/link/HostLink.cpp:1394
 msgid "repair request"
 msgstr ""
 
-#: core/src/link/HostLink.cpp:1365
+#: core/src/link/HostLink.cpp:1394
 msgid "repairs"
 msgstr ""
 
-#: core/src/link/HostLink.cpp:1365
+#: core/src/link/HostLink.cpp:1394
 msgid "repairs refused"
 msgstr ""
 
-#: core/src/link/HostLink.cpp:1365
+#: core/src/link/HostLink.cpp:1394
 msgid "seal, repairs by Hand"
 msgstr ""
 
-#: core/src/link/HostLink.cpp:1373
+#: core/src/link/HostLink.cpp:1402
 msgid "a burst"
 msgstr ""
 
-#: core/src/link/HostLink.cpp:1377
+#: core/src/link/HostLink.cpp:1406
 msgid "Sending: {0}"
 msgstr ""
 
-#: core/src/link/HostLink.cpp:1378
+#: core/src/link/HostLink.cpp:1407
 msgid "Busy, next: {0}"
 msgstr ""
 
-#: core/src/link/HostLink.cpp:1378
+#: core/src/link/HostLink.cpp:1407
 msgid "Waiting for a clear channel: {0}"
 msgstr ""
 
-#: core/src/link/HostLink.cpp:1380
+#: core/src/link/HostLink.cpp:1409
 msgid "Held while the session is busy: {0}"
 msgstr ""
 
-#: core/src/link/HostLink.cpp:1380
+#: core/src/link/HostLink.cpp:1409
 msgid "Held: {0}"
 msgstr ""
 
-#: core/src/link/HostLink.cpp:1382
+#: core/src/link/HostLink.cpp:1411
 msgid "Paused: {0}"
 msgstr ""
 
-#: core/src/link/HostLink.cpp:1382
+#: core/src/link/HostLink.cpp:1411
 msgid "Queued: {0}"
 msgstr ""
 
-#: core/src/link/HostLink.cpp:1391
+#: core/src/link/HostLink.cpp:1420
 msgid "Channel busy"
 msgstr ""
 
-#: core/src/link/HostLink.cpp:1391 core/src/link/HostLink.cpp:1399
+#: core/src/link/HostLink.cpp:1420 core/src/link/HostLink.cpp:1428
 msgid "Channel clear"
 msgstr ""
 
-#: core/src/link/HostLink.cpp:1399
+#: core/src/link/HostLink.cpp:1428
 msgid "Channel busy: data2g-host hears a signal"
 msgstr ""
 
-#: core/src/link/HostLink.cpp:1401
+#: core/src/link/HostLink.cpp:1430
 msgid "Nothing of ours waits to go on D2G"
 msgstr ""
 
-#: core/src/link/HostLink.cpp:1404
+#: core/src/link/HostLink.cpp:1433
 msgid "Session: {0} byte not yet acknowledged by {1}"
 msgid_plural "Session: {0} bytes not yet acknowledged by {1}"
 msgstr[0] ""
@@ -7907,144 +7915,159 @@ msgstr ""
 msgid "less than a minute"
 msgstr ""
 
-#: core/src/session/SessionChat.cpp:1290
+#: core/src/session/SessionChat.cpp:1170
+msgid "is sending binary data, not shown"
+msgstr ""
+
+#: core/src/session/SessionChat.cpp:1407
 msgid ""
 "No session. Call a station from the Station menu or its right-click menu, or "
 "wait for one to call you."
 msgstr ""
 
-#: core/src/session/SessionChat.cpp:1294
+#: core/src/session/SessionChat.cpp:1411
 msgid "Calling {0}, try {1} of {2}"
 msgstr ""
 
-#: core/src/session/SessionChat.cpp:1301
+#: core/src/session/SessionChat.cpp:1418
 msgid "Link quiet"
 msgstr ""
 
-#: core/src/session/SessionChat.cpp:1302
+#: core/src/session/SessionChat.cpp:1419
 msgid "data2g-host is still retrying"
 msgstr ""
 
-#: core/src/session/SessionChat.cpp:1302 core/src/session/SessionChat.cpp:1312
+#: core/src/session/SessionChat.cpp:1419 core/src/session/SessionChat.cpp:1429
 msgid "{0} waiting"
 msgstr ""
 
-#: core/src/session/SessionChat.cpp:1307
+#: core/src/session/SessionChat.cpp:1424
 msgid "{0} started a session with you"
 msgstr ""
 
-#: core/src/session/SessionChat.cpp:1308
+#: core/src/session/SessionChat.cpp:1425
 msgid "Connected to {0}"
 msgstr ""
 
-#: core/src/session/SessionChat.cpp:1315
+#: core/src/session/SessionChat.cpp:1432
+msgid ""
+"{0}'s end isn't speaking Ragtime and sends binary data: nothing more is shown"
+msgstr ""
+
+#: core/src/session/SessionChat.cpp:1435
+msgid ""
+"{0}'s end is plain text: no files or reactions, and what you type goes as "
+"plain lines"
+msgstr ""
+
+#: core/src/session/SessionChat.cpp:1439
 msgid "{0}'s end isn't speaking Ragtime: nothing more is read from it"
 msgstr ""
 
-#: core/src/session/SessionChat.cpp:1320
+#: core/src/session/SessionChat.cpp:1444
 msgid "Stopping the call to {0}"
 msgstr ""
 
-#: core/src/session/SessionChat.cpp:1322
+#: core/src/session/SessionChat.cpp:1446
 msgid "Leaving, waiting for {0} to be acknowledged"
 msgstr ""
 
-#: core/src/session/SessionChat.cpp:1324
+#: core/src/session/SessionChat.cpp:1448
 msgid "Leaving the session with {0}"
 msgstr ""
 
-#: core/src/session/SessionChat.cpp:1331
+#: core/src/session/SessionChat.cpp:1455
 msgid "{0} didn't answer ({1})"
 msgstr ""
 
-#: core/src/session/SessionChat.cpp:1334
+#: core/src/session/SessionChat.cpp:1458
 msgid "data2g-host wouldn't call {0} ({1})"
 msgstr ""
 
-#: core/src/session/SessionChat.cpp:1337
+#: core/src/session/SessionChat.cpp:1461
 msgid "Call to {0} cancelled at {1}"
 msgstr ""
 
-#: core/src/session/SessionChat.cpp:1340
+#: core/src/session/SessionChat.cpp:1464
 msgid "You left the session with {0} at {1}, after {2}"
 msgstr ""
 
-#: core/src/session/SessionChat.cpp:1343
+#: core/src/session/SessionChat.cpp:1467
 msgid "{0} didn't confirm it"
 msgstr ""
 
-#: core/src/session/SessionChat.cpp:1346
+#: core/src/session/SessionChat.cpp:1470
 msgid "Session ended by {0} at {1}"
 msgstr ""
 
-#: core/src/session/SessionChat.cpp:1354
+#: core/src/session/SessionChat.cpp:1478
 msgid "Link failed at {0}: data2g-host gave up on it"
 msgstr ""
 
-#: core/src/session/SessionChat.cpp:1355
+#: core/src/session/SessionChat.cpp:1479
 msgid "Link failed at {0}: data2g-host gave up on it ({1})"
 msgstr ""
 
-#: core/src/session/SessionChat.cpp:1357
+#: core/src/session/SessionChat.cpp:1481
 msgid "{0} called again at {1}, which ended the session that was up"
 msgstr ""
 
-#: core/src/session/SessionChat.cpp:1360 core/src/session/SessionChat.cpp:1391
+#: core/src/session/SessionChat.cpp:1484 core/src/session/SessionChat.cpp:1515
 msgid ""
 "data2g-host closed the quiet session with {0} at {1}: it hangs up after {2} "
 "with nothing sent either way"
 msgstr ""
 
-#: core/src/session/SessionChat.cpp:1364
+#: core/src/session/SessionChat.cpp:1488
 msgid "Link lost at {0} after {1} without contact"
 msgstr ""
 
-#: core/src/session/SessionChat.cpp:1366
+#: core/src/session/SessionChat.cpp:1490
 msgid "Link lost at {0}"
 msgstr ""
 
-#: core/src/session/SessionChat.cpp:1368
+#: core/src/session/SessionChat.cpp:1492
 msgid "The session with {0} ended at {1}"
 msgstr ""
 
-#: core/src/session/SessionChat.cpp:1377
+#: core/src/session/SessionChat.cpp:1501
 msgid "{0} is in another session ({1})"
 msgstr ""
 
-#: core/src/session/SessionChat.cpp:1380
+#: core/src/session/SessionChat.cpp:1504
 msgid "{0} isn't taking sessions ({1})"
 msgstr ""
 
-#: core/src/session/SessionChat.cpp:1384
+#: core/src/session/SessionChat.cpp:1508
 msgid "{0}'s data2g-host can't make sessions with yours: another version ({1})"
 msgstr ""
 
-#: core/src/session/SessionChat.cpp:1387
+#: core/src/session/SessionChat.cpp:1511
 msgid "{0}'s station refused the call ({1})"
 msgstr ""
 
-#: core/src/session/SessionChat.cpp:1401
+#: core/src/session/SessionChat.cpp:1525
 msgid ""
 "{0}'s data2g-host closed the quiet session at {1}: nothing was sent either "
 "way for {2}"
 msgstr ""
 
-#: core/src/session/SessionChat.cpp:1405
+#: core/src/session/SessionChat.cpp:1529
 msgid "{0}'s end closed the session at {1}"
 msgstr ""
 
-#: core/src/session/SessionChat.cpp:1409
+#: core/src/session/SessionChat.cpp:1533
 msgid ""
 "Another program on data2g-host ended the session with {0} at {1}, not "
 "Ragtime. Is Pat or another VARA program connected to it? Close it while "
 "Ragtime runs"
 msgstr ""
 
-#: core/src/session/SessionChat.cpp:1415
+#: core/src/session/SessionChat.cpp:1539
 msgid "data2g-host went away at {0}, and the session with {1} with it"
 msgstr ""
 
-#: core/src/session/SessionChat.cpp:1418
+#: core/src/session/SessionChat.cpp:1542
 msgid "The session data port closed at {0}, so the session with {1} ended"
 msgstr ""
 

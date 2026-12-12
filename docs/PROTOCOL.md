@@ -54,7 +54,39 @@ fresh stream in each direction.
 
 The top nibble of `0xA0` says Ragtime, and the bottom one the protocol
 version, so a version 1 frame opens with `0xA1`. A receiver drops a frame
-whose first byte it doesn't know.
+whose first byte it doesn't know, unless it reads as plain text (below).
+
+### Plain text
+
+`0xA0` is never the first byte of UTF-8 text, so the first byte tells a
+Ragtime stream or frame from one sent by a terminal or another chat
+client on the same host (issue #274). Ragtime shows such text and never
+reads it as records:
+
+- **A session stream** whose first byte isn't `0xA0` is plain text for
+  the rest of the session. Its bytes are cut into lines at LF, CR LF or
+  a lone CR, at 1,024 bytes for a line that runs on (between
+  characters), or after 2 s with nothing more; each run of bytes that
+  isn't UTF-8 becomes one U+FFFD, control characters other than tab are
+  dropped, and blank lines are skipped. Each line is a message from the
+  far end, marked plain text. A stream whose first 64 bytes (or first
+  line, if shorter) are more than a quarter control bytes or bytes that
+  aren't UTF-8 is binary: one row says so, and nothing of it is shown.
+- To a plain far end, what the operator types goes as its UTF-8 bytes
+  and an LF, each line break in it an LF, with no record around it. It
+  is Delivered by the `BUFFER` count as any message is. Nothing else of
+  Ragtime's goes: no files (an offer ends at once, "takes no files"),
+  reactions, plugins' records, cuts or farewell; Leave sends
+  `DISCONNECT` once the host has read what was typed.
+- Our own `0xA0` and Hello still open every session: a plain far end
+  sees those few bytes once, at the start.
+- **A broadcast frame** that isn't Ragtime's is shown as plain text if
+  all of it is UTF-8, something in it is readable, and no more than one
+  byte in ten is a control character other than tab, CR or LF; one
+  line per line in it. Its sender is the call of the host's `BCAST
+  <port> HEARD <call>` that comes within 500 ms of it, before or after
+  (the host tells of a burst on both ports at once), or unknown. Other
+  frames are still dropped. Nothing is sent in plain text on D2G.
 
 ### KISS without extensions
 
@@ -457,8 +489,9 @@ host giving up the link. Nothing else opens or closes one.
    numbered afresh.
 2. The first record of the other end's stream must be a Hello. If the
    stream doesn't open with `0xA0` and a Hello, or a record's length or
-   type is invalid, it isn't Ragtime's: the reader takes nothing more
-   from it and the screen says so.
+   type is invalid, it isn't Ragtime's: the reader takes no record from
+   it and the screen says so. One whose first byte isn't `0xA0` is
+   plain text ("Plain text", above).
 3. A known record that doesn't parse is skipped by its length, and counted.
 4. The far end's Hello can arrive before `CONNECTED` is read, since they
    come on different ports. Ready the stream reader when a session ends,

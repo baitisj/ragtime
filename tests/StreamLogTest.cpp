@@ -117,11 +117,37 @@ void testACutInsideARecord()
     CHECK(!acked.cut(acked.end() + 1, cut));
 }
 
+// A plain text line to a far end that isn't Ragtime (issue #274) is one
+// span of its own, never read as a record's length.
+void testPlainLines()
+{
+    protocol::Numbering numbering("AG7EW");
+    protocol::Hello hello;
+    std::vector<uint8_t> opening = protocol::streamOpening(numbering.record(hello, 1792627200));
+    std::string line = "\x02 is no record type, nor is this\n";
+    StreamLog log;
+    log.wrote(opening);
+    log.wrote(reinterpret_cast<const uint8_t*>(line.data()), line.size(), 9, true);
+    log.wrote(reinterpret_cast<const uint8_t*>("hi\n"), 3, 10, true);
+    CHECK_EQ(log.spans().size(), (size_t)4);
+    if (log.spans().size() == 4)
+    {
+        CHECK(log.spans()[2].start == opening.size() && log.spans()[2].end == opening.size() + line.size()
+              && log.spans()[2].message == 9 && log.spans()[2].type == 0);
+        CHECK(log.spans()[3].end == opening.size() + line.size() + 3 && log.spans()[3].message == 10);
+    }
+    CHECK_EQ(log.end(), (uint64_t)(opening.size() + line.size() + 3));
+    log.acknowledged(opening.size() + line.size());
+    CHECK_EQ(log.start(), (uint64_t)(opening.size() + line.size()));
+    CHECK_EQ(log.spans().size(), (size_t)1);
+}
+
 } // namespace
 
 int main()
 {
     testSpans();
     testACutInsideARecord();
+    testPlainLines();
     return ragtime_test::finish();
 }

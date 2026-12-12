@@ -6,7 +6,9 @@
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
+#include <fstream>
 #include <optional>
+#include <sstream>
 #include <string>
 #include <system_error>
 #include <vector>
@@ -666,6 +668,102 @@ void testDuplicateFrame()
     CHECK_EQ(b.chat.messages().size(), (size_t)1);
     CHECK_EQ(b.chat.foreignFrames(), (size_t)1);
     CHECK(b.stations.find("W1AW") != nullptr);
+}
+
+// A frame that isn't Ragtime's but reads as text (issue #274): shown as
+// a plain line, its sender the call the host's HEARD names next to it,
+// either side, or unknown; a frame that isn't text is still dropped.
+void testPlainTextFrames()
+{
+    End a("TEST1", "CN87"), b("TEST2", "FN31");
+    b.link.commandUp(now);
+    settle(a, b);
+    size_t rows = b.chat.messages().size();
+    auto heardFrom = [&](const std::string& call) {
+        std::string line = "BCAST " + std::to_string(GROUP_PORT) + " HEARD " + call + " -3.0\r";
+        b.link.commandBytes(line.data(), line.size(), now);
+    };
+    auto frame = [&](const std::string& text) {
+        std::vector<uint8_t> kiss = link::kissEncode(GROUP_PORT, std::vector<uint8_t>(text.begin(), text.end()));
+        b.link.kissBytes(kiss.data(), kiss.size(), now);
+    };
+
+    // The HEARD first, then the frame: two lines.
+    heardFrom("W1AW");
+    frame("CQ CQ de W1AW\r\nQRV for a chat");
+    b.events();
+    CHECK_EQ(b.chat.messages().size(), rows + 2);
+    const Message& cq = b.chat.messages()[rows];
+    CHECK(cq.plain && cq.from == "W1AW" && cq.text == "CQ CQ de W1AW" && cq.seq == 0 && cq.state == State::Heard);
+    CHECK_EQ(b.chat.messages()[rows + 1].text, std::string("QRV for a chat"));
+    CHECK(!b.chat.canReact(cq));
+    // Not a station heard on Ragtime's account.
+    CHECK(b.heard.empty() || b.heard.back().header.callsign != "W1AW");
+
+    // The frame, then its HEARD a moment later.
+    now += 5000;
+    frame("second burst");
+    b.events();
+    b.chat.tick(now);
+    CHECK_EQ(b.chat.messages().size(), rows + 2);
+    now += 100;
+    heardFrom("K1ABC");
+    b.events();
+    CHECK_EQ(b.chat.messages().size(), rows + 3);
+    CHECK(b.chat.messages().back().from == "K1ABC" && b.chat.messages().back().text == "second burst");
+
+    // A frame the host names nobody for: unknown, once the wait is over.
+    now += 5000;
+    frame("who said this?");
+    b.events();
+    b.chat.tick(now + broadcast::PLAIN_CALL_MS - 1);
+    CHECK_EQ(b.chat.messages().size(), rows + 3);
+    b.chat.tick(now + broadcast::PLAIN_CALL_MS);
+    CHECK_EQ(b.chat.messages().size(), rows + 4);
+    CHECK(b.chat.messages().back().plain && b.chat.messages().back().from.empty());
+
+    // Not text: dropped, as before.
+    size_t foreign = b.chat.foreignFrames();
+    std::vector<uint8_t> junk = link::kissEncode(GROUP_PORT, {0x55, 0x01, 0x02, 0xFF});
+    b.link.kissBytes(junk.data(), junk.size(), now);
+    b.events();
+    CHECK_EQ(b.chat.foreignFrames(), foreign + 1);
+    CHECK_EQ(b.chat.messages().size(), rows + 4);
+
+    // A later line of Ragtime's from W1AW goes below the plain ones.
+    protocol::Numbering numbering("W1AW");
+    protocol::Text t;
+    t.text = "now in Ragtime";
+    std::vector<uint8_t> kiss = link::kissEncode(GROUP_PORT, protocol::encodeFrame({numbering.record(t, (uint32_t)(now / 1000))}));
+    b.link.kissBytes(kiss.data(), kiss.size(), now);
+    b.events();
+    CHECK(b.chat.messages().back().text == "now in Ragtime" && !b.chat.messages().back().plain);
+
+    // The log keeps a line's plain mark.
+    std::filesystem::path dir = std::filesystem::temp_directory_path() / "ragtime-broadcast-plain-test";
+    std::error_code ec;
+    std::filesystem::remove_all(dir, ec);
+    std::string path = (dir / "broadcast.log").string();
+    {
+        broadcast::BroadcastLog log(path);
+        log.began(now);
+        log.added(cq);
+        log.added(b.chat.messages().back());
+        log.ended(now + 1000);
+    }
+    std::ifstream in(path, std::ios::binary);
+    std::stringstream text;
+    text << in.rdbuf();
+    std::vector<Message> back = broadcast::parseBroadcastLog(text.str(), 100);
+    size_t plain = 0, ragtime = 0;
+    for (const Message& m : back)
+    {
+        if (m.kind != Message::Kind::Text) continue;
+        if (m.plain && m.text == "CQ CQ de W1AW") plain++;
+        if (!m.plain && m.text == "now in Ragtime") ragtime++;
+    }
+    CHECK(plain == 1 && ragtime == 1);
+    std::filesystem::remove_all(dir, ec);
 }
 
 void testStations()
@@ -1429,6 +1527,7 @@ int main()
     testLongMessageSplits();
     testPauseCancelResend();
     testDuplicateFrame();
+    testPlainTextFrames();
     testHistory();
     testHistoryByPages();
     testStations();
