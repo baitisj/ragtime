@@ -53,6 +53,7 @@ bool StreamReader::notOurs()
 
 bool StreamReader::feed(const uint8_t* bytes, size_t length, std::vector<Record>& out)
 {
+    if (plain_) plainBytes_.insert(plainBytes_.end(), bytes, bytes + length);
     if (foreign_) return false;
     pending_.insert(pending_.end(), bytes, bytes + length);
 
@@ -60,7 +61,12 @@ bool StreamReader::feed(const uint8_t* bytes, size_t length, std::vector<Record>
     if (!opened_)
     {
         if (pending_.empty()) return true;
-        if (pending_[0] != FRAME_BYTE) return notOurs();
+        if (pending_[0] != FRAME_BYTE)
+        {
+            plain_ = true;
+            plainBytes_ = pending_;
+            return notOurs();
+        }
         opened_ = true;
         used = 1;
     }
@@ -100,9 +106,18 @@ void StreamReader::reset()
     opened_ = false;
     greeted_ = false;
     foreign_ = false;
+    plain_ = false;
+    plainBytes_.clear();
     hello_ = Hello();
     peer_.clear();
     malformed_ = 0;
+}
+
+std::vector<uint8_t> StreamReader::takePlain()
+{
+    std::vector<uint8_t> out;
+    out.swap(plainBytes_);
+    return out;
 }
 
 bool StreamReader::partialFileData(uint32_t& offer, size_t& bytes) const

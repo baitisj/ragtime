@@ -129,6 +129,7 @@ std::vector<Message> parseBroadcastLog(const std::string& text, size_t max)
             m.ackWanted = f[9] == "1";
             m.mode = unescape(f[10]);
             m.text = unescape(f[11]);
+            m.plain = f.size() >= 14 && f[13] == "1";
             uint64_t before = 0;
             auto above = f.size() >= 13 && number(f[12], before) ? ids.find(before) : ids.end();
             if (above != ids.end())
@@ -277,9 +278,14 @@ void BroadcastLog::added(const Message& m, uint64_t before)
         return;
     }
     if (m.kind != Kind::Text) return;
-    append(join({"M", std::to_string(m.id), std::to_string(m.atMs), std::to_string(m.time), std::to_string(m.seq),
-                 m.ours ? "1" : "0", std::string(1, stateLetter(m.state)), escape(m.from), escape(m.to),
-                 m.ackWanted ? "1" : "0", escape(m.mode), escape(m.text), std::to_string(before)}));
+    std::string line = join({"M", std::to_string(m.id), std::to_string(m.atMs), std::to_string(m.time),
+                             std::to_string(m.seq), m.ours ? "1" : "0", std::string(1, stateLetter(m.state)),
+                             escape(m.from), escape(m.to), m.ackWanted ? "1" : "0", escape(m.mode), escape(m.text),
+                             std::to_string(before)});
+    // A plain text line (issue #274) says so in a field after; a reader
+    // from before ignores it.
+    if (m.plain) line += "\t1";
+    append(line);
 }
 
 void BroadcastLog::settled(const Message& m)

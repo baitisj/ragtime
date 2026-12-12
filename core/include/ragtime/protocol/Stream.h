@@ -49,7 +49,10 @@ private:
 
 // A session's byte stream, as it arrives: FRAME_BYTE, then records, the
 // first of them a Hello. A stream that doesn't start that way, or breaks
-// its framing, isn't Ragtime's, and nothing more is taken from it.
+// its framing, isn't Ragtime's, and no record is taken from it. One whose
+// first byte isn't FRAME_BYTE (never the first byte of UTF-8 text) is
+// plain: its bytes, from the first, are kept for takePlain(), to be shown
+// as text (docs/PROTOCOL.md, "Plain text").
 class StreamReader
 {
 public:
@@ -64,6 +67,10 @@ public:
     void reset();
 
     bool foreign() const { return foreign_; }
+    // Foreign from its first byte: plain text, perhaps.
+    bool plain() const { return plain_; }
+    // A plain stream's bytes since the last call.
+    std::vector<uint8_t> takePlain();
     // The far end's Hello has come.
     bool greeted() const { return greeted_; }
     const Hello& hello() const { return hello_; }
@@ -84,6 +91,8 @@ private:
     bool opened_ = false;       // FRAME_BYTE seen
     bool greeted_ = false;
     bool foreign_ = false;
+    bool plain_ = false;
+    std::vector<uint8_t> plainBytes_;
     Hello hello_;
     std::string peer_;
     size_t malformed_ = 0;

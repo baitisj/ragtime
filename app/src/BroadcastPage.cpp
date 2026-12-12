@@ -422,10 +422,13 @@ protected:
              << "<td width=\"" << BADGE_ROOM << "\" valign=\"top\">" << badge << "</td>"
              << "<td valign=\"top\" nowrap><font" << colour(secondaryText()) << ">" << clock(m->atMs)
              << "</font></td>"
-             << "<td valign=\"top\" width=\"100%\"><font" << body << "><b>" << htmlEscape(m->from) << "</b>&nbsp; "
-             << to << htmlEscape(m->text) << "</font>";
+             << "<td valign=\"top\" width=\"100%\"><font" << body << "><b>"
+             << (m->from.empty() ? "<i>" + _("unknown") + "</i>" : htmlEscape(m->from)) << "</b>&nbsp; " << to
+             << htmlEscape(m->text) << "</font>";
         // Fixed before its seal: what it first said is in the tooltip.
         if (m->edited) html << " <font size=\"-1\"" << colour(secondaryText()) << ">(edited)</font>";
+        // From a client that isn't Ragtime (issue #274).
+        if (m->plain) html << " <font size=\"-1\"" << colour(secondaryText()) << ">" << _("(plain text)") << "</font>";
         // Its reactions, as chips under it.
         wxString chips = reactionChipsHtml(m->reactions, m->myReaction, m->myWaiting, me, owner_->chat_.canReact(*m),
                                            owner_->chat_.reactionWaiting(m->id), picked);
@@ -1066,7 +1069,7 @@ void BroadcastPage::showMenu(int row)
         menu.Enable(ID_SEAL_LINE, false);
         menu.AppendSeparator();
     }
-    if (!m->ours) menu.Append(ID_REPLY, wxString::Format(_("Reply to %s"), wxString::FromUTF8(from)));
+    if (!m->ours && !from.empty()) menu.Append(ID_REPLY, wxString::Format(_("Reply to %s"), wxString::FromUTF8(from)));
     if (chat_.canReact(*m))
     {
         uint8_t current = m->myWaiting != 0 ? m->myWaiting : m->myReaction;

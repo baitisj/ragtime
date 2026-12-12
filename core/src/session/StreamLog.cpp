@@ -11,9 +11,20 @@ namespace ragtime
 namespace session
 {
 
-void StreamLog::wrote(const uint8_t* bytes, size_t length, uint64_t message)
+void StreamLog::wrote(const uint8_t* bytes, size_t length, uint64_t message, bool plain)
 {
     if (length == 0) return;
+    if (plain)
+    {
+        parse(0);   // nothing is left open: we write whole records
+        Span span;
+        span.start = end();
+        span.end = end() + length;
+        span.message = message;
+        bytes_.insert(bytes_.end(), bytes, bytes + length);
+        spans_.push_back(span);
+        return;
+    }
     bytes_.insert(bytes_.end(), bytes, bytes + length);
     parse(message);
 }
