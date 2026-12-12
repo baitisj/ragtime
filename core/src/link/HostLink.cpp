@@ -66,7 +66,18 @@ void HostLink::commandUp(uint64_t nowMs)
     std::string call = commandCallsign(settings_.callsign);
     sendLine("MYCALL " + call, OK, nowMs);
     sendLine("CHAT ON", OK, nowMs);
+    // Ion HF's DATA2G ON. The rest of the opening waits for its answer, so
+    // that a host that answers WRONG is sent DATA2G ON where it always
+    // was, and has answered it before the group opens.
     sendLine("IONHF ON", IONHF, nowMs);
+    openingHeld_ = true;
+}
+
+void HostLink::openTheRest(uint64_t nowMs)
+{
+    if (!openingHeld_ || !commandUp_) return;
+    openingHeld_ = false;
+    std::string call = commandCallsign(settings_.callsign);
     sendLine(settings_.acceptSessions ? "LISTEN ON" : "LISTEN OFF", OK, nowMs);
     sendLine(settings_.narrow ? "BW500" : "BW2300", OK, nowMs);
     sendLine(std::string("BCAST OPEN ") + GROUP + " FROM " + call, BCAST_PORT, nowMs);
@@ -186,6 +197,7 @@ void HostLink::commandDown(uint64_t nowMs)
     kissOut_.clear();
     lines_.reset();
     awaiting_.clear();
+    openingHeld_ = false;
     modeAsked_ = false;
     listenAsked_ = false;
     window_.reset();
@@ -357,6 +369,8 @@ void HostLink::tick(uint64_t nowMs)
         awaiting_.clear();
         if (modeAsked_) answered(true, nowMs);
         if (listenAsked_) listenAnswered(false);
+        // The opening goes on without IONHF ON's answer.
+        openTheRest(nowMs);
     }
 
     // Leave now always leaves, whatever the host makes of the ABORT.
@@ -451,8 +465,11 @@ void HostLink::onLine(const std::string& line, uint64_t nowMs)
             if (a.answer == IONHF)
             {
                 ionhf_ = ok;
+                if (!ok) sendLine("DATA2G ON", DATA2G, nowMs);
+                openTheRest(nowMs);
+                // TIMEOUT, TXPOWER and HAND CANCEL after MODES, as after
+                // DATA2G ON.
                 if (ok) extensionsTaken(nowMs);
-                else sendLine("DATA2G ON", DATA2G, nowMs);
                 break;
             }
             // A host from before Data2G PR #118: no cuts, nothing refused.

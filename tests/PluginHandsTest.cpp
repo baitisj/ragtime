@@ -482,7 +482,7 @@ void testChatWindow()
     uint64_t now = T0;
     HostLink host({"AG7EW", true, false});
     host.commandUp(now);
-    std::string open = "OK\rOK\rWRONG\rOK\rOK\rBCAST PORT 2\rOK\rREF 1 1.00 0.0 0.0\r";
+    std::string open = "OK\rOK\rWRONG\rWRONG\rOK\rOK\rBCAST PORT 2\rOK\rREF 1 1.00 0.0 0.0\r";
     host.commandBytes(open.data(), open.size(), now);
     host.takeKissOutput();
     host.takeCommandOutput();

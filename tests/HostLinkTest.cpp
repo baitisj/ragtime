@@ -87,13 +87,13 @@ HostLink opened(uint64_t nowMs, bool narrow = false)
     HostLink link({"ag7ew", true, narrow});
     link.commandUp(nowMs);
     link.takeCommandOutput();
-    std::string answers = "OK\rOK\rWRONG\rOK\rOK\rBCAST PORT 2\r";
+    std::string answers = "OK\rOK\rWRONG\rWRONG\rOK\rOK\rBCAST PORT 2\r";
     for (const ModeInfo& m : knownModes())
     {
         answers += "MODE " + m.name + " " + std::to_string(m.bandwidthHz) + " " + std::to_string(m.bytesPerCodeword) +
                    " " + std::to_string(m.maxCodewords) + " 1.0 10.0\r";
     }
-    answers += "OK\rWRONG\r";
+    answers += "OK\r";
     say(link, answers, nowMs);
     link.takeCommandOutput();
     link.takeEvents();
@@ -113,22 +113,25 @@ void testTheOpening()
     CHECK(!link.commandConnected());
     link.commandUp(1000);
     std::vector<std::string> lines = linesOf(link.takeCommandOutput());
-    const std::vector<std::string> expected = {"MYCALL AG7EW", "CHAT ON", "IONHF ON", "LISTEN ON", "BW2300",
-                                               "BCAST OPEN D2G FROM AG7EW", "MODES"};
+    // The rest waits for IONHF ON's answer.
+    CHECK(lines == std::vector<std::string>({"MYCALL AG7EW", "CHAT ON", "IONHF ON"}));
+    say(link, "OK\rOK\rWRONG\r", 1050);
+    // Not Ion HF: DATA2G ON, where it always was.
+    lines = linesOf(link.takeCommandOutput());
+    const std::vector<std::string> expected = {"DATA2G ON", "LISTEN ON", "BW2300", "BCAST OPEN D2G FROM AG7EW",
+                                               "MODES"};
     CHECK(lines == expected);
-    CHECK(!link.groupOpen());
+    CHECK(!link.groupOpen() && !link.ionhf());
 
-    say(link, "OK\rOK\rWRONG\rOK\rOK\rBCAST PORT 2\rMODE fsk16r25-r1/3 500 38 9 4.98 89.22\r", 1100);
+    // This host doesn't take DATA2G ON either.
+    say(link, "WRONG\rOK\rOK\rBCAST PORT 2\rMODE fsk16r25-r1/3 500 38 9 4.98 89.22\r", 1100);
+    CHECK(!link.data2g() && !link.ionhf());
     CHECK(link.groupOpen());
     CHECK_EQ(link.groupPort(), 2);
     // The list counts once its OK comes.
     CHECK(link.modes().empty());
     say(link, "MODE qpsk-r1/3 1200 76 64 1.78 74.36\rOK\r", 1200);
     CHECK_EQ(link.modes().size(), (size_t)2);
-    // Not Ion HF: DATA2G ON, which this host doesn't take either.
-    CHECK(linesOf(link.takeCommandOutput()) == std::vector<std::string>({"DATA2G ON"}));
-    say(link, "WRONG\r", 1250);
-    CHECK(!link.ionhf() && !link.data2g());
     std::vector<HostLink::Event> events = link.takeEvents();
     CHECK(hasEvent(events, Type::GroupOpen));
     CHECK(hasEvent(events, Type::ModesChanged));
@@ -138,7 +141,7 @@ void testTheOpening()
     HostLink given({"ag7ew", true, false});
     given.commandUp(0);
     given.takeCommandOutput();
-    say(given, "OK\rOK\rWRONG\rOK\rOK\rBCAST PORT 2\rMODE qpsk-r1/3 1200 76 64 1.78 74.36\r"
+    say(given, "OK\rOK\rWRONG\rWRONG\rOK\rOK\rBCAST PORT 2\rMODE qpsk-r1/3 1200 76 64 1.78 74.36\r"
                "CHANNELS awgn mpg\rTHRESHOLD qpsk-r1/3 -4.5 -\rTHRESHOLD qpsk-r1/3 1\rOK\r", 100);
     CHECK_EQ(given.modes().size(), (size_t)1);
     CHECK(given.modes()[0].thresholds.size() == 2 && given.modes()[0].thresholds.at("awgn") == -4.5 &&
@@ -147,8 +150,10 @@ void testTheOpening()
     // Not taking sessions, and the 500 Hz button.
     HostLink narrow({"W1AW", false, true});
     narrow.commandUp(0);
+    narrow.takeCommandOutput();
+    say(narrow, "OK\rOK\rWRONG\r", 10);
     lines = linesOf(narrow.takeCommandOutput());
-    CHECK(lines.size() == 7 && lines[3] == "LISTEN OFF" && lines[4] == "BW500");
+    CHECK(lines.size() == 5 && lines[1] == "LISTEN OFF" && lines[2] == "BW500");
 
     // Changed later: the host is told, and the modes asked for again.
     link.setNarrow(true, 2000);
@@ -179,7 +184,7 @@ HostLink plainOpened(uint64_t nowMs, int frameBytes = 120)
     HostLink link(settings);
     link.commandUp(nowMs);
     link.takeCommandOutput();
-    say(link, "OK\rOK\rWRONG\rOK\rOK\rWRONG\rMODE 1 DATAC3\rOK\rWRONG\r", nowMs);
+    say(link, "OK\rOK\rWRONG\rWRONG\rOK\rOK\rWRONG\rMODE 1 DATAC3\rOK\r", nowMs);
     link.takeEvents();
     return link;
 }
@@ -194,7 +199,7 @@ void testPlainKiss()
     uint64_t early = link.broadcast({{0x01, 0x02}, big}, "n10-qpsk-r1/2", 10);
     CHECK(early != 0 && link.burstState(early) == BurstState::Queued);
 
-    say(link, "OK\rOK\rWRONG\rOK\rOK\rWRONG\rMODE 1 DATAC3\rOK\rWRONG\r", 20);
+    say(link, "OK\rOK\rWRONG\rWRONG\rOK\rOK\rWRONG\rMODE 1 DATAC3\rOK\r", 20);
     CHECK(link.plainKiss());
     CHECK(link.groupOpen() && link.groupPort() == 0);
     std::vector<HostLink::Event> events = link.takeEvents();
@@ -257,7 +262,7 @@ void testPlainKiss()
     CHECK(!link.plainKiss() && !link.groupOpen());
     link.commandUp(90);
     link.takeCommandOutput();
-    say(link, "OK\rOK\rOK\rOK\rOK\rBCAST PORT 1\r", 100);
+    say(link, "OK\rOK\rWRONG\rOK\rOK\rOK\rBCAST PORT 1\r", 100);
     CHECK(link.groupOpen() && !link.plainKiss() && link.groupPort() == 1);
     std::vector<uint8_t> up = {0xC0, KISS_PERSIST, HostLink::KISS_P, 0xC0};
     std::vector<uint8_t> refs = kissEncodeRefs(true);
@@ -464,11 +469,11 @@ void testTheModeWaitsForEarlierAnswers()
     HostLink link({"AG7EW", true, false});
     link.commandUp(0);
     link.takeCommandOutput();
-    say(link, "OK\rOK\rWRONG\rOK\rOK\rBCAST PORT 2\r", 10);
-    CHECK(linesOf(link.takeCommandOutput()) == std::vector<std::string>({"DATA2G ON"}));
+    say(link, "OK\rOK\rWRONG\rWRONG\rOK\rOK\rBCAST PORT 2\r", 10);
+    link.takeCommandOutput();
     uint64_t id = link.broadcast({{0xA0, 1}}, "qpsk-r1/3", 20);
     CHECK(link.takeCommandOutput().empty());
-    say(link, "MODE qpsk-r1/3 1200 76 64 1.78 74.36\rOK\rWRONG\r", 30);
+    say(link, "MODE qpsk-r1/3 1200 76 64 1.78 74.36\rOK\r", 30);
     CHECK(linesOf(link.takeCommandOutput()) == std::vector<std::string>({"BCAST MODE 2 qpsk-r1/3"}));
     say(link, "OK\r", 40);
     CHECK(link.burstState(id) == BurstState::Sending);
@@ -548,7 +553,7 @@ void testDroppedAndPortLost()
     // Back again, it goes.
     link.commandUp(50);
     link.takeCommandOutput();
-    say(link, "OK\rOK\rWRONG\rOK\rOK\rBCAST PORT 3\rOK\rWRONG\r", 60);
+    say(link, "OK\rOK\rWRONG\rWRONG\rOK\rOK\rBCAST PORT 3\rOK\r", 60);
     CHECK_EQ(tagsWritten(link, 3).size(), (size_t)1);
     CHECK(link.burstState(third) == BurstState::Sending);
 }
@@ -668,7 +673,7 @@ void testCuts()
     link.commandUp(0);
     link.takeCommandOutput();
     CHECK(!link.handsSeen() && !link.handsMissing());
-    say(link, "OK\rOK\rOK\rOK\rOK\rBCAST PORT 2\rOK\rTIMEOUT 300.0\rTXPOWER 0.0\rOK\r", 10);
+    say(link, "OK\rOK\rWRONG\rOK\rOK\rOK\rBCAST PORT 2\rOK\rTIMEOUT 300.0\rTXPOWER 0.0\rOK\r", 10);
     CHECK(link.data2g());
     // HAND CANCEL, asked once DATA2G ON was taken, came back OK: this
     // host does Hands, with no burst heard yet (issue #263).
@@ -721,7 +726,9 @@ void testTimeoutAndTxPower()
     HostLink link(settings);
     link.commandUp(0);
     link.takeCommandOutput();
-    say(link, "OK\rOK\rOK\r", 10);
+    say(link, "OK\rOK\rWRONG\r", 10);
+    link.takeCommandOutput();
+    say(link, "OK\r", 10);
     CHECK(linesOf(link.takeCommandOutput())
           == std::vector<std::string>({"TIMEOUT", "TIMEOUT 86400.0", "TIMEOUT", "TXPOWER", "HAND CANCEL"}));
     // A host from before Data2G PR #146 doesn't know HAND CANCEL.
@@ -764,22 +771,27 @@ void testTimeoutAndTxPower()
     link.commandDown(100);
     CHECK(!link.idleTimeout() && !link.txPower());
 
-    // Ion HF takes IONHF ON in place of DATA2G ON.
+    // Ion HF takes IONHF ON in place of DATA2G ON: no DATA2G ON, and the
+    // same lines after MODES.
     HostLink ion({"ag7ew", true, false});
     ion.commandUp(0);
     ion.takeCommandOutput();
     say(ion, "OK\rOK\rOK\r", 10);
     CHECK(ion.ionhf() && ion.data2g());
     CHECK(linesOf(ion.takeCommandOutput())
-          == std::vector<std::string>({"TIMEOUT", "TXPOWER", "HAND CANCEL"}));
-    ion.commandDown(20);
+          == std::vector<std::string>({"LISTEN ON", "BW2300", "BCAST OPEN D2G FROM AG7EW", "MODES", "TIMEOUT",
+                                       "TXPOWER", "HAND CANCEL"}));
+    say(ion, "OK\rOK\rBCAST PORT 2\rOK\rTIMEOUT 300.0\rTXPOWER 0.0\rOK\r", 20);
+    CHECK(ion.groupOpen() && ion.handsSeen() && ion.idleTimeout() && ion.txPower());
+    CHECK(!hasEvent(ion.takeEvents(), Type::Refused));
+    ion.commandDown(30);
     CHECK(!ion.ionhf() && !ion.data2g());
 
     // A host between PRs #118 and #122 answers WRONG: nothing refused.
     HostLink between({"ag7ew", true, false});
     between.commandUp(0);
     between.takeCommandOutput();
-    say(between, "OK\rOK\rOK\rOK\rOK\rBCAST PORT 2\rOK\rWRONG\rWRONG\r", 10);
+    say(between, "OK\rOK\rWRONG\rOK\rOK\rOK\rBCAST PORT 2\rOK\rWRONG\rWRONG\r", 10);
     CHECK(between.data2g() && !between.idleTimeout() && !between.txPower());
     CHECK(!hasEvent(between.takeEvents(), Type::Refused));
 }
@@ -840,14 +852,28 @@ void testAnUnansweredCommandIsNotWaitedOnForEver()
     HostLink link({"AG7EW", true, false});
     link.commandUp(0);
     link.takeCommandOutput();
-    say(link, "OK\rOK\rWRONG\rOK\rBCAST PORT 2\r", 10); // one OK short, and no MODES answer
-    CHECK(linesOf(link.takeCommandOutput()) == std::vector<std::string>({"DATA2G ON"}));
+    say(link, "OK\rOK\rWRONG\rWRONG\rOK\rBCAST PORT 2\r", 10); // one OK short, and no MODES answer
+    link.takeCommandOutput();
     uint64_t id = link.broadcast({{0xA0, 1}}, "qpsk-r1/3", 20);
     CHECK(link.takeCommandOutput().empty());
     link.tick(HostLink::ANSWER_MS + 20);
     CHECK(linesOf(link.takeCommandOutput()) == std::vector<std::string>({"BCAST MODE 2 qpsk-r1/3"}));
     say(link, "OK\r", HostLink::ANSWER_MS + 30);
     CHECK(link.burstState(id) == BurstState::Sending);
+
+    // A host that never answers IONHF ON: the rest of the opening goes
+    // once the wait runs out.
+    HostLink mute({"AG7EW", true, false});
+    mute.commandUp(0);
+    mute.takeCommandOutput();
+    say(mute, "OK\rOK\r", 10);
+    mute.tick(HostLink::ANSWER_MS);
+    CHECK(mute.takeCommandOutput().empty());
+    mute.tick(HostLink::ANSWER_MS + 20);
+    CHECK(linesOf(mute.takeCommandOutput())
+          == std::vector<std::string>({"LISTEN ON", "BW2300", "BCAST OPEN D2G FROM AG7EW", "MODES"}));
+    say(mute, "OK\rOK\rBCAST PORT 2\r", HostLink::ANSWER_MS + 30);
+    CHECK(mute.groupOpen() && !mute.ionhf() && !mute.data2g());
 }
 
 void testNothingWithoutTheHost()
@@ -1295,7 +1321,7 @@ void testYieldAfterPttAndSpread()
         std::vector<uint64_t> out;
         HostLink other({call, true, false});
         other.commandUp(0);
-        say(other, "OK\rOK\rWRONG\rOK\rOK\rBCAST PORT 2\rOK\rWRONG\r", 0);
+        say(other, "OK\rOK\rWRONG\rWRONG\rOK\rOK\rBCAST PORT 2\rOK\r", 0);
         other.takeKissOutput();
         uint64_t t = 1000;
         for (int i = 0; i < 12; i++)

@@ -5,11 +5,12 @@
 // protocol::StreamReader.
 //
 // What it does:
-// - Opening: MYCALL, CHAT ON, IONHF ON, LISTEN, BW500 or BW2300, BCAST
-//   OPEN D2G FROM <call>, then MODES; KISS P, REFS ON and RXMODE ON on
-//   the KISS port once BCAST PORT comes. IONHF ON is DATA2G ON for Ion HF,
-//   which takes both; any other host answers it WRONG and is then sent
-//   DATA2G ON. DATA2G ON (Data2G PR #118) asks for
+// - Opening: MYCALL, CHAT ON, IONHF ON, then (once IONHF ON is answered)
+//   LISTEN, BW500 or BW2300, BCAST OPEN D2G FROM <call> and MODES; KISS
+//   P, REFS ON and RXMODE ON on the KISS port once BCAST PORT comes.
+//   IONHF ON is DATA2G ON for Ion HF, which takes both; any other host
+//   answers it WRONG and is sent DATA2G ON ahead of LISTEN, so the
+//   opening goes on as it did before. DATA2G ON (Data2G PR #118) asks for
 //   host byte offsets in CLEANTXBUFFER's answers; a host from before it
 //   answers WRONG, which is not refused, and sessions there go without
 //   cuts. Once the host takes it, TIMEOUT and TXPOWER (Data2G PR #122)
@@ -499,6 +500,7 @@ private:
     void heldChanged();
     void groupOpened(int port);
     void becomePlain(uint64_t nowMs);
+    void openTheRest(uint64_t nowMs);
     void extensionsTaken(uint64_t nowMs);
     void plainPtt(bool on, uint64_t nowMs);
     void plainSent(uint64_t nowMs);
@@ -526,6 +528,7 @@ private:
     };
     std::deque<Awaiting> awaiting_;
     uint64_t awaitingSinceMs_ = 0;
+    bool openingHeld_ = false;          // the opening waits for IONHF ON's answer
     bool modeAsked_ = false;            // BCAST MODE sent for the current burst, not yet answered
     bool listenAsked_ = false;          // HAND LISTEN sent for the current burst, not yet answered
     std::optional<HandRef> kissRef_;    // the burst the KISS port's next frames came in

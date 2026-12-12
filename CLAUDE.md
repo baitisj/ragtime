@@ -226,6 +226,13 @@ into the APK, so rebuild it after changing them.
   and `FileTraffic` keeps a flat 8 KB window where the host can cut
   (docs/PROTOCOL.md, "Cuts"). The fake hosts cut too (`--no-cut` for an
   older one).
+- Ion HF (Jesse Forkum's modem, GitHub `jesseforkum`; ragtime PR #275,
+  2026-12-12) speaks data2g-host's command port and takes `IONHF ON` as
+  its DATA2G ON. `HostLink` sends `IONHF ON` after `CHAT ON` and holds
+  the rest of the opening for its answer: OK sets `ionhf()` and the
+  extensions as DATA2G ON does; WRONG (every other host) sends DATA2G
+  ON first, where it always went (docs/DATA2G.md). Nothing uses
+  `ionhf()` yet.
 - Data2G PR #121 (broadcast v3, open 2026-10-25) frames each broadcast
   frame with COBS and a zero, so a lost codeword loses only the frames
   it touches. Ragtime counts frames framed (`link::framedBytes`,

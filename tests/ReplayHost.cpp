@@ -14,6 +14,7 @@
 #include <arpa/inet.h>
 #include <fcntl.h>
 #include <netinet/in.h>
+#include <netinet/tcp.h>
 #include <poll.h>
 #include <sys/socket.h>
 #include <unistd.h>
@@ -63,7 +64,13 @@ void closeFd(int& fd)
 // A new client from the listener, if one is waiting (-1 if not).
 int acceptFrom(int listener)
 {
-    return listener >= 0 ? ::accept(listener, nullptr, nullptr) : -1;
+    int fd = listener >= 0 ? ::accept(listener, nullptr, nullptr) : -1;
+    // Each line goes when it is due. Without this, Nagle holds a line
+    // behind an earlier one not yet acknowledged, and a KISS frame can
+    // overtake the command line recorded before it.
+    int one = 1;
+    if (fd >= 0) ::setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof one);
+    return fd;
 }
 
 // Reads what has come; false if the client closed.
