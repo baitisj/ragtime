@@ -40,11 +40,16 @@ protected:
     }
 };
 
-void settle(wxWindow* window)
+// The way ChatListTest settles: events and yields, never Update(), which on
+// the Mac draws there and then and has hung the test now and then.
+void settle(wxWindow*)
 {
-    window->Update();
-    wxYield();
-    window->Update();
+    for (int i = 0; i < 20; i++)
+    {
+        wxTheApp->ProcessPendingEvents();
+        wxYield();
+        wxMilliSleep(10);
+    }
 }
 
 int main(int argc, char** argv)
