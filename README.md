@@ -561,6 +561,8 @@ MIT. See [LICENSE](LICENSE).
 - KJ4PRT ([@positivecontrols](https://github.com/positivecontrols)): the
   control socket and `ragtimectl`
   ([docs/CONTROL_SOCKET.md](docs/CONTROL_SOCKET.md)).
+- Jesse Forkum ([@jesseforkum](https://github.com/jesseforkum)): opening
+  the link with `IONHF ON`, for Ion HF.
 
 ### Spotting
 
