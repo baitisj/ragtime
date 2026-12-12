@@ -645,7 +645,7 @@ BroadcastPage::BroadcastPage(wxWindow* parent, const BroadcastChat& chat)
 
     compose_ = new wxTextCtrl(this, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxTE_PROCESS_ENTER | PHRASE_ENTRY_STYLE);
     followThemeEntry(compose_);
-    compose_->SetHint(_("Message to everyone on D2G; start with @CALL for one station"));
+    setEntryHint(compose_, _("Message to everyone on D2G; start with @CALL for one station"));
     compose_->SetMaxLength((unsigned long)MAX_TYPED);
     // A floppy disk rather than "File...", to save room (Jeff, 2026-10-23).
     file_ = new wxBitmapButton(this, wxID_ANY, floppyIcon(wxSystemSettings::GetColour(wxSYS_COLOUR_BTNTEXT)));

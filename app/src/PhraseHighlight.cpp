@@ -2,6 +2,16 @@
 
 #include <wx/settings.h>
 
+#if defined(__WXMSW__)
+#include <map>
+#include <set>
+#include <string>
+
+#include <wx/eventfilter.h>
+
+#include "ragtime/text/EntryEcho.h"
+#endif
+
 #if defined(__WXGTK3__)
 #include <gtk/gtk.h>
 #endif
@@ -37,7 +47,78 @@ void themeColours(wxTextCtrl* entry)
 }
 #endif
 
+#if defined(__WXMSW__)
+// Drops the echoes among the guarded lines' text-changed events. A filter
+// sees an event before any handler does, wx's stand-in hint included (it
+// is pushed onto the line, so a handler bound on the line comes too late).
+class EchoFilter : public wxEventFilter
+{
+public:
+    int FilterEvent(wxEvent& event) override
+    {
+        if (event.GetEventType() != wxEVT_TEXT) return Event_Skip;
+        auto it = lines_.find(event.GetEventObject());
+        if (it == lines_.end()) return Event_Skip;
+        wxTextCtrl* entry = it->second.entry;
+        // What the control holds, the hint's words included, and what wx
+        // has on record as typed.
+        const std::string shown(entry->GetRange(0, entry->GetLastPosition()).utf8_str());
+        const std::string typed(typedText(entry).utf8_str());
+        return ragtime::text::isEntryEcho(shown, typed, it->second.hints) ? Event_Ignore : Event_Skip;
+    }
+
+    // Every hint the line has had, since an old one's words can still be
+    // up as a new one is set. True for a line not guarded before.
+    bool guard(wxTextCtrl* entry, const wxString& hint)
+    {
+        const bool fresh = lines_.count(entry) == 0;
+        Line& line = lines_[entry];
+        line.entry = entry;
+        if (!hint.empty()) line.hints.insert(std::string(hint.utf8_str()));
+        return fresh;
+    }
+
+    // Whether any line is still guarded.
+    bool forget(wxObject* entry)
+    {
+        lines_.erase(entry);
+        return !lines_.empty();
+    }
+
+private:
+    struct Line
+    {
+        wxTextCtrl* entry = nullptr;
+        std::set<std::string> hints;
+    };
+    std::map<wxObject*, Line> lines_;
+};
+
+EchoFilter* echoFilter = nullptr;
+#endif
+
 } // namespace
+
+void setEntryHint(wxTextCtrl* entry, const wxString& hint)
+{
+#if defined(__WXMSW__)
+    if (echoFilter == nullptr)
+    {
+        echoFilter = new EchoFilter;
+        wxEvtHandler::AddFilter(echoFilter);
+    }
+    if (echoFilter->guard(entry, hint))
+        entry->Bind(wxEVT_DESTROY, [entry](wxWindowDestroyEvent& e) {
+            e.Skip();
+            if (e.GetEventObject() != entry || echoFilter == nullptr) return;
+            if (echoFilter->forget(entry)) return;
+            wxEvtHandler::RemoveFilter(echoFilter);
+            delete echoFilter;
+            echoFilter = nullptr;
+        });
+#endif
+    entry->SetHint(hint);
+}
 
 wxString typedText(const wxTextCtrl* entry)
 {
