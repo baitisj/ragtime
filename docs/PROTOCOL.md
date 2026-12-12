@@ -548,8 +548,10 @@ never overwrites a file; it numbers the name instead.
 ### Cuts
 
 Since Data2G PR #118 a host can drop session bytes it holds and hasn't
-sent. Ragtime asks for `DATA2G ON` when the command port opens; a host
-that answers WRONG is older, and its sessions go without cuts. With it
+sent. Ragtime asks for `IONHF ON` when the command port opens (Ion
+HF's `DATA2G ON`), and for `DATA2G ON` when that is answered WRONG
+(any host but Ion HF); a host that answers WRONG to both is older, and
+its sessions go without cuts. With it
 on, offsets are host byte offsets: the bytes the data port has taken
 this session, counted from `CONNECTED` (Ragtime writes nothing before
 it, and the host drops what comes earlier).

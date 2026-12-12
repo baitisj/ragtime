@@ -72,11 +72,11 @@ struct Rig
     {
         link.commandUp(now);
         if (hostIdleS < 0.0)
-            say("OK\rOK\rWRONG\rOK\rOK\rBCAST PORT 2\rOK\r");
+            say("OK\rOK\rWRONG\rWRONG\rOK\rOK\rBCAST PORT 2\rOK\r");
         else if (hostIdleS == 0.0)
-            say("OK\rOK\rOK\rOK\rOK\rBCAST PORT 2\rOK\rTIMEOUT 300.0\rTXPOWER 0.0\r");
+            say("OK\rOK\rWRONG\rOK\rOK\rOK\rBCAST PORT 2\rOK\rTIMEOUT 300.0\rTXPOWER 0.0\r");
         else
-            say("OK\rOK\rOK\rOK\rOK\rBCAST PORT 2\rOK\rTIMEOUT 300.0\rOK\rTIMEOUT " + std::to_string(hostIdleS)
+            say("OK\rOK\rWRONG\rOK\rOK\rOK\rBCAST PORT 2\rOK\rTIMEOUT 300.0\rOK\rTIMEOUT " + std::to_string(hostIdleS)
                 + "\rTXPOWER 0.0\r");
         link.takeCommandOutput();
         SessionChat::Settings s;
@@ -828,7 +828,7 @@ void testTheHostLinkSide()
     // A CONNECT the host answers WRONG ends the call.
     HostLink link({"AG7EW", true, false});
     link.commandUp(0);
-    std::string open = "OK\rOK\rWRONG\rOK\rOK\rBCAST PORT 2\rOK\r";
+    std::string open = "OK\rOK\rWRONG\rWRONG\rOK\rOK\rBCAST PORT 2\rOK\r";
     link.commandBytes(open.data(), open.size(), 0);
     link.takeEvents();
     CHECK(link.call("W1AW", 10));
@@ -850,7 +850,7 @@ void testQrlAndQrv()
 {
     HostLink link({"AG7EW", true, false});
     link.commandUp(0);
-    std::string open = "OK\rOK\rWRONG\rOK\rOK\rBCAST PORT 2\rOK\r";
+    std::string open = "OK\rOK\rWRONG\rWRONG\rOK\rOK\rBCAST PORT 2\rOK\r";
     link.commandBytes(open.data(), open.size(), 0);
     link.takeKissOutput();
     broadcast::BroadcastChat chat(link);

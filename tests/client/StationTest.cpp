@@ -23,7 +23,7 @@ void open(client::Station& client)
     client.connected(now);
     auto commands = client.output(1, now);
     CHECK(std::string(commands.begin(), commands.end()).find("MYCALL TESTA") != std::string::npos);
-    say(client, "OK\rOK\rWRONG\rOK\rOK\rBCAST PORT 2\rMODE qpsk-r1/3 2300 32 64 1.50 20.00\rOK\r");
+    say(client, "OK\rOK\rWRONG\rWRONG\rOK\rOK\rBCAST PORT 2\rMODE qpsk-r1/3 2300 32 64 1.50 20.00\rOK\r");
     client.output(1, now);
     client.dataPort(true, now);
     CHECK(client.link().groupOpen());

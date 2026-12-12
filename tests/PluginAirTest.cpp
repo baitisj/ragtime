@@ -139,7 +139,7 @@ void testAppsOnTheGroup()
     uint64_t now = T0;
     HostLink host({"AG7EW", true, false});
     host.commandUp(now);
-    std::string open = "OK\rOK\rWRONG\rOK\rOK\rBCAST PORT 2\rOK\r";
+    std::string open = "OK\rOK\rWRONG\rWRONG\rOK\rOK\rBCAST PORT 2\rOK\r";
     host.commandBytes(open.data(), open.size(), now);
     host.takeKissOutput();
     broadcast::BroadcastChat chat(host);
@@ -351,7 +351,7 @@ void testAppsInARagchew()
     uint64_t now = T0;
     HostLink host({"AG7EW", true, false});
     host.commandUp(now);
-    std::string open = "OK\rOK\rWRONG\rOK\rOK\rBCAST PORT 2\rOK\r";
+    std::string open = "OK\rOK\rWRONG\rWRONG\rOK\rOK\rBCAST PORT 2\rOK\r";
     host.commandBytes(open.data(), open.size(), now);
     host.takeCommandOutput();
     SessionChat chat(host);
@@ -511,7 +511,7 @@ void testSealedSends()
     uint64_t now = T0;
     HostLink host({"AG7EW", true, false});
     host.commandUp(now);
-    std::string open = "OK\rOK\rWRONG\rOK\rOK\rBCAST PORT 2\rOK\r";
+    std::string open = "OK\rOK\rWRONG\rWRONG\rOK\rOK\rBCAST PORT 2\rOK\r";
     host.commandBytes(open.data(), open.size(), now);
     host.takeKissOutput();
     broadcast::BroadcastChat chat(host);
@@ -672,7 +672,7 @@ void testRidingAlong()
     uint64_t now = T0;
     HostLink host({"AG7EW", true, false});
     host.commandUp(now);
-    std::string open = "OK\rOK\rWRONG\rOK\rOK\rBCAST PORT 2\rOK\r";
+    std::string open = "OK\rOK\rWRONG\rWRONG\rOK\rOK\rBCAST PORT 2\rOK\r";
     host.commandBytes(open.data(), open.size(), now);
     host.takeKissOutput();
     broadcast::BroadcastChat chat(host);
@@ -787,7 +787,7 @@ void testAppsYield()
     uint64_t now = T0;
     HostLink host({"AG7EW", true, false});
     host.commandUp(now);
-    std::string open = "OK\rOK\rWRONG\rOK\rOK\rBCAST PORT 2\rOK\r";
+    std::string open = "OK\rOK\rWRONG\rWRONG\rOK\rOK\rBCAST PORT 2\rOK\r";
     host.commandBytes(open.data(), open.size(), now);
     host.takeKissOutput();
     host.setYieldSlots(1);  // the gap alone, counted exactly
@@ -855,7 +855,7 @@ void testHandsBurstYields()
     HostLink host({"AG7EW", true, false});
     host.setYieldSlots(1);
     host.commandUp(now);
-    std::string open = "OK\rOK\rWRONG\rOK\rOK\rBCAST PORT 2\rOK\r";
+    std::string open = "OK\rOK\rWRONG\rWRONG\rOK\rOK\rBCAST PORT 2\rOK\r";
     host.commandBytes(open.data(), open.size(), now);
     host.takeKissOutput();
     host.takeCommandOutput();

@@ -96,7 +96,7 @@ struct Station
     void open(uint64_t now, bool data2g = false)
     {
         link.commandUp(now);
-        say(data2g ? "OK\rOK\rOK\rOK\rOK\rBCAST PORT 2\rOK\r" : "OK\rOK\rWRONG\rOK\rOK\rBCAST PORT 2\rOK\r", now);
+        say(data2g ? "OK\rOK\rWRONG\rOK\rOK\rOK\rBCAST PORT 2\rOK\r" : "OK\rOK\rWRONG\rWRONG\rOK\rOK\rBCAST PORT 2\rOK\r", now);
         link.takeCommandOutput();
         commands.clear();
         chat.dataPort(true, now);

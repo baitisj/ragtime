@@ -5,9 +5,12 @@
 // protocol::StreamReader.
 //
 // What it does:
-// - Opening: MYCALL, CHAT ON, DATA2G ON, LISTEN, BW500 or BW2300, BCAST
-//   OPEN D2G FROM <call>, then MODES; KISS P, REFS ON and RXMODE ON on
-//   the KISS port once BCAST PORT comes. DATA2G ON (Data2G PR #118) asks for
+// - Opening: MYCALL, CHAT ON, IONHF ON, then (once IONHF ON is answered)
+//   LISTEN, BW500 or BW2300, BCAST OPEN D2G FROM <call> and MODES; KISS
+//   P, REFS ON and RXMODE ON on the KISS port once BCAST PORT comes.
+//   IONHF ON is DATA2G ON for Ion HF, which takes both; any other host
+//   answers it WRONG and is sent DATA2G ON ahead of LISTEN, so the
+//   opening goes on as it did before. DATA2G ON (Data2G PR #118) asks for
 //   host byte offsets in CLEANTXBUFFER's answers; a host from before it
 //   answers WRONG, which is not refused, and sessions there go without
 //   cuts. Once the host takes it, TIMEOUT and TXPOWER (Data2G PR #122)
@@ -418,6 +421,8 @@ public:
     // The host took DATA2G ON, so CLEANTXBUFFER answers in host byte
     // offsets and a session's bytes can be cut.
     bool data2g() const { return data2g_; }
+    // The modem is Ion HF (it took IONHF ON); data2g() is true with it.
+    bool ionhf() const { return ionhf_; }
     // The host is the bench's fake one (it said BENCH), not data2g-host:
     // nothing it gives is from the air, so nothing is spotted.
     bool bench() const { return bench_; }
@@ -495,6 +500,8 @@ private:
     void heldChanged();
     void groupOpened(int port);
     void becomePlain(uint64_t nowMs);
+    void openTheRest(uint64_t nowMs);
+    void extensionsTaken(uint64_t nowMs);
     void plainPtt(bool on, uint64_t nowMs);
     void plainSent(uint64_t nowMs);
     void plainHeard(const KissFrame& frame, uint64_t nowMs);
@@ -521,6 +528,7 @@ private:
     };
     std::deque<Awaiting> awaiting_;
     uint64_t awaitingSinceMs_ = 0;
+    bool openingHeld_ = false;          // the opening waits for IONHF ON's answer
     bool modeAsked_ = false;            // BCAST MODE sent for the current burst, not yet answered
     bool listenAsked_ = false;          // HAND LISTEN sent for the current burst, not yet answered
     std::optional<HandRef> kissRef_;    // the burst the KISS port's next frames came in
@@ -560,6 +568,7 @@ private:
     bool ptt_ = false;
     bool busy_ = false;
     bool data2g_ = false;
+    bool ionhf_ = false;
     bool bench_ = false;
     std::string lastMode_;
     std::string lastDataMode_;
