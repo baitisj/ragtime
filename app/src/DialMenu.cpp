@@ -218,8 +218,7 @@ void DialMenu::showMenu(bool full)
     }
     menu.Append(ID_EDIT, wxString::FromUTF8(tr("Edit\xe2\x80\xa6")));
     menu.Append(ID_CUSTOM, wxString::FromUTF8(tr("Custom\xe2\x80\xa6")))->Enable(can);
-    const int picked = button_->GetPopupMenuSelectionFromUser(menu, full ? wxPoint(0, button_->GetSize().y)
-                                                                         : wxDefaultPosition);
+    const int picked = button_->GetPopupMenuSelectionFromUser(menu, wxDefaultPosition);
     if (picked == ID_CUSTOM)
     {
         custom();

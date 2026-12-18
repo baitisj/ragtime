@@ -505,7 +505,7 @@ private:
             mi->Enable(item.enabled);
         }
         std::string id = c.id;
-        int got = b->GetPopupMenuSelectionFromUser(menu, wxPoint(0, b->GetSize().y));
+        int got = b->GetPopupMenuSelectionFromUser(menu, wxDefaultPosition);
         int at = got - wxID_HIGHEST - 1;
         if (got != wxID_NONE && at >= 0 && (size_t)at < ids.size())
             used_(id, json::Value::of(ids[(size_t)at]), std::string());
