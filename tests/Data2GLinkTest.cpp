@@ -332,6 +332,13 @@ void testHands()
     // RXMODE ON, byte for byte as Data2G PR #455's docs/broadcast.md gives it.
     CHECK(kissEncodeRxMode(true)
           == std::vector<uint8_t>({0xC0, 0x06, 'R', 'X', 'M', 'O', 'D', 'E', ' ', 'O', 'N', 0xC0}));
+    // RXFROM ON, byte for byte as Data2G PR #512's docs/broadcast.md gives it.
+    CHECK(kissEncodeRxFrom(true)
+          == std::vector<uint8_t>({0xC0, 0x06, 'R', 'X', 'F', 'R', 'O', 'M', ' ', 'O', 'N', 0xC0}));
+    CHECK(parseRxFrom("RXFROM K2XYZ") == std::optional<std::string>("K2XYZ"));
+    CHECK(parseRxFrom("RXFROM W1AW extra=1") == std::optional<std::string>("W1AW"));
+    CHECK(parseRxFrom("RXFROM") == std::optional<std::string>(""));
+    CHECK(!parseRxFrom("RXMODE qpsk-r1/5"));
     // A REF frame comes through the decoder with its subcommand.
     std::string text = "REF 9 1.00 0.0 2.0";
     std::vector<uint8_t> payload{KISS_REF};
@@ -345,6 +352,54 @@ void testHands()
 
 } // namespace
 
+void testHandCallLines()
+{
+    // WIDE Hands: the word at the end, and their own channels.
+    CHECK_EQ(handSendLine(12, 200, 3.0, 7, 0x123, true), std::string("HAND SEND 12 200 3.000 7 0000000000000123 WIDE"));
+    CHECK_EQ(handListenLine(1.5, 9, 0x00AB, {0, 1}, true), std::string("HAND LISTEN 1.500 9 00ab 0 1 WIDE"));
+    CHECK_EQ(wideHandChannelsWithin(2400), 20);
+    CHECK_EQ(wideHandChannelsWithin(1200), 10);
+    CHECK_EQ(wideHandChannelsWithin(500), 4);
+
+    // HAND CALL: the delay to the nearest 0.5 s, within 1 to 15.5.
+    CHECK_EQ(handCallLine(3.0, 7, 40, 291, CallForm::Dup), std::string("HAND CALL 3.000 7 40 291 DUP"));
+    CHECK_EQ(handCallLine(3.3, 7, 8, 0, CallForm::Normal), std::string("HAND CALL 3.500 7 8 0 NORMAL"));
+    CHECK_EQ(handCallLine(20.0, 255, 20, 65535, CallForm::Fast, true),
+             std::string("HAND CALL 15.500 255 20 65535 FAST WIDE"));
+
+    CommandEvent c = parseCommandLine("HAND CALLED");
+    CHECK(c.type == CommandEvent::Type::HandCalled);
+    c = parseCommandLine("CALL 12 W1AW 77 3.0 40 291");
+    CHECK(c.type == CommandEvent::Type::Call);
+    CHECK(c.handCall.ref == 12 && c.handCall.call == "W1AW" && c.handCall.tag == 77 && c.handCall.delayS == 3.0
+          && c.handCall.channels == 40 && c.handCall.client == 291 && !c.handCall.wide);
+    c = parseCommandLine("CALL 3 #00ffee 0 15.5 20 65535 WIDE");
+    CHECK(c.type == CommandEvent::Type::Call && c.handCall.wide && c.handCall.call == "#00ffee");
+    // Bad numbers are not a call.
+    CHECK(parseCommandLine("CALL 0 W1AW 77 3.0 40 291").type != CommandEvent::Type::Call);
+    CHECK(parseCommandLine("CALL 1 W1AW 256 3.0 40 291").type != CommandEvent::Type::Call);
+    CHECK(parseCommandLine("CALL 1 W1AW 7 3.0 41 291").type != CommandEvent::Type::Call);
+    CHECK(parseCommandLine("CALL 1 W1AW 7 3.0 40 65536").type != CommandEvent::Type::Call);
+    CHECK(parseCommandLine("CALL 1 W1AW 7 3.0 40").type != CommandEvent::Type::Call);
+
+    c = parseCommandLine("VERSION Data2G 1.0.0-beta4");
+    CHECK(c.type == CommandEvent::Type::Version && c.text == "Data2G 1.0.0-beta4");
+
+    // Calls came in 1.0.0-beta4.
+    CHECK(versionTakesCalls("Data2G 1.0.0-beta4"));
+    CHECK(versionTakesCalls("Data2G 1.0.0-beta12"));
+    CHECK(versionTakesCalls("Data2G 1.0.0-rc1"));
+    CHECK(versionTakesCalls("Data2G 1.0.0"));
+    CHECK(versionTakesCalls("Data2G 1.0.1"));
+    CHECK(versionTakesCalls("Data2G 1.2.0"));
+    CHECK(versionTakesCalls("Data2G 2.0.0-beta1"));
+    CHECK(!versionTakesCalls("Data2G 1.0.0-beta3"));
+    CHECK(!versionTakesCalls("Data2G 1.0.0-alpha"));
+    CHECK(!versionTakesCalls("Data2G 0.5.1"));
+    CHECK(!versionTakesCalls("Ion HF"));
+    CHECK(!versionTakesCalls(""));
+}
+
 int main()
 {
     testKissPortsAndAckMode();
@@ -355,5 +410,6 @@ int main()
     testCommandCallsign();
     testModes();
     testHands();
+    testHandCallLines();
     return ragtime_test::finish();
 }

@@ -18,6 +18,7 @@ namespace
 
 constexpr uint8_t HELLO_ACCEPTS_SESSIONS = 0x01;
 constexpr uint8_t HELLO_AUTOMATIC = 0x02;
+constexpr uint8_t HELLO_HEARS_CALLS = 0x04;
 
 constexpr uint8_t TEXT_CODING_MASK = 0x0F;
 constexpr uint8_t TEXT_ADDRESSED = 0x10;
@@ -65,7 +66,8 @@ bool encodeBody(const Body& body, std::vector<uint8_t>& out, bool canonical)
             {
                 out.push_back(b.version);
                 out.push_back((uint8_t)((b.acceptsSessions ? HELLO_ACCEPTS_SESSIONS : 0) |
-                                        (b.automatic ? HELLO_AUTOMATIC : 0)));
+                                        (b.automatic ? HELLO_AUTOMATIC : 0) |
+                                        (b.hearsCalls ? HELLO_HEARS_CALLS : 0)));
                 out.push_back(b.takes);
                 putNumber(out, packLocator(b.locator), 4);
                 if (b.apps.size() > MAX_HELLO_APPS) return false;
@@ -327,6 +329,7 @@ DecodeResult decodeBody(uint8_t type, Reader& in, Record& out)
             if (!in.u8(b.version) || !in.u8(flags) || !in.u8(b.takes)) return DecodeResult::Malformed;
             b.acceptsSessions = (flags & HELLO_ACCEPTS_SESSIONS) != 0;
             b.automatic = (flags & HELLO_AUTOMATIC) != 0;
+            b.hearsCalls = (flags & HELLO_HEARS_CALLS) != 0;
             uint32_t locator = 0;
             if (!in.done() && !in.u32(locator)) return DecodeResult::Malformed;
             b.locator = unpackLocator(locator);

@@ -92,6 +92,9 @@ struct Hello
     uint8_t version = VERSION;
     bool acceptsSessions = false;
     bool automatic = false;         // nobody at the controls (Stage 2 gives it its rules)
+    // Its host hears Hand calls and WIDE Hands (Data2G 1.0.0-beta4 on), so
+    // a roll call may reach it by call (docs/PROTOCOL.md, "Roll calls").
+    bool hearsCalls = false;
     uint8_t takes = TAKES_ALL_V0;
     std::string locator;            // 4 or 6 characters, or empty
     std::string software;           // "Ragtime 0.1.0", or empty

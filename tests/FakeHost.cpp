@@ -314,6 +314,10 @@ void FakeHost::onCommand(const std::string& line)
     {
         onHand(w);
     }
+    else if (verb == "VERSION" && w.size() == 1)
+    {
+        reply(handCalls_ ? "VERSION Data2G 1.0.0-beta4" : "VERSION Data2G 1.0.0-beta3");
+    }
     else if (verb == "DATA2G" && w.size() == 2 && cuts_)
     {
         data2g_ = w[1] == "ON";
@@ -568,6 +572,7 @@ void FakeHost::serviceKiss()
         kissDecoder_.reset();
         refsOn_ = false;
         rxModeOn_ = false;
+        rxFromOn_ = false;
     }
     if (kiss_.in.empty()) return;
     std::vector<KissFrame> frames;
@@ -597,6 +602,7 @@ void FakeHost::serviceKiss()
             std::string text(f.payload.begin(), f.payload.end());
             if (hands_ && (text == "REFS ON" || text == "REFS OFF")) refsOn_ = text == "REFS ON";
             if (rxModes_ && (text == "RXMODE ON" || text == "RXMODE OFF")) rxModeOn_ = text == "RXMODE ON";
+            if (rxFroms_ && (text == "RXFROM ON" || text == "RXFROM OFF")) rxFromOn_ = text == "RXFROM ON";
             continue;
         }
         if (f.port != groupPort_ || !groupOpen_) continue;
@@ -764,6 +770,14 @@ void FakeHost::finishBurst()
             payload.insert(payload.end(), text.begin(), text.end());
             h->writeTo(h->kiss_, kissEncodeSetHardware(0, payload));
         }
+        // ... and who sent it (Data2G PR #512), no one when the header was lost.
+        if (h->rxFromOn_)
+        {
+            std::string text = headerLost ? std::string("RXFROM") : "RXFROM " + from_;
+            std::vector<uint8_t> payload{KISS_RXFROM};
+            payload.insert(payload.end(), text.begin(), text.end());
+            h->writeTo(h->kiss_, kissEncodeSetHardware(0, payload));
+        }
         for (const Tagged* t : heard) h->writeTo(h->kiss_, kissEncode(h->groupPort_, t->frame));
     }
     for (const Tagged& t : burst)
@@ -813,15 +827,61 @@ const char* const HEX = "0123456789abcdefABCDEF";
 
 } // namespace
 
-int FakeHost::handChannelsHere() const
+int FakeHost::handChannelsHere(bool wide) const
 {
-    return handChannelsWithin(narrow_ ? 500 : 2400);
+    return wide ? wideHandChannelsWithin(narrow_ ? 500 : 2400) : handChannelsWithin(narrow_ ? 500 : 2400);
 }
 
 bool FakeHost::handHolds(long long now) const
 {
-    (void)now;
-    return handOut_.has_value() || (window_ && window_->open) || handOnAirUntilMs_ >= 0;
+    return handOut_.has_value() || (window_ && window_->open) || handOnAirUntilMs_ >= 0 || callOnAirUntilMs_ >= 0
+           || now < callHoldUntilMs_;
+}
+
+bool FakeHost::callWaiting() const
+{
+    return window_ && window_->call && !window_->callSent;
+}
+
+void FakeHost::sendCall()
+{
+    window_->callSent = true;
+    reply("PTT ON");
+    reply("HAND CALLED");
+    for (FakeHost* h : air_.hosts_)
+        if (h != this && h->groupOpen_ && !h->plain_) h->reply("BUSY ON");
+    callOnAirUntilMs_ = nowMs() + window_->callMs;
+    if (window_->callMs <= 0) finishCall();
+}
+
+void FakeHost::finishCall()
+{
+    callOnAirUntilMs_ = -1;
+    long long now = nowMs();
+    if (!window_ || !window_->call) return;
+    Window& win = *window_;
+    for (FakeHost* h : air_.hosts_)
+    {
+        if (h == this || !h->groupOpen_ || h->plain_) continue;
+        h->reply("BUSY OFF");
+        // A host from before calls holds by energy and prints nothing.
+        if (!h->handCalls_ || !h->hands_) continue;
+        if (h->loss_ > 0.0 && std::uniform_real_distribution<double>(0.0, 1.0)(h->lossRandom_) < h->loss_) continue;
+        h->heardRef(heardAtDb(), offsetHz_);
+        if (h->data2g_ || h->handClient_)
+        {
+            char line[128];
+            std::snprintf(line, sizeof line, "CALL %d %s %d %.1f %d %d%s", h->refCount_, call_.c_str(), win.tag,
+                          win.delayS, (int)win.channels.size(), win.client, win.wide ? " WIDE" : "");
+            h->reply(line);
+        }
+        h->callHoldUntilMs_ = std::max(h->callHoldUntilMs_, now + std::llround(win.delayS * 1000.0) + handMs_
+                                                                + std::llround(HAND_SEARCH_S * 1000.0));
+    }
+    reply("PTT OFF");
+    win.open = true;
+    win.slotMs = now + std::llround(win.delayS * 1000.0);
+    win.closeMs = win.slotMs + handMs_ + std::llround(HAND_SEARCH_S * 1000.0);
 }
 
 void FakeHost::heardRef(double snr, double offsetHz)
@@ -841,10 +901,22 @@ void FakeHost::heardRef(double snr, double offsetHz)
     }
 }
 
-void FakeHost::onHand(const std::vector<std::string>& w)
+void FakeHost::onHand(const std::vector<std::string>& given)
 {
     handClient_ = true;
     long long now = nowMs();
+    // WIDE, the last word on SEND, LISTEN and CALL (Data2G PR #521).
+    std::vector<std::string> w = given;
+    bool wide = w.size() > 2 && w.back() == "WIDE";
+    if (wide)
+    {
+        w.pop_back();
+        if (!handCalls_)
+        {
+            reply("WRONG");
+            return;
+        }
+    }
     const std::string what = w.size() > 1 ? w[1] : std::string();
     long ref = 0, tag = 0, channel = 0;
     double d = 0.0;
@@ -852,7 +924,7 @@ void FakeHost::onHand(const std::vector<std::string>& w)
     {
         // HAND SEND ref tag d channel hex16
         bool ok = number(w[2], ref) && number(w[3], tag) && tag <= 255 && delay(w[4], d) && d > 0.0
-                  && d < HAND_DELAY_MAX_S && number(w[5], channel) && channel < handChannelsHere()
+                  && d < HAND_DELAY_MAX_S && number(w[5], channel) && channel < handChannelsHere(wide)
                   && allOf(w[6], 16, HEX) && !handOut_;
         auto it = std::find_if(refs_.begin(), refs_.end(), [ref](const Ref& r) { return r.id == ref; });
         long long at = it == refs_.end() ? 0 : it->endMs + std::llround(d * 1000.0);
@@ -862,7 +934,7 @@ void FakeHost::onHand(const std::vector<std::string>& w)
             return;
         }
         uint64_t payload = std::strtoull(w[6].c_str(), nullptr, 16) & HAND_PAYLOAD_MASK;
-        handOut_ = HandOut{(int)channel, (int)tag, payload, at};
+        handOut_ = HandOut{(int)channel, (int)tag, payload, at, wide};
         reply("OK");
     }
     else if (what == "LISTEN" && w.size() >= 6)
@@ -873,7 +945,7 @@ void FakeHost::onHand(const std::vector<std::string>& w)
         std::vector<int> channels;
         for (size_t i = 5; ok && i < w.size(); i++)
         {
-            ok = number(w[i], channel) && channel < handChannelsHere();
+            ok = number(w[i], channel) && channel < handChannelsHere(wide);
             if (ok && std::find(channels.begin(), channels.end(), (int)channel) == channels.end())
                 channels.push_back((int)channel);
         }
@@ -888,6 +960,33 @@ void FakeHost::onHand(const std::vector<std::string>& w)
         window.ack = (uint16_t)std::strtoul(w[4].c_str(), nullptr, 16);
         window.channels = channels;
         window.armedMs = now;
+        window.wide = wide;
+        window_ = window;
+        reply("OK");
+    }
+    else if (what == "CALL" && w.size() == 7 && handCalls_)
+    {
+        // HAND CALL d tag n client FAST|NORMAL|DUP
+        long n = 0, client = 0;
+        bool ok = delay(w[2], d) && d >= 1.0 && d <= 15.5 && number(w[3], tag) && tag <= 255 && number(w[4], n)
+                  && n >= 1 && n <= handChannelsHere(wide) && number(w[5], client) && client <= 65535
+                  && (w[6] == "FAST" || w[6] == "NORMAL" || w[6] == "DUP") && !window_;
+        if (!ok)
+        {
+            reply("WRONG");
+            return;
+        }
+        Window window;
+        window.delayS = std::round(d * 2.0) / 2.0;
+        window.tag = (int)tag;
+        window.ack = 0;
+        for (int c = 0; c < n; c++) window.channels.push_back(c);
+        window.armedMs = now;
+        window.wide = wide;
+        window.call = true;
+        window.client = (int)client;
+        // The forms' lengths, on the bench; at once in tests.
+        window.callMs = handMs_ <= 0 ? 0 : w[6] == "FAST" ? 3240 : w[6] == "NORMAL" ? 4840 : 6440;
         window_ = window;
         reply("OK");
     }
@@ -933,6 +1032,7 @@ void FakeHost::stepHand(long long now)
                 long long dt = now - win.slotMs;
                 double dB = heardAtDb();
                 if (std::llabs(dt) > std::llround(HAND_SEARCH_S * 1000.0) || out.tag != win.tag || dB < -19.0
+                    || out.wide != win.wide
                     || std::find(win.channels.begin(), win.channels.end(), out.channel) == win.channels.end())
                     continue;
                 char line[96];
@@ -949,10 +1049,18 @@ void FakeHost::stepHand(long long now)
             reply("HAND DROPPED " + std::to_string(out.channel));
         }
     }
+    if (callOnAirUntilMs_ >= 0 && now >= callOnAirUntilMs_) finishCall();
     if (window_)
     {
-        bool expired = !window_->open && now - window_->armedMs > (long long)(HAND_DELAY_MAX_S * 1000.0);
-        if (expired || (window_->open && now >= window_->closeMs))
+        bool expired = !window_->open && !window_->callSent
+                       && now - window_->armedMs > (long long)(HAND_DELAY_MAX_S * 1000.0);
+        if (expired && window_->call)
+        {
+            // A call that found no gap (Data2G PR #201's EXPIRED).
+            window_.reset();
+            reply("HAND END EXPIRED");
+        }
+        else if (expired || (window_->open && now >= window_->closeMs))
         {
             std::vector<Window::Landed> landed = std::move(window_->heard);
             window_.reset();
@@ -995,6 +1103,13 @@ void FakeAir::step(int timeoutMs)
         {
             // One burst on the air at a time.
             if (nowMs() >= h->onAirUntilMs_) h->finishBurst();
+            continue;
+        }
+        if (h->callOnAirUntilMs_ >= 0) continue;
+        // A Hand call goes ahead of the KISS queue, when a burst could.
+        if (h->callWaiting() && !h->holdBursts_ && h->sessionIdle(nowMs()) && !h->handHolds(nowMs()))
+        {
+            h->sendCall();
             continue;
         }
         if (!h->burst_.empty() && !h->holdBursts_ && h->sessionIdle(nowMs()) && !h->handHolds(nowMs()))

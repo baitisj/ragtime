@@ -7,7 +7,7 @@
 // What it does:
 // - Opening: MYCALL, CHAT ON, IONHF ON, then (once IONHF ON is answered)
 //   LISTEN, BW500 or BW2300, BCAST OPEN D2G FROM <call> and MODES; KISS
-//   P, REFS ON and RXMODE ON on the KISS port once BCAST PORT comes.
+//   P, REFS ON, RXMODE ON and RXFROM ON on the KISS port once BCAST PORT comes.
 //   IONHF ON is DATA2G ON for Ion HF, which takes both; any other host
 //   answers it WRONG and is sent DATA2G ON ahead of LISTEN, so the
 //   opening goes on as it did before. DATA2G ON (Data2G PR #118) asks for
@@ -161,6 +161,9 @@ public:
             HandEnd,            // the window is over
             HandLost,           // id: the burst whose window never opened (the
                                 // host's armed listen gave up before it ended)
+            // Hand calls (Data2G PR #506):
+            HandCalled,         // id: our Hand call keyed; its window is the host's
+            CallHeard,          // handCall: a Hand call heard; handRef: its burst
         } type = Type::GroupOpen;
 
         int number = 0;
@@ -185,6 +188,14 @@ public:
         // Data2G PR #455 (the KISS port's RXMODE frame before it); empty
         // from an older host.
         std::string rxMode;
+        // Heard: the sender of the frame's burst, from a host since Data2G
+        // PR #512 (the KISS port's RXFROM frame before it): the call, or
+        // empty when the burst's control named none or was lost; nullopt
+        // from an older host, which never says.
+        std::optional<std::string> rxFrom;
+        // CallHeard: the call, and handRef the REF before it (its snr NaN
+        // when that REF wasn't seen).
+        HandCall handCall;
     };
 
     // A broadcast written to the host but not sent is given up after this
@@ -299,6 +310,7 @@ public:
         double delayS = 3.0;
         int tag = 0;
         std::vector<int> channels;
+        bool wide = false;      // WIDE Hands (Data2G PR #521), in wideHandChannels()
     };
     // The same, with a window armed before the burst can go (handListen).
     // 0, with nothing queued, if the window can't be had: no host, bad
@@ -357,6 +369,20 @@ public:
     // the narrow setting, else BW2300), so 8 or 40. The host's --kiss-bw
     // doesn't narrow them.
     int handChannels() const;
+    // The same for WIDE Hands (Data2G PR #521): 4 or 20.
+    int wideHandChannels() const;
+    // The host's version, as it answered VERSION (asked as the link comes
+    // up): "Data2G 1.0.0-beta4". Empty until it has, or from a host that
+    // doesn't say.
+    const std::string& hostVersion() const { return hostVersion_; }
+    // The host takes Hand calls and WIDE Hands (Data2G PRs #506 and #521,
+    // both first in 1.0.0-beta4), so hears them too: its version says so,
+    // it has shown it does Hands, and it hasn't refused a HAND CALL.
+    bool takesCalls() const;
+    // The host hears Hand calls and WIDE Hands (its version says so, and
+    // it does Hands), whether or not it has refused one of ours: what our
+    // Hello says.
+    bool hearsCalls() const;
     // The host has shown it does Hands since the link came up: it answered
     // HAND CANCEL (asked once DATA2G ON is taken) with OK, or a Hand
     // reference has come (a REF line or frame, for any burst it decoded).
@@ -370,7 +396,7 @@ public:
     // channel seed the Hand's CRC. False for bad numbers or no host; the
     // host's WRONG (a gone ref, a slot past, a Hand already waiting) comes
     // as Refused, and then HandSent or HandDropped.
-    bool handSend(int ref, int tag, double delayS, int channel, uint64_t payload, uint64_t nowMs);
+    bool handSend(int ref, int tag, double delayS, int channel, uint64_t payload, uint64_t nowMs, bool wide = false);
     // HAND LISTEN: net control's window over channels, delayS (at least
     // HAND_LISTEN_MIN_S) after the end of queued burst burstId, tag (0-255)
     // seeding the CRC. The burst carries the net's call in its first
@@ -381,9 +407,30 @@ public:
     // bad. While a window is open the host sends no broadcasts. The host
     // takes one window at a time, so a burst with one waits for the HAND
     // END of our window before it (which the host would refuse it for).
-    bool handListen(uint64_t burstId, double delayS, int tag, const std::vector<int>& channels, uint64_t nowMs);
+    bool handListen(uint64_t burstId, double delayS, int tag, const std::vector<int>& channels, uint64_t nowMs,
+                    bool wide = false);
     // Whether a window over these numbers could be armed now.
-    bool canListen(double delayS, int tag, const std::vector<int>& channels) const;
+    bool canListen(double delayS, int tag, const std::vector<int>& channels, bool wide = false) const;
+    // HAND CALL (Data2G PR #506): a Hand call of ours, a burst of its own
+    // that opens a window over channels 0 to channels - 1, delayS (1 to
+    // 15.5 s, to the nearest 0.5) after it ends. Queued as a burst with no
+    // frames, ahead of none: it goes in its turn, never yields, and asks
+    // for its window when it is the host's next. The host answers OK, then
+    // HAND CALLED when it keys (HandCalled, the burst Sent), then the
+    // window's lines as for HAND LISTEN; WRONG (a host before calls, or
+    // bad numbers) comes as Refused with the line, the burst NotSent, and
+    // takesCalls() turns false: the sign to call with a record instead.
+    // 0 if it can't be asked: no host, bad numbers, or a window pending.
+    struct CallRequest
+    {
+        double delayS = 4.0;
+        int tag = 0;
+        int channels = 0;
+        int client = 0;
+        CallForm form = CallForm::Dup;
+        bool wide = false;
+    };
+    uint64_t handCall(const CallRequest& request, const std::string& label, uint64_t nowMs);
     // A window of ours is asked for, armed or open (canListen() turns true
     // again once its burst has gone, while the window is still open).
     bool windowBusy() const;
@@ -477,8 +524,11 @@ private:
             double delayS = 0.0;
             int tag = 0;
             std::vector<int> channels;
+            bool wide = false;
         };
         std::optional<Listen> listen;
+        // A Hand call (handCall): no frames, and its window is the call's.
+        std::optional<CallRequest> call;
         // Plain KISS: keyed since it was written, and its airtime.
         bool keyed = false;
         uint64_t airMs = 0;
@@ -494,6 +544,8 @@ private:
     void writeBurst(Burst& burst);
     void assignTags(Burst& burst);
     void listenAnswered(bool ok);
+    void callAnswered(bool ok, const std::string& line, uint64_t nowMs);
+    void callDropped(uint64_t nowMs);
     void setBurst(Burst& burst, BurstState state);
     void finishSession(SessionEnd end, const CommandEvent::Disconnect& why = CommandEvent::Disconnect());
     void sendIdleTimeout(uint64_t nowMs);
@@ -531,8 +583,14 @@ private:
     bool openingHeld_ = false;          // the opening waits for IONHF ON's answer
     bool modeAsked_ = false;            // BCAST MODE sent for the current burst, not yet answered
     bool listenAsked_ = false;          // HAND LISTEN sent for the current burst, not yet answered
+    bool callAsked_ = false;            // HAND CALL sent for the current burst, not yet answered
+    int callsCancelled_ = 0;            // HAND CALLs cancelled before their answer came
+    std::string hostVersion_;           // VERSION's answer
+    bool callsRefused_ = false;         // the host answered a HAND CALL with WRONG
+    std::optional<HandRef> lastRef_;    // the command port's last REF line, for a CALL after it
     std::optional<HandRef> kissRef_;    // the burst the KISS port's next frames came in
     std::string kissMode_;              // the mode the KISS port's next frames came in (RXMODE)
+    std::optional<std::string> kissFrom_;  // their sender (RXFROM), nullopt when the host didn't say
     // The window the host took HAND LISTEN for. The host gives an armed
     // listen up after HAND_ARM_EXPIRE_S if its burst hasn't gone by then
     // (it was busy, or held by a ragchew), with a HAND END that is not a
@@ -549,6 +607,8 @@ private:
         int rearms = 0;
         bool rearmAsked = false;    // HAND LISTEN sent again, not yet answered
         bool heard = false;         // a HAND or HAND SHORT line came for it
+        bool wide = false;
+        bool call = false;          // a Hand call's: open once HAND CALLED comes
     };
     std::optional<Window> window_;
     void handEnded(uint64_t nowMs, bool expired);

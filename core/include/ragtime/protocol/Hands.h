@@ -88,11 +88,21 @@ std::optional<HandCheckIn> unpackHand(uint64_t payload);
 int rollCallChannel(const std::string& call, uint16_t round, int channels);
 // Whether a Hand from call in channel fits the round: the channel the call
 // would pick in any width up to channels (8, 20 or 40, as a narrower
-// station answers within its own width).
-bool rollCallChannelFits(const std::string& call, uint16_t round, int channel, int channels);
+// station answers within its own width; WIDE Hands' 4, 10 or 20 with wide).
+bool rollCallChannelFits(const std::string& call, uint16_t round, int channel, int channels, bool wide = false);
 // The tag Data2G seeds the Hands' CRC with: net control's call and the
 // round, so a Hand can't be credited to another station's roll call.
 int rollCallTag(const std::string& netControl, uint16_t round);
+
+// A Hand call's 16 bits of the client's own (Data2G PR #506): Ragtime puts
+// what the window is for in the top 4 and its round in the low 12
+// (docs/PROTOCOL.md, "Roll calls").
+constexpr int CALL_KIND_ROLL = 0;       // a roll call; round: its round, 1 to 4095
+constexpr int CALL_ROUND_MASK = 0xFFF;
+constexpr int callClient(int kind, int round)
+{
+    return (kind & 0xF) << 12 | (round & CALL_ROUND_MASK);
+}
 
 // A repair Hand (docs/PROTOCOL.md, "Repairs by Hand"): after a seal burst
 // with a SealRound, a station that lacks something under the seal says

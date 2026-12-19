@@ -41,8 +41,10 @@
 //   (the operator reading up there).
 // - Plain text (issue #274; docs/PROTOCOL.md, "Plain text"): a frame
 //   heard on the group that isn't Ragtime's but reads as UTF-8 text is
-//   shown as a plain line, its sender the call the host's BCAST HEARD
-//   named just before or just after it (PLAIN_CALL_MS), else unknown.
+//   shown as a plain line, its sender the call the host's RXFROM frame
+//   named ahead of it (Data2G PR #512), or from an older host the call
+//   BCAST HEARD named just before or just after it (PLAIN_CALL_MS), else
+//   unknown.
 //   Nothing is ever sent in plain text on D2G.
 //
 // No sockets and no clock: the time is passed in, and HostLink is the
@@ -192,6 +194,8 @@ struct Message
     uint16_t round = 0;
     int rollTag = 0;
     int rollChannels = 0;
+    bool rollByCall = false;        // called by Hand call (Data2G PR #506), not a RollCall record
+    bool rollWide = false;          // WIDE Hands (Data2G PR #521)
     std::vector<Hand> hands;        // in the order heard
     bool windowShort = false;       // the window's head was missed (our own burst ran into it)
     uint64_t windowEndMs = 0;       // Listening: done by then even if the host never says
@@ -250,6 +254,21 @@ std::string rollCallLine(const Message& m);
 // Hands go this long after the roll call's burst ends: time for every
 // host to decode it and its Ragtime to answer (Data2G's advice).
 constexpr double ROLL_CALL_DELAY_S = 3.0;
+// A roll call goes by Hand call (Data2G PR #506, a burst of 3.24 to
+// 6.44 s in place of one codeword of a record, 14.8 s at the floor) only
+// when every Ragtime heard this recently said in its Hello that its host
+// hears calls, and one has been.
+constexpr uint64_t CALL_NET_MS = 30 * 60 * 1000;
+// The call's form by the weakest station heard lately: FAST from this S/N
+// up, NORMAL from the next, DUP below it or with none heard (Data2G's
+// docs/hand-burst.md: 10% failure at -5.5, -6.3 and -9.6 dB on mid-latitude
+// fading).
+constexpr double CALL_FAST_DB = 3.0;
+constexpr double CALL_NORMAL_DB = -3.0;
+// A roll call by call asks for WIDE Hands, which ride fast fading the
+// others don't, in a net this small (WIDE has half the channels) and with
+// the 500 Hz switch off (it gives WIDE only 4).
+constexpr size_t WIDE_NET_MAX = 10;
 
 // A Pong waits this long for the host to say how well it heard the Ping
 // (its BCAST HEARD may come just before or just after the frame), then goes
@@ -426,6 +445,10 @@ public:
     // Whether a check-in now would call the roll: the host has shown it
     // does Hands, and no roll call of ours is still under way.
     bool canCallRoll() const;
+    // Whether it would go by Hand call (with WIDE Hands, rollCallWide):
+    // our host takes calls, and the net hears them (CALL_NET_MS).
+    bool callsRoll(uint64_t nowMs) const;
+    bool rollCallWide(uint64_t nowMs) const;
     // Why not, in words for a tooltip; empty when it can.
     std::string whyNoRollCall() const;
     // The stations that checked in by Hand since last asked, with a call
@@ -601,6 +624,25 @@ private:
     // Roll calls (docs/PROTOCOL.md, "Roll calls").
     void answerRollCall(const protocol::Record& record, const protocol::RollCall& roll,
                         const std::optional<link::HandRef>& ref, uint64_t nowMs);
+    // A roll call heard, by record or by Hand call, as answered.
+    struct HeardRoll
+    {
+        std::string from;           // net control: "#" and six hex digits from a call the host couldn't name
+        uint32_t seq = 0;
+        uint32_t time = 0;
+        uint16_t round = 0;
+        double delayS = ROLL_CALL_DELAY_S;
+        int channels = 0;
+        int tag = 0;
+        bool wide = false;
+    };
+    void answerRoll(const HeardRoll& roll, const std::optional<link::HandRef>& ref, uint64_t nowMs);
+    void callHeard(const link::HostLink::Event& event, uint64_t nowMs);
+    // Our roll call by Hand call: false if the host wouldn't queue it.
+    bool callRoll(const std::string& mode, uint32_t time, uint64_t nowMs);
+    // Our roll call m, refused as a call, goes as a RollCall record.
+    void rollByRecord(Message& m, uint64_t nowMs);
+    link::CallForm callForm(uint64_t nowMs) const;
     void onHandEvent(const link::HostLink::Event& event, uint64_t nowMs);
     Message* activeRoll();
     // Our Hand for handTo_'s roll call is settled: its row says how.
@@ -615,7 +657,8 @@ private:
     void heardSnr(const std::string& call, double dB, uint64_t nowMs);
     // A frame of plain text heard (issue #274): its lines, waiting a
     // moment for the host to say whose burst it was.
-    void plainHeard(const std::vector<uint8_t>& frame, const std::string& mode, uint64_t nowMs);
+    void plainHeard(const std::vector<uint8_t>& frame, const std::string& mode, const std::optional<std::string>& from,
+                    uint64_t nowMs);
     void heardCall(const std::string& call, uint64_t nowMs);
     void addPlain(const std::string& from, const std::string& text, const std::string& mode, uint64_t atMs);
     // The host heard a station on D2G in a format it can't read (BCAST
@@ -690,6 +733,14 @@ private:
     // Roll calls: ours (the row), those we checked in to, and the calls
     // heard, to put a Hand's hash back to a call.
     uint16_t rollRound_ = 0;
+    // Each Ragtime heard on D2G: when last, and whether its Hello says its
+    // host hears Hand calls (none heard: no).
+    struct Peer
+    {
+        uint64_t lastMs = 0;
+        bool hearsCalls = false;
+    };
+    std::map<std::string, Peer> peers_;
     std::set<std::pair<std::string, uint16_t>> answered_;   // (net control, round) we answered
     std::string handTo_;                            // net control our Hand waiting to go answers
     uint64_t handRow_ = 0;                          // the row of that station's roll call

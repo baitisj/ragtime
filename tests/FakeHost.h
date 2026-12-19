@@ -75,6 +75,23 @@
 //   mode", the sender's mode) ahead of each group burst's frames, after
 //   its REF frame. With setRxModes(false), a host from before it, which
 //   ignores RXMODE ON.
+// - The sender heard, as data2g-host since Data2G PR #512: to a KISS
+//   client that sent "RXFROM ON", an RXFROM frame ("RXFROM call", or
+//   "RXFROM" alone when the burst's header was lost) after the RXMODE
+//   frame. With setRxFroms(false), a host from before it.
+// - Hand calls and WIDE Hands, as data2g-host 1.0.0-beta4 (Data2G PRs
+//   #506 and #521), which VERSION names: "HAND CALL d tag n client
+//   FAST|NORMAL|DUP [WIDE]" arms its window (OK), then, when a burst could
+//   go and ahead of the KISS queue, keys for the form's length (none in
+//   tests) with HAND CALLED; the window opens d seconds after the call's
+//   end, over channels 0 to n - 1. The other hosts that take calls hear a
+//   REF and "CALL id call tag d n client [WIDE]" (the call as MYCALL gave
+//   it: this host never hashes one) and hold their bursts until the window
+//   is over. A call that can't go in 30 s ends HAND END EXPIRED. WIDE on
+//   SEND, LISTEN or CALL gives WIDE Hands' 20 channels (4 after BW500); a
+//   Hand of one kind isn't heard in a window of the other. With
+//   setCalls(false), a host from before them: VERSION says beta3, and
+//   CALL and WIDE are WRONG.
 // - With setPlainKiss, a KISS modem that isn't Data2G, as Mercury 1.9.24
 //   is (read from its source): DATA2G ON, BCAST OPEN, BCAST MODE, HAND,
 //   TIMEOUT and TXPOWER are WRONG, MODES answers "MODE 1 DATAC3" and OK.
@@ -151,6 +168,8 @@ public:
     // before it). A Hand keys the radio this long.
     void setHands(bool on) { hands_ = on; }
     void setRxModes(bool on) { rxModes_ = on; }
+    void setRxFroms(bool on) { rxFroms_ = on; }
+    void setCalls(bool on) { handCalls_ = on; }
     void setHandMs(int ms) { handMs_ = ms; }
     // How far off this host's bursts land as the others hear them, Hz:
     // their REF lines' offset.
@@ -235,12 +254,16 @@ private:
     std::string disconnectedLine(const std::string& why) const;
     void stepIdle(long long nowMs);
     void stepHand(long long nowMs);
+    // Our Hand call waits to go; send it; its end on the air.
+    bool callWaiting() const;
+    void sendCall();
+    void finishCall();
     void onHand(const std::vector<std::string>& w);
     // The group's bursts wait: a Hand is waiting or a window open.
     bool handHolds(long long nowMs) const;
     // A burst this host heard: its REF line, kept for HAND SEND.
     void heardRef(double snr, double offsetHz);
-    int handChannelsHere() const;
+    int handChannelsHere(bool wide = false) const;
     void stepCall(long long nowMs);
     void stepSession(long long nowMs);
     bool sessionIdle(long long nowMs) const;
@@ -328,6 +351,11 @@ private:
     bool refsOn_ = false;       // the KISS client sent REFS ON
     bool rxModes_ = true;       // a host since Data2G PR #455
     bool rxModeOn_ = false;     // the KISS client sent RXMODE ON
+    bool rxFroms_ = true;       // a host since Data2G PR #512
+    bool rxFromOn_ = false;     // the KISS client sent RXFROM ON
+    bool handCalls_ = true;     // a host since Data2G 1.0.0-beta4: Hand calls, WIDE Hands
+    long long callOnAirUntilMs_ = -1;   // our Hand call is on the air
+    long long callHoldUntilMs_ = 0;     // another's call heard: our bursts wait
     bool narrow_ = false;       // BW500
     int handMs_ = 0;
     double offsetHz_ = 0.0;
@@ -345,6 +373,7 @@ private:
         int tag;
         uint64_t payload;
         long long atMs;
+        bool wide = false;
     };
     std::optional<HandOut> handOut_;
     long long handOnAirUntilMs_ = -1;
@@ -358,6 +387,12 @@ private:
         bool open = false;
         long long slotMs = 0;
         long long closeMs = 0;
+        bool wide = false;
+        // A Hand call's window: its call goes first.
+        bool call = false;
+        bool callSent = false;
+        int client = 0;
+        long long callMs = 0;   // the form's airtime
         // Each Hand that landed: its channel, level and HAND line.
         struct Landed
         {

@@ -1,6 +1,7 @@
 // HostLink against a host played by hand: the opening, the group, bursts
 // with their ACKMODE tags and outcomes, a session holding the group, and
 // sessions called, answered, left and lost. The clock is simulated.
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <string>
@@ -97,12 +98,14 @@ HostLink opened(uint64_t nowMs, bool narrow = false)
     say(link, answers, nowMs);
     link.takeCommandOutput();
     link.takeEvents();
-    // KISS P, REFS ON and RXMODE ON went as the ports came up.
+    // KISS P, REFS ON, RXMODE ON and RXFROM ON went as the ports came up.
     std::vector<uint8_t> up = {0xC0, KISS_PERSIST, HostLink::KISS_P, 0xC0};
     std::vector<uint8_t> refs = kissEncodeRefs(true);
     up.insert(up.end(), refs.begin(), refs.end());
     std::vector<uint8_t> rxmode = kissEncodeRxMode(true);
     up.insert(up.end(), rxmode.begin(), rxmode.end());
+    std::vector<uint8_t> rxfrom = kissEncodeRxFrom(true);
+    up.insert(up.end(), rxfrom.begin(), rxfrom.end());
     CHECK(link.takeKissOutput() == up);
     return link;
 }
@@ -269,6 +272,8 @@ void testPlainKiss()
     up.insert(up.end(), refs.begin(), refs.end());
     std::vector<uint8_t> rxmode = kissEncodeRxMode(true);
     up.insert(up.end(), rxmode.begin(), rxmode.end());
+    std::vector<uint8_t> rxfrom = kissEncodeRxFrom(true);
+    up.insert(up.end(), rxfrom.begin(), rxfrom.end());
     CHECK(link.takeKissOutput() == up);
 }
 
@@ -673,7 +678,7 @@ void testCuts()
     link.commandUp(0);
     link.takeCommandOutput();
     CHECK(!link.handsSeen() && !link.handsMissing());
-    say(link, "OK\rOK\rWRONG\rOK\rOK\rOK\rBCAST PORT 2\rOK\rTIMEOUT 300.0\rTXPOWER 0.0\rOK\r", 10);
+    say(link, "OK\rOK\rWRONG\rOK\rOK\rOK\rBCAST PORT 2\rOK\rTIMEOUT 300.0\rTXPOWER 0.0\rOK\rWRONG\r", 10);
     CHECK(link.data2g());
     // HAND CANCEL, asked once DATA2G ON was taken, came back OK: this
     // host does Hands, with no burst heard yet (issue #263).
@@ -730,9 +735,9 @@ void testTimeoutAndTxPower()
     link.takeCommandOutput();
     say(link, "OK\r", 10);
     CHECK(linesOf(link.takeCommandOutput())
-          == std::vector<std::string>({"TIMEOUT", "TIMEOUT 86400.0", "TIMEOUT", "TXPOWER", "HAND CANCEL"}));
+          == std::vector<std::string>({"TIMEOUT", "TIMEOUT 86400.0", "TIMEOUT", "TXPOWER", "HAND CANCEL", "VERSION"}));
     // A host from before Data2G PR #146 doesn't know HAND CANCEL.
-    say(link, "OK\rOK\rBCAST PORT 2\rOK\rTIMEOUT 300.0\rOK\rTIMEOUT 86400.0\rTXPOWER -3.0\rWRONG\r", 20);
+    say(link, "OK\rOK\rBCAST PORT 2\rOK\rTIMEOUT 300.0\rOK\rTIMEOUT 86400.0\rTXPOWER -3.0\rWRONG\rVERSION Data2G 0.5.1\r", 20);
     std::vector<HostLink::Event> events = link.takeEvents();
     CHECK(!hasEvent(events, Type::Refused));
     CHECK(!link.handsSeen() && link.handsMissing());
@@ -780,8 +785,8 @@ void testTimeoutAndTxPower()
     CHECK(ion.ionhf() && ion.data2g());
     CHECK(linesOf(ion.takeCommandOutput())
           == std::vector<std::string>({"LISTEN ON", "BW2300", "BCAST OPEN D2G FROM AG7EW", "MODES", "TIMEOUT",
-                                       "TXPOWER", "HAND CANCEL"}));
-    say(ion, "OK\rOK\rBCAST PORT 2\rOK\rTIMEOUT 300.0\rTXPOWER 0.0\rOK\r", 20);
+                                       "TXPOWER", "HAND CANCEL", "VERSION"}));
+    say(ion, "OK\rOK\rBCAST PORT 2\rOK\rTIMEOUT 300.0\rTXPOWER 0.0\rOK\rVERSION Ion HF 0.3\r", 20);
     CHECK(ion.groupOpen() && ion.handsSeen() && ion.idleTimeout() && ion.txPower());
     CHECK(!hasEvent(ion.takeEvents(), Type::Refused));
     ion.commandDown(30);
@@ -791,7 +796,7 @@ void testTimeoutAndTxPower()
     HostLink between({"ag7ew", true, false});
     between.commandUp(0);
     between.takeCommandOutput();
-    say(between, "OK\rOK\rWRONG\rOK\rOK\rOK\rBCAST PORT 2\rOK\rWRONG\rWRONG\r", 10);
+    say(between, "OK\rOK\rWRONG\rOK\rOK\rOK\rBCAST PORT 2\rOK\rWRONG\rWRONG\rOK\rWRONG\r", 10);
     CHECK(between.data2g() && !between.idleTimeout() && !between.txPower());
     CHECK(!hasEvent(between.takeEvents(), Type::Refused));
 }
@@ -1292,6 +1297,144 @@ void testOneWindowAndHandsHold()
     CHECK_EQ(tagsWritten(tuned, 2).size(), (size_t)1);
 }
 
+// A host that does Hands and calls (Data2G 1.0.0-beta4): DATA2G ON taken,
+// HAND CANCEL OK and its VERSION.
+HostLink callingHost(const std::string& version)
+{
+    HostLink link({"ag7ew", true, false});
+    link.commandUp(0);
+    link.takeCommandOutput();
+    say(link, "OK\rOK\rWRONG\rOK\rOK\rOK\rBCAST PORT 2\rOK\rTIMEOUT 300.0\rTXPOWER 0.0\rOK\r" + version + "\r", 10);
+    link.takeCommandOutput();
+    link.takeKissOutput();
+    link.takeEvents();
+    return link;
+}
+
+void testHandCalls()
+{
+    // Before beta4, or a host that won't say: no calls.
+    CHECK(!callingHost("VERSION Data2G 1.0.0-beta3").takesCalls());
+    CHECK(!callingHost("WRONG").takesCalls());
+    HostLink link = callingHost("VERSION Data2G 1.0.0-beta4");
+    CHECK_EQ(link.hostVersion(), std::string("Data2G 1.0.0-beta4"));
+    CHECK(link.takesCalls() && link.hearsCalls());
+    CHECK_EQ(link.wideHandChannels(), 20);
+    CHECK_EQ(opened(0, true).wideHandChannels(), 4);
+
+    // A roll call's: a burst of its own, its delay to the nearest 0.5 s.
+    HostLink::CallRequest call;
+    call.delayS = 4.2;
+    call.tag = 77;
+    call.channels = 40;
+    call.client = 0x123;
+    uint64_t id = link.handCall(call, "roll call", 100);
+    CHECK(id != 0);
+    CHECK(linesOf(link.takeCommandOutput()) == std::vector<std::string>({"HAND CALL 4.000 77 40 291 DUP"}));
+    CHECK(link.takeKissOutput().empty());
+    // One window at a time.
+    CHECK(link.windowBusy() && link.windowQueued());
+    CHECK(link.handCall(call, "roll call", 110) == 0);
+    CHECK(!link.canListen(3.0, 1, {0}));
+    // Bad numbers.
+    HostLink::CallRequest bad = call;
+    bad.channels = 41;
+    CHECK(callingHost("VERSION Data2G 1.0.0-beta4").handCall(bad, "x", 0) == 0);
+    bad = call;
+    bad.delayS = 16.0;
+    CHECK(callingHost("VERSION Data2G 1.0.0-beta4").handCall(bad, "x", 0) == 0);
+
+    // OK: armed and with the host; HAND CALLED: it keyed, Sent.
+    say(link, "OK\r", 200);
+    std::vector<HostLink::Event> events = link.takeEvents();
+    CHECK(hasEvent(events, Type::HandArmed));
+    CHECK(link.burstState(id) == BurstState::Sending);
+    say(link, "PTT ON\rHAND CALLED\r", 300);
+    events = link.takeEvents();
+    CHECK(hasEvent(events, Type::HandCalled));
+    CHECK(link.burstState(id) == BurstState::Sent);
+    CHECK(link.windowBusy() && !link.windowQueued());
+    // Its Hands, then its end.
+    say(link, "PTT OFF\rHAND 3 000000000000002a -12.5 140\r", 12000);
+    CHECK(hasEvent(link.takeEvents(), Type::HandHeard));
+    say(link, "HAND END\r", 22000);
+    events = link.takeEvents();
+    CHECK(hasEvent(events, Type::HandEnd) && !hasEvent(events, Type::HandLost));
+    CHECK(!link.windowBusy());
+
+    // WIDE: its own 20 channels, and the word on the line.
+    call.wide = true;
+    call.channels = 21;
+    CHECK(link.handCall(call, "roll call", 23000) == 0);
+    call.channels = 20;
+    call.form = CallForm::Fast;
+    call.delayS = 3.0;
+    id = link.handCall(call, "roll call", 23000);
+    CHECK(linesOf(link.takeCommandOutput()) == std::vector<std::string>({"HAND CALL 3.000 77 20 291 FAST WIDE"}));
+    // No gap in 30 s: it never went, and its window is lost.
+    say(link, "OK\r", 23100);
+    link.takeEvents();
+    say(link, "HAND END EXPIRED\r", 53100);
+    events = link.takeEvents();
+    CHECK(hasEvent(events, Type::HandLost));
+    CHECK(link.burstState(id) == BurstState::NotSent);
+    CHECK(!link.windowBusy());
+
+    // Cancelled while asked for: the HAND CANCEL after its OK stops it.
+    call.wide = false;
+    call.channels = 8;
+    id = link.handCall(call, "roll call", 60000);
+    link.takeCommandOutput();
+    CHECK(link.handCancel(60010));
+    CHECK(linesOf(link.takeCommandOutput()) == std::vector<std::string>({"HAND CANCEL"}));
+    CHECK(link.burstState(id) == BurstState::NotSent && !link.windowBusy());
+    say(link, "OK\rOK\rHAND END\r", 60100);
+    CHECK(link.takeCommandOutput().empty());
+
+    // WRONG: refused, not sent, and no more calls to this host; it still
+    // hears them.
+    id = link.handCall(call, "roll call", 61000);
+    link.takeCommandOutput();
+    say(link, "WRONG\r", 61100);
+    events = link.takeEvents();
+    bool refused = false;
+    for (const auto& e : events)
+        if (e.type == Type::Refused && e.text.compare(0, 9, "HAND CALL") == 0) refused = true;
+    CHECK(refused);
+    CHECK(link.burstState(id) == BurstState::NotSent);
+    CHECK(!link.takesCalls() && link.hearsCalls());
+
+    // A call heard: its REF, then CALL.
+    say(link, "REF 12 1234.50 3.0 -7.5\rCALL 12 W1AW 77 3.0 40 291\r", 70000);
+    events = link.takeEvents();
+    const HostLink::Event* heard = nullptr;
+    for (const auto& e : events)
+        if (e.type == Type::CallHeard) heard = &e;
+    CHECK(heard != nullptr);
+    if (heard != nullptr)
+    {
+        CHECK_EQ(heard->handCall.ref, 12);
+        CHECK_EQ(heard->handCall.call, std::string("W1AW"));
+        CHECK_EQ(heard->handCall.tag, 77);
+        CHECK(heard->handCall.delayS == 3.0 && heard->handCall.channels == 40 && heard->handCall.client == 291);
+        CHECK(!heard->handCall.wide);
+        CHECK(heard->handRef && heard->handRef->id == 12 && heard->handRef->snr == -7.5);
+    }
+    // One whose REF didn't come: no S/N.
+    say(link, "CALL 13 #1a2b3c 9 2.5 20 4097 WIDE\r", 71000);
+    events = link.takeEvents();
+    CHECK(events.size() == 1 && events[0].type == Type::CallHeard);
+    if (events.size() == 1)
+    {
+        CHECK(events[0].handCall.wide && events[0].handCall.call == "#1a2b3c");
+        CHECK(events[0].handRef && events[0].handRef->id == 13 && std::isnan(events[0].handRef->snr));
+    }
+
+    // Calls go only to a host that has them.
+    HostLink plain = plainOpened(0);
+    CHECK(plain.handCall(call, "roll call", 10) == 0);
+}
+
 // The gap counts from PTT OFF when that comes after Sent, nothing yields
 // while our PTT is on, and each yielding burst waits a further whole
 // number of slots, drawn apart from another station's.
@@ -1386,5 +1529,6 @@ int main()
     testRxMode();
     testHands();
     testOneWindowAndHandsHold();
+    testHandCalls();
     return ragtime_test::finish();
 }

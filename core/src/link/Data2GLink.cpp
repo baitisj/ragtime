@@ -155,6 +155,21 @@ std::string parseRxMode(const std::string& text)
     return mode;
 }
 
+std::vector<uint8_t> kissEncodeRxFrom(bool on)
+{
+    std::string text = on ? "RXFROM ON" : "RXFROM OFF";
+    return kissEncodeSetHardware(0, std::vector<uint8_t>(text.begin(), text.end()));
+}
+
+std::optional<std::string> parseRxFrom(const std::string& text)
+{
+    std::istringstream in(text);
+    std::string word, call;
+    if (!(in >> word) || word != "RXFROM") return std::nullopt;
+    in >> call;
+    return call;
+}
+
 void KissDecoder::feed(const uint8_t* bytes, size_t length, std::vector<KissFrame>& framesOut)
 {
     for (size_t i = 0; i < length; i++)
@@ -319,21 +334,75 @@ std::string handDelayText(double seconds)
     return std::to_string(ms / 1000) + "." + std::string(3 - frac.size(), '0') + frac;
 }
 
-std::string handSendLine(int ref, int tag, double delayS, int channel, uint64_t payload)
+std::string handSendLine(int ref, int tag, double delayS, int channel, uint64_t payload, bool wide)
 {
     char hex[17];
     std::snprintf(hex, sizeof hex, "%016llx", (unsigned long long)(payload & HAND_PAYLOAD_MASK));
     return "HAND SEND " + std::to_string(ref) + " " + std::to_string(tag) + " " + handDelayText(delayS) + " "
-           + std::to_string(channel) + " " + hex;
+           + std::to_string(channel) + " " + hex + (wide ? " WIDE" : "");
 }
 
-std::string handListenLine(double delayS, int tag, uint16_t ack, const std::vector<int>& channels)
+std::string handListenLine(double delayS, int tag, uint16_t ack, const std::vector<int>& channels, bool wide)
 {
     char hex[5];
     std::snprintf(hex, sizeof hex, "%04x", (unsigned)ack);
     std::string line = "HAND LISTEN " + handDelayText(delayS) + " " + std::to_string(tag) + " " + hex;
     for (int c : channels) line += " " + std::to_string(c);
-    return line;
+    return wide ? line + " WIDE" : line;
+}
+
+const char* callFormWord(CallForm form)
+{
+    switch (form)
+    {
+        case CallForm::Fast:
+            return "FAST";
+        case CallForm::Normal:
+            return "NORMAL";
+        case CallForm::Dup:
+            return "DUP";
+    }
+    return "DUP";
+}
+
+std::string handCallLine(double delayS, int tag, int channels, int client, CallForm form, bool wide)
+{
+    // The call carries the delay in 0.5 s steps.
+    double d = std::round(std::max(HAND_CALL_DELAY_MIN_S, std::min(delayS, HAND_CALL_DELAY_MAX_S)) * 2.0) / 2.0;
+    return "HAND CALL " + handDelayText(d) + " " + std::to_string(tag) + " " + std::to_string(channels) + " "
+           + std::to_string(client) + " " + callFormWord(form) + (wide ? " WIDE" : "");
+}
+
+int wideHandChannelsWithin(int widthHz)
+{
+    // 120 Hz apart from the centre out, 0 at 1440 Hz, 1 at 1560, 2 at
+    // 1320: Data2G gives 4 in 500 Hz, 10 in 1200 and all 20 in 2300.
+    if (widthHz >= 2300) return HAND_WIDE_CHANNELS;
+    if (widthHz >= 1200) return 10;
+    if (widthHz >= 500) return 4;
+    return 0;
+}
+
+bool versionTakesCalls(const std::string& version)
+{
+    // The last word that starts with a digit: "1.0.0-beta4", "1.2.0".
+    std::istringstream in(version);
+    std::string word, number;
+    while (in >> word)
+    {
+        if (!word.empty() && std::isdigit((unsigned char)word[0])) number = word;
+    }
+    if (number.empty()) return false;
+    int major = 0, minor = 0, patch = 0;
+    char tail[32] = {0};
+    int got = std::sscanf(number.c_str(), "%d.%d.%d%31s", &major, &minor, &patch, tail);
+    if (got < 3) return false;
+    if (major != 1 || minor != 0 || patch != 0) return major > 1 || (major == 1 && (minor > 0 || patch > 0));
+    // 1.0.0 itself, or a pre-release of it from beta4 on.
+    std::string pre(tail);
+    if (pre.empty()) return true;
+    if (pre.compare(0, 5, "-beta") != 0) return pre.compare(0, 3, "-rc") == 0;
+    return std::atoi(pre.c_str() + 5) >= 4;
 }
 
 namespace
@@ -524,6 +593,27 @@ CommandEvent parseCommandLine(const std::string& line)
     else if (verb == "HAND" && w.size() == 3 && arg1 == "END" && upper(w[2]) == "EXPIRED")
     {
         event.type = CommandEvent::Type::HandExpired;
+    }
+    else if (verb == "HAND" && w.size() == 2 && arg1 == "CALLED")
+    {
+        event.type = CommandEvent::Type::HandCalled;
+    }
+    else if (verb == "CALL" && (w.size() == 7 || (w.size() == 8 && upper(w[7]) == "WIDE")))
+    {
+        // CALL id call tag d n client [WIDE]
+        HandCall& h = event.handCall;
+        h.call = w[2];
+        h.wide = w.size() == 8;
+        if (toInt(w[1], h.ref) && h.ref >= 1 && toInt(w[3], h.tag) && h.tag >= 0 && h.tag <= 255
+            && toDouble(w[4], h.delayS) && std::isfinite(h.delayS) && h.delayS > 0.0 && toInt(w[5], h.channels)
+            && h.channels >= 1 && h.channels <= HAND_CHANNELS && toInt(w[6], h.client) && h.client >= 0
+            && h.client <= 0xFFFF && !h.call.empty())
+            event.type = CommandEvent::Type::Call;
+    }
+    else if (verb == "VERSION" && w.size() >= 2)
+    {
+        event.type = CommandEvent::Type::Version;
+        for (size_t i = 1; i < w.size(); i++) event.text += (i > 1 ? " " : "") + w[i];
     }
     else if (verb == "HAND" && w.size() == 5 && toInt(w[1], event.number) && event.number >= 0
              && hexDigits(w[2], 16) && (event.snr = trailingSnr(w[3])) && toDouble(w[4], event.value)

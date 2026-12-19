@@ -40,6 +40,7 @@ constexpr uint8_t KISS_PERSIST = 0x02;      // KISS P: one byte, a slot taken wi
 constexpr uint8_t KISS_SETHARDWARE = 0x06;  // data2g-host's subcommands: a first byte 0x20-0x7E is text
 constexpr uint8_t KISS_REF = 0x11;          // SETHARDWARE subcommand, host to app: a heard burst's REF line
 constexpr uint8_t KISS_RXMODE = 0x12;       // SETHARDWARE subcommand, host to app: "RXMODE mode", the mode the frames after it came in
+constexpr uint8_t KISS_RXFROM = 0x13;       // SETHARDWARE subcommand, host to app: "RXFROM call", the sender of the frames after it
 
 // A data frame for a KISS port (0 to 15).
 std::vector<uint8_t> kissEncode(int port, const std::vector<uint8_t>& data);
@@ -62,6 +63,16 @@ std::vector<uint8_t> kissEncodeRxMode(bool on);
 // The mode an RXMODE frame's text names ("RXMODE qpsk-r1/5", more words
 // may follow in a later host); empty when it isn't one.
 std::string parseRxMode(const std::string& text);
+// SETHARDWARE "RXFROM ON" (or OFF) on port 0: from then on, on this
+// connection, the host sends an RXFROM frame (SETHARDWARE, subcommand
+// KISS_RXFROM, then "RXFROM call") ahead of each heard burst's frames,
+// after its REF and RXMODE frames (Data2G PR #512, docs/DATA2G.md "The
+// sender heard").
+std::vector<uint8_t> kissEncodeRxFrom(bool on);
+// The sender an RXFROM frame's text names: the call, empty for "RXFROM"
+// alone (the burst's control named no sender, or was lost), nullopt when
+// the text isn't an RXFROM frame's.
+std::optional<std::string> parseRxFrom(const std::string& text);
 // A SETHARDWARE frame with this payload (a subcommand byte, or text).
 std::vector<uint8_t> kissEncodeSetHardware(int port, const std::vector<uint8_t>& payload);
 
@@ -175,6 +186,42 @@ double handChannelHz(int channel);
 // 20 in 1200 and all 40 in 2400. The host refuses the rest.
 int handChannelsWithin(int widthHz);
 
+// WIDE Hands (Data2G PR #521, issue #505): 12.5 Hz tones in the same
+// 10.56 s, for fading too fast for the others, in their own 20 channels
+// 120 Hz apart: 4 in 500 Hz, 10 in 1200, all 20 in 2300. Every station of
+// a round uses the same kind.
+constexpr int HAND_WIDE_CHANNELS = 20;
+int wideHandChannelsWithin(int widthHz);
+
+// Hand calls (Data2G PR #506, issue #504): a burst of its own, 3.24, 4.84
+// or 6.44 s, whose only job is to open a round of Hands, in place of a
+// record of ours under HAND LISTEN. Its delay is 1 to 15.5 s, sent to the
+// nearest 0.5, counted from the call's own end.
+constexpr double HAND_CALL_DELAY_MIN_S = 1.0;
+constexpr double HAND_CALL_DELAY_MAX_S = 15.5;
+constexpr double HAND_CALL_MAX_S = 6.44;    // the longest form's airtime
+enum class CallForm
+{
+    Fast,       // 3.24 s, about as far as a 14.8 s record
+    Normal,     // 4.84 s
+    Dup,        // 6.44 s, a second copy: about as far as a 20 s dup-control record
+};
+const char* callFormWord(CallForm form);
+// A Hand call heard: "CALL id call tag d n client [WIDE]", after its REF.
+struct HandCall
+{
+    int ref = 0;            // the call's burst, for HAND SEND
+    std::string call;       // the sender, or "#" and six hex digits: a hash of a call that isn't standard
+    int tag = 0;
+    double delayS = 0.0;
+    int channels = 0;       // channels 0 to channels - 1
+    int client = 0;         // 16 bits of the caller's own (Ragtime: kind 4, round 12)
+    bool wide = false;
+};
+// The Hand calls a host takes: data2g-host 1.0.0-beta4 and later (the
+// VERSION answer, "VERSION Data2G 1.0.0-beta4").
+bool versionTakesCalls(const std::string& version);
+
 // A heard burst as a Hand reference: "REF id end offset snr". The id
 // counts up from 1 on each host (its last 64 stay usable); end is the
 // burst's end in host seconds, on the sound card's clock; offset its
@@ -193,10 +240,14 @@ std::optional<HandRef> parseHandRef(const std::string& text);
 
 // HAND SEND ref tag d channel hex16: answer heard burst `ref` with a Hand
 // d seconds after its end. The payload's top bit is not sent.
-std::string handSendLine(int ref, int tag, double delayS, int channel, uint64_t payload);
+std::string handSendLine(int ref, int tag, double delayS, int channel, uint64_t payload, bool wide = false);
 // HAND LISTEN d tag ack channel...: net control's window, d seconds after
 // the end of the burst carrying the frame sent with ACKMODE tag ack.
-std::string handListenLine(double delayS, int tag, uint16_t ack, const std::vector<int>& channels);
+std::string handListenLine(double delayS, int tag, uint16_t ack, const std::vector<int>& channels,
+                           bool wide = false);
+// HAND CALL d tag n client FORM [WIDE]: send a Hand call and open its
+// window, channels 0 to n - 1, d seconds after the call's end.
+std::string handCallLine(double delayS, int tag, int channels, int client, CallForm form, bool wide = false);
 // A delay as the host reads it: digits and a point, never an exponent or
 // a locale's comma.
 std::string handDelayText(double seconds);
@@ -210,7 +261,8 @@ struct CommandEvent
 {
     enum class Type
     {
-        Other,          // IAMALIVE, VERSION and anything Ragtime has no use for
+        Other,          // IAMALIVE and anything Ragtime has no use for
+        Version,        // text: the host's version ("Data2G 1.0.0-beta4"), the answer to VERSION
         Ok,
         Wrong,
         Ptt,            // on
@@ -244,6 +296,8 @@ struct CommandEvent
         HandEnd,        // the window is over (or never opened, from a host before EXPIRED)
         HandExpired,    // HAND END EXPIRED: an armed window gave up, its burst not gone
                         // in 30 s (Data2G PR #201, merged at fc69e77)
+        HandCalled,     // HAND CALLED: our Hand call keyed (Data2G PR #506)
+        Call,           // handCall: a Hand call heard
         Bench,          // BENCH: the bench's fake host (ragtime_fake_air), never
                         // data2g-host, says so when the command port connects
     } type = Type::Other;
@@ -262,6 +316,7 @@ struct CommandEvent
     double value = 0.0;
     HandRef handRef;
     uint64_t handPayload = 0;
+    HandCall handCall;
     std::vector<std::string> words;
     std::vector<std::optional<double>> dBs;
 

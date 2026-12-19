@@ -1700,6 +1700,11 @@ void Seals::onEvent(const Event& event, uint64_t nowMs)
         case Event::Type::HandHeard:
             heardRepairHand(event, nowMs);
             break;
+        case Event::Type::CallHeard:
+            // Another station's Hand call (Data2G PR #506): its window
+            // holds us as a record's does. The host holds its own bursts too.
+            heardHandWindow((uint8_t)std::lround(std::min(event.handCall.delayS, 25.0) * 10.0), nowMs);
+            break;
         case Event::Type::HandEnd:
             handRoundOver(nowMs);
             break;

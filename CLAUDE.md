@@ -292,6 +292,21 @@ into the APK, so rebuild it after changing them.
   last positional word), and NEWER counts the station heard and puts a
   note in the Broadcast tab once an hour a station
   (`BroadcastChat::noteNewer`; docs/DATA2G.md, "Commands Ragtime uses").
+- Data2G PRs #506 and #521 (Hand calls and WIDE Hands, both in
+  v1.0.0-beta4; docs/DATA2G.md, "Hand calls" and "WIDE Hands"):
+  `HostLink` asks `VERSION` once `DATA2G ON` is taken (`hostVersion`,
+  `hearsCalls`, `takesCalls`), queues a call as a burst with no frames
+  (`handCall`, `CallRequest`; `HandCalled`, and `CallHeard` from a
+  `CALL` line with its `REF`), and takes `WIDE` on its Hands. Our Hello
+  says the host hears calls (flags bit 2), and a roll call goes by call
+  when every Ragtime heard in 30 minutes says so (`BroadcastChat::callsRoll`,
+  `CALL_NET_MS`): the round in 12 bits of the call's 16 (kind 0), the form
+  by the weakest S/N, WIDE in a net of 10 or fewer with the 500 Hz
+  switch off (`rollCallWide`). A host that answers the call WRONG sends
+  the round as a RollCall record (`rollByRecord`). Heard, a call kind 0 is
+  answered as a RollCall is (`answerRoll`), and its window holds our
+  bursts (`Seals::heardHandWindow`). The fake hosts are beta4's
+  (`--no-calls` for older ones). PROTOCOL.md "Roll calls".
 - Data2G PR #455 (RXMODE, read at e2e9275, merged unchanged on
   2026-12-08, in v1.0.0-beta2) tells a KISS client each heard burst's
   mode. Ragtime spoke it ahead of the merge (Jeff, 2026-12-07): `HostLink` sends `RXMODE ON` beside `REFS ON` and
@@ -825,7 +840,9 @@ into the APK, so rebuild it after changing them.
   `StreamReader::takePlain`) and what the operator types sent as plain
   lines ending in LF, with no files, reactions, plugins' records, cuts
   or farewell; a binary one gets one row. A D2G frame that reads as
-  UTF-8 is a plain line in the Broadcast tab, its sender the call of a
+  UTF-8 is a plain line in the Broadcast tab, its sender the call the
+  host's RXFROM frame names (Data2G PR #512, `Event::rxFrom`; Ragtime's
+  own records keep their callsign), or from an older host the call of a
   BCAST HEARD within `PLAIN_CALL_MS`, else unknown. Our Hello still
   opens every session. The logs keep a line's plain mark.
 - Data2G PR #98 (merged 2026-10-23) gives SNRs: on `BCAST HEARD` and

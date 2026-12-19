@@ -83,7 +83,9 @@ reads it as records:
 - **A broadcast frame** that isn't Ragtime's is shown as plain text if
   all of it is UTF-8, something in it is readable, and no more than one
   byte in ten is a control character other than tab, CR or LF; one
-  line per line in it. Its sender is the call of the host's `BCAST
+  line per line in it. Its sender is the call the host's RXFROM frame
+  names ahead of it (Data2G PR #512; unknown when the burst's header was
+  lost). From an older host it is the call of the host's `BCAST
   <port> HEARD <call>` that comes within 500 ms of it, before or after
   (the host tells of a burst on both ports at once), or unknown. Other
   frames are still dropped. Nothing is sent in plain text on D2G.
@@ -189,7 +191,7 @@ frame as a check-in.
 | Field | Bytes | Meaning |
 | --- | --- | --- |
 | version | 1 | The protocol version the sender speaks: 0 |
-| flags | 1 | Bit 0: accepts sessions. Bit 1: automatic (nobody at the controls; Stage 2 gives it its rules). Other bits 0 |
+| flags | 1 | Bit 0: accepts sessions. Bit 1: automatic (nobody at the controls; Stage 2 gives it its rules). Bit 2: hears calls (its data2g-host takes Hand calls and WIDE Hands, Data2G 1.0.0-beta4 on; Roll calls, below). Other bits 0 |
 | takes | 1 | The records the sender takes. Bit 0: Text and Ack. Bit 1: Status. Bit 2: session files (FileOffer to FileCancel). Bit 3: broadcast files (FileAnnounce, FilePiece). Bit 4: Seal, RepairRequest, RepairRefused and ItemParity. Bit 5: Ping and Pong (0.2.0 on). Bit 6: Reaction (0.2.0 on). Version 0 sends `0x7F`, and sent `0x1F` before 0.2.0 |
 | locator | 4, optional | Maidenhead, packed (Fields); 0 for none |
 | software | 1 + n, optional | A short string, at most 64 bytes, such as `Ragtime 0.1.0` |
@@ -681,8 +683,32 @@ by Hand on its own: it answers someone's roll call.
   a time, so a roll call called while our last window (a seal round's)
   is open waits for that window's `HAND END` before it arms its own and
   goes.
-- **Answering.** A station that hears a RollCall answers with `HAND SEND`
-  on the burst's reference, `delay` after it, unless it is in a ragchew,
+- **By Hand call.** Where the net can hear one, the roll goes as a Hand
+  call (Data2G PR #506; docs/DATA2G.md, "Hand calls") in place of the
+  RollCall: a burst of 3.24 to 6.44 s whose only job is to open the
+  window, where the record's one codeword takes 14.8 s at the floor.
+  It goes when our host takes calls (its `VERSION` is 1.0.0-beta4 or
+  later, and it does Hands) and every Ragtime heard on D2G in the last
+  30 minutes said in its Hello that its host hears calls (flags bit 2),
+  with at least one heard: a station whose host can't hear a call would
+  miss the round. The call carries the tag, the delay, the channel count
+  and 16 bits of ours: the kind in the top 4 (0 for a roll call) and the
+  round in the low 12 (1 to 4095), so its round is 12 bits, not 16.
+  Its form is chosen by the weakest S/N heard in those 30 minutes: FAST
+  (3.24 s) from +3 dB, NORMAL (4.84 s) from -3 dB, DUP (6.44 s) below
+  that or with none known. A host that answers the call WRONG sends the
+  same round as a RollCall record at once, and takes no more calls until
+  the link comes up again.
+- **WIDE Hands.** A roll call by call asks for WIDE Hands (Data2G PR
+  #521: 12.5 Hz tones, which ride fast fading the others don't) when 10
+  or fewer Ragtimes were heard in the last 30 minutes and the 500 Hz
+  setting is off: 20 channels in place of 40, so a bigger net keeps the
+  others for fewer shared channels, and the 500 Hz setting gives WIDE
+  only 4. A RollCall record never asks for them.
+- **Answering.** A station that hears a RollCall, or a Hand call whose
+  kind is 0, answers with `HAND SEND` on the burst's reference, `delay`
+  after it (WIDE when the call asks for WIDE Hands, with the tag the call
+  gives), unless it is in a ragchew,
   its operator has turned answering
   off (Settings > Station, on by default), it has answered that round
   already (heard twice), a Hand of its own for another roll call still
@@ -692,11 +718,13 @@ by Hand on its own: it answers someone's roll call.
   past.
 - **The channel** is the first 4 bytes of SHA-256 over the answering
   station's callsign, a zero byte and the round, big-endian, modulo the
-  smaller of `channels` and its own channel count. With no channel map,
+  smaller of `channels` and its own channel count (WIDE: its WIDE
+  channel count, 4 or 20). With no channel map,
   each round reshuffles who shares a channel. Two Hands in one channel usually both fail; with 40 channels
   and 10 answering, 8 in 10 have their channel to themselves.
 - **Net control** takes each Hand that unpacks (below), drops one whose
   call isn't in the channel that call would pick at 8, 20 or 40 channels
+  (4, 10 or 20 WIDE)
   (a false decode: CRC-16 lets about one through in a hundred 40-channel
   rounds), and lists the rest on the roll call's row, each with the S/N
   its host heard the Hand at, the S/N it heard our roll call at, its
