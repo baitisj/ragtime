@@ -7,7 +7,7 @@
 // What it does:
 // - Opening: MYCALL, CHAT ON, IONHF ON, then (once IONHF ON is answered)
 //   LISTEN, BW500 or BW2300, BCAST OPEN D2G FROM <call> and MODES; KISS
-//   P, REFS ON and RXMODE ON on the KISS port once BCAST PORT comes.
+//   P, REFS ON, RXMODE ON and RXFROM ON on the KISS port once BCAST PORT comes.
 //   IONHF ON is DATA2G ON for Ion HF, which takes both; any other host
 //   answers it WRONG and is sent DATA2G ON ahead of LISTEN, so the
 //   opening goes on as it did before. DATA2G ON (Data2G PR #118) asks for
@@ -185,6 +185,11 @@ public:
         // Data2G PR #455 (the KISS port's RXMODE frame before it); empty
         // from an older host.
         std::string rxMode;
+        // Heard: the sender of the frame's burst, from a host since Data2G
+        // PR #512 (the KISS port's RXFROM frame before it): the call, or
+        // empty when the burst's control named none or was lost; nullopt
+        // from an older host, which never says.
+        std::optional<std::string> rxFrom;
     };
 
     // A broadcast written to the host but not sent is given up after this
@@ -533,6 +538,7 @@ private:
     bool listenAsked_ = false;          // HAND LISTEN sent for the current burst, not yet answered
     std::optional<HandRef> kissRef_;    // the burst the KISS port's next frames came in
     std::string kissMode_;              // the mode the KISS port's next frames came in (RXMODE)
+    std::optional<std::string> kissFrom_;  // their sender (RXFROM), nullopt when the host didn't say
     // The window the host took HAND LISTEN for. The host gives an armed
     // listen up after HAND_ARM_EXPIRE_S if its burst hasn't gone by then
     // (it was busy, or held by a ragchew), with a HAND END that is not a

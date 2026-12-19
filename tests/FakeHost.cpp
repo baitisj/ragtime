@@ -568,6 +568,7 @@ void FakeHost::serviceKiss()
         kissDecoder_.reset();
         refsOn_ = false;
         rxModeOn_ = false;
+        rxFromOn_ = false;
     }
     if (kiss_.in.empty()) return;
     std::vector<KissFrame> frames;
@@ -597,6 +598,7 @@ void FakeHost::serviceKiss()
             std::string text(f.payload.begin(), f.payload.end());
             if (hands_ && (text == "REFS ON" || text == "REFS OFF")) refsOn_ = text == "REFS ON";
             if (rxModes_ && (text == "RXMODE ON" || text == "RXMODE OFF")) rxModeOn_ = text == "RXMODE ON";
+            if (rxFroms_ && (text == "RXFROM ON" || text == "RXFROM OFF")) rxFromOn_ = text == "RXFROM ON";
             continue;
         }
         if (f.port != groupPort_ || !groupOpen_) continue;
@@ -761,6 +763,14 @@ void FakeHost::finishBurst()
         {
             std::string text = "RXMODE " + mode_;
             std::vector<uint8_t> payload{KISS_RXMODE};
+            payload.insert(payload.end(), text.begin(), text.end());
+            h->writeTo(h->kiss_, kissEncodeSetHardware(0, payload));
+        }
+        // ... and who sent it (Data2G PR #512), no one when the header was lost.
+        if (h->rxFromOn_)
+        {
+            std::string text = headerLost ? std::string("RXFROM") : "RXFROM " + from_;
+            std::vector<uint8_t> payload{KISS_RXFROM};
             payload.insert(payload.end(), text.begin(), text.end());
             h->writeTo(h->kiss_, kissEncodeSetHardware(0, payload));
         }

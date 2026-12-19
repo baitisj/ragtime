@@ -104,6 +104,9 @@ void HostLink::groupOpened(int port)
         // before it logs the command and sends no RXMODE frames.
         std::vector<uint8_t> rxmode = kissEncodeRxMode(true);
         kissOut_.insert(kissOut_.end(), rxmode.begin(), rxmode.end());
+        // ... and who sent it (Data2G PR #512), the same way.
+        std::vector<uint8_t> rxfrom = kissEncodeRxFrom(true);
+        kissOut_.insert(kissOut_.end(), rxfrom.begin(), rxfrom.end());
     }
     groupPort_ = port;
     Event e;
@@ -301,12 +304,13 @@ void HostLink::kissBytes(const uint8_t* bytes, size_t length, uint64_t nowMs)
         else if (frame.command == KISS_SETHARDWARE)
         {
             // A REF frame: the frames after it, up to the next, are its burst's.
-            // Its RXMODE frame, from a host since Data2G PR #455, comes
-            // after it, so a REF clears the mode: a burst with nothing for
-            // us (ARQ, CQ) has a REF and no RXMODE.
+            // Its RXMODE and RXFROM frames, from a host since Data2G PRs
+            // #455 and #512, come after it, so a REF clears both: a burst
+            // with nothing for us (ARQ, CQ) has a REF and neither.
             if (!frame.payload.empty() && frame.payload[0] == KISS_REF)
             {
                 kissMode_.clear();
+                kissFrom_.reset();
                 kissRef_ = parseHandRef(std::string(frame.payload.begin() + 1, frame.payload.end()));
                 if (kissRef_)
                 {
@@ -319,6 +323,11 @@ void HostLink::kissBytes(const uint8_t* bytes, size_t length, uint64_t nowMs)
             {
                 kissMode_ = parseRxMode(std::string(frame.payload.begin() + 1, frame.payload.end()));
             }
+            // An RXFROM frame: the frames after it, up to the next, are this station's.
+            else if (!frame.payload.empty() && frame.payload[0] == KISS_RXFROM)
+            {
+                kissFrom_ = parseRxFrom(std::string(frame.payload.begin() + 1, frame.payload.end()));
+            }
         }
         else if (frame.port == groupPort_ && !frame.payload.empty())
         {
@@ -327,6 +336,7 @@ void HostLink::kissBytes(const uint8_t* bytes, size_t length, uint64_t nowMs)
             e.frame = std::move(frame.payload);
             e.handRef = kissRef_;
             e.rxMode = kissMode_;
+            e.rxFrom = kissFrom_;
             emit(std::move(e));
         }
     }

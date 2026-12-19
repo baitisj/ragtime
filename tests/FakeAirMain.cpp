@@ -9,7 +9,7 @@
 //
 //   ragtime_fake_air [--bots N] [--airtime MS] [--call CALL] [--fade] [--rate BPS]
 //                    [--loss PCT] [--files] [--voice] [--voice-file FILE.sot] [--no-snr] [--no-cut]
-//                    [--no-reasons] [--no-hands] [--no-rxmode] [--lose-headers PCT] [--newer PCT] [--status-keys] [--app-bot tictactoe|telautograph] [--plain-kiss [BYTES]]
+//                    [--no-reasons] [--no-hands] [--no-rxmode] [--no-rxfrom] [--lose-headers PCT] [--newer PCT] [--status-keys] [--app-bot tictactoe|telautograph] [--plain-kiss [BYTES]]
 //                    [--rig PORT [--dial HZ] [--dial-hop] [--rig-vfo] [--rig-yaesu] [--rig-no-tuner] [--rig-swr X]
 //                     [--rig-noise DB]] [--pskr PORT]
 //   ragtime_fake_air --replay FILE|FOLDER... [--from TIME] [--speed X]
@@ -59,6 +59,8 @@
 // "Roll calls"); two Hands in one channel collide. Each group burst's
 // frames come after an RXMODE frame naming its mode, as data2g-host
 // sends them with Data2G PR #455; --no-rxmode plays a host from before it.
+// Then an RXFROM frame names the sender (Data2G PR #512); --no-rxfrom
+// plays a host from before that.
 //
 // --plain-kiss plays a KISS modem that isn't Data2G, as Mercury is, on
 // every host (tests/FakeHost.h): no groups, no Hands, no SNRs, its frames
@@ -1336,6 +1338,7 @@ int main(int argc, char** argv)
     bool reasons = true;
     bool hands = true;
     bool rxModes = true;
+    bool rxFroms = true;
     int plainBytes = 0;     // --plain-kiss: a modem with no Data2G groups, frames this long
     int rigPort = 0;
     int pskrPort = 0;
@@ -1389,6 +1392,8 @@ int main(int argc, char** argv)
             hands = false;
         else if (std::strcmp(argv[i], "--no-rxmode") == 0)
             rxModes = false;
+        else if (std::strcmp(argv[i], "--no-rxfrom") == 0)
+            rxFroms = false;
         else if (std::strcmp(argv[i], "--plain-kiss") == 0)
         {
             plainBytes = 126;
@@ -1425,7 +1430,7 @@ int main(int argc, char** argv)
         {
             std::fprintf(stderr, "usage: ragtime_fake_air [--bots N] [--airtime MS] [--call CALL] [--fade] "
                                  "[--rate BPS] [--loss PCT] [--files] [--voice] [--voice-file FILE.sot] "
-                                 "[--no-snr] [--no-cut] [--no-reasons] [--no-hands] [--no-rxmode] [--lose-headers PCT] [--newer PCT] [--status-keys] [--app-bot tictactoe|telautograph] [--plain-kiss [BYTES]] "
+                                 "[--no-snr] [--no-cut] [--no-reasons] [--no-hands] [--no-rxmode] [--no-rxfrom] [--lose-headers PCT] [--newer PCT] [--status-keys] [--app-bot tictactoe|telautograph] [--plain-kiss [BYTES]] "
                                  "[--rig PORT [--dial HZ] [--dial-hop] [--rig-vfo] [--rig-yaesu] [--rig-no-tuner] [--rig-swr X] "
                                  "[--rig-noise DB]] [--pskr PORT]\n"
                                  "       ragtime_fake_air --replay FILE|FOLDER... [--from 2026-10-25T16:20] "
@@ -1480,6 +1485,7 @@ int main(int argc, char** argv)
         h->setReasons(reasons);
         h->setHands(hands);
         h->setRxModes(rxModes);
+        h->setRxFroms(rxFroms);
         h->setHandMs((int)(link::HAND_SECONDS * 1000.0));
         h->setSignalDb(5.0, 2.0);
         if (plainBytes > 0) h->setPlainKiss(plainBytes);
@@ -1504,6 +1510,7 @@ int main(int argc, char** argv)
         stations.back()->host.setReasons(reasons);
         stations.back()->host.setHands(hands);
         stations.back()->host.setRxModes(rxModes);
+        stations.back()->host.setRxFroms(rxFroms);
         stations.back()->host.setSignalDb(SIGNAL_DB[(size_t)i % (sizeof(SIGNAL_DB) / sizeof(SIGNAL_DB[0]))], 2.0);
         if (plainBytes > 0) stations.back()->host.setPlainKiss(plainBytes);
     }

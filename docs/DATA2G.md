@@ -27,7 +27,8 @@ was read at its head,
 `NEWER` and the status lines' grammar (Data2G PR #469, issue #468)
 were read at master
 [85d10fa](https://github.com/arodland/Data2G/commit/85d10fa)
-(2026-12-10), after v1.0.0-beta2.
+(2026-12-10), after v1.0.0-beta2. RXFROM (Data2G PR #512, "The sender
+heard" below) was read at v1.0.0-beta4 (2026-12-17).
 
 ## Where to look in Data2G
 
@@ -359,6 +360,33 @@ so a ragchew partner's gear stays unknown, and a line rebuilt from
 parity came in no burst of its own, so it has none either. The path log
 keeps no mode for a broadcast heard yet: the `HEARD` line comes on the
 command port and the frames on the KISS port, in no fixed order.
+
+## The sender heard
+
+Data2G PR #512 (merged 2026-12-17, in v1.0.0-beta4; issue #509) names
+the sender of each heard burst on the KISS port, beside its frames, as
+RXMODE names its mode. `docs/broadcast.md` §5 has the details:
+
+- A client asks with SetHardware `RXFROM ON` on any port (`RXFROM OFF`
+  stops it), per connection. As hex: `C0 06 52 58 46 52 4F 4D 20 4F 4E C0`.
+- Each burst with a frame for that client's group port then sends an
+  RXFROM frame ahead of its frames: SetHardware on port 0, subcommand
+  `0x13`, then the ASCII text `RXFROM call`, the sender as the burst's
+  control names it. `RXFROM` alone when the control named no sender or
+  was lost and the data still decoded under the group's key.
+- It comes after the burst's REF and RXMODE frames.
+- A host without it logs `RXFROM ON` as a SetHardware it doesn't know.
+
+Ragtime sends `RXFROM ON` beside `RXMODE ON` (`link::kissEncodeRxFrom`).
+`HostLink` keeps the sender of the last RXFROM frame, clears it at each
+REF frame, and puts it on each Heard event (`Event::rxFrom`: the call,
+empty for `RXFROM` alone, unset from a host that never sends one).
+Ragtime's own records carry their sender's callsign, as every record
+must (a frame whose burst lost its header still names its sender, and
+seals cover the callsign), so RXFROM is used only for plain text
+(PROTOCOL.md "Plain text"): a line's sender is the call RXFROM names,
+not one guessed from a `BCAST HEARD` within 500 ms, which an older
+host still gets.
 
 ## Hands
 

@@ -1071,7 +1071,8 @@ void BroadcastChat::onPong(const protocol::Record& record, const protocol::Pong&
     }
 }
 
-void BroadcastChat::plainHeard(const std::vector<uint8_t>& frame, const std::string& mode, uint64_t nowMs)
+void BroadcastChat::plainHeard(const std::vector<uint8_t>& frame, const std::string& mode,
+                               const std::optional<std::string>& from, uint64_t nowMs)
 {
     text::PlainLines lines;
     lines.feed(frame, nowMs);
@@ -1079,7 +1080,12 @@ void BroadcastChat::plainHeard(const std::vector<uint8_t>& frame, const std::str
     bool named = lastCallMs_ != 0 && nowMs <= lastCallMs_ + PLAIN_CALL_MS;
     for (std::string& line : lines.take())
     {
-        if (named)
+        // The host named the burst's sender with the frames (Data2G PR
+        // #512): no guessing from BCAST HEARD's timing. Empty when the
+        // burst's control was lost, so unknown.
+        if (from)
+            addPlain(*from, line, mode, nowMs);
+        else if (named)
             addPlain(lastCall_, line, mode, nowMs);
         else
             plainWaiting_.push_back({std::move(line), mode, nowMs});
@@ -1484,7 +1490,7 @@ std::vector<protocol::Record> BroadcastChat::onEvent(const Event& event, uint64_
             {
                 // Not Ragtime's: shown if it reads as text (issue #274).
                 if (text::looksLikePlainText(event.frame))
-                    plainHeard(event.frame, event.rxMode, nowMs);
+                    plainHeard(event.frame, event.rxMode, event.rxFrom, nowMs);
                 else
                     foreign_++;
             }

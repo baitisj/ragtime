@@ -83,7 +83,9 @@ reads it as records:
 - **A broadcast frame** that isn't Ragtime's is shown as plain text if
   all of it is UTF-8, something in it is readable, and no more than one
   byte in ten is a control character other than tab, CR or LF; one
-  line per line in it. Its sender is the call of the host's `BCAST
+  line per line in it. Its sender is the call the host's RXFROM frame
+  names ahead of it (Data2G PR #512; unknown when the burst's header was
+  lost). From an older host it is the call of the host's `BCAST
   <port> HEARD <call>` that comes within 500 ms of it, before or after
   (the host tells of a burst on both ports at once), or unknown. Other
   frames are still dropped. Nothing is sent in plain text on D2G.

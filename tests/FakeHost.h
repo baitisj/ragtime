@@ -75,6 +75,10 @@
 //   mode", the sender's mode) ahead of each group burst's frames, after
 //   its REF frame. With setRxModes(false), a host from before it, which
 //   ignores RXMODE ON.
+// - The sender heard, as data2g-host since Data2G PR #512: to a KISS
+//   client that sent "RXFROM ON", an RXFROM frame ("RXFROM call", or
+//   "RXFROM" alone when the burst's header was lost) after the RXMODE
+//   frame. With setRxFroms(false), a host from before it.
 // - With setPlainKiss, a KISS modem that isn't Data2G, as Mercury 1.9.24
 //   is (read from its source): DATA2G ON, BCAST OPEN, BCAST MODE, HAND,
 //   TIMEOUT and TXPOWER are WRONG, MODES answers "MODE 1 DATAC3" and OK.
@@ -151,6 +155,7 @@ public:
     // before it). A Hand keys the radio this long.
     void setHands(bool on) { hands_ = on; }
     void setRxModes(bool on) { rxModes_ = on; }
+    void setRxFroms(bool on) { rxFroms_ = on; }
     void setHandMs(int ms) { handMs_ = ms; }
     // How far off this host's bursts land as the others hear them, Hz:
     // their REF lines' offset.
@@ -328,6 +333,8 @@ private:
     bool refsOn_ = false;       // the KISS client sent REFS ON
     bool rxModes_ = true;       // a host since Data2G PR #455
     bool rxModeOn_ = false;     // the KISS client sent RXMODE ON
+    bool rxFroms_ = true;       // a host since Data2G PR #512
+    bool rxFromOn_ = false;     // the KISS client sent RXFROM ON
     bool narrow_ = false;       // BW500
     int handMs_ = 0;
     double offsetHz_ = 0.0;

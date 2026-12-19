@@ -730,6 +730,57 @@ void testPlainTextFrames()
     CHECK_EQ(b.chat.foreignFrames(), foreign + 1);
     CHECK_EQ(b.chat.messages().size(), rows + 4);
 
+    // A host since Data2G PR #512 names the sender with the frames
+    // (RXFROM): no wait, and no BCAST HEARD needed.
+    auto rxFrom = [&](const std::string& text) {
+        std::vector<uint8_t> sub{link::KISS_RXFROM};
+        sub.insert(sub.end(), text.begin(), text.end());
+        std::vector<uint8_t> kiss = link::kissEncodeSetHardware(0, sub);
+        b.link.kissBytes(kiss.data(), kiss.size(), now);
+    };
+    now += 5000;
+    rxFrom("RXFROM N0CALL");
+    frame("named by the host");
+    b.events();
+    CHECK_EQ(b.chat.messages().size(), rows + 5);
+    CHECK(b.chat.messages().back().plain && b.chat.messages().back().from == "N0CALL");
+    // ... even when another station's HEARD came just before it.
+    now += 5000;
+    heardFrom("K1ABC");
+    rxFrom("RXFROM N0CALL");
+    frame("still N0CALL's");
+    b.events();
+    CHECK_EQ(b.chat.messages().size(), rows + 6);
+    CHECK(b.chat.messages().back().from == "N0CALL");
+    // "RXFROM" alone: the burst's header was lost, so unknown, at once,
+    // and a HEARD just after it names nobody's line.
+    now += 5000;
+    rxFrom("RXFROM");
+    frame("header lost");
+    b.events();
+    CHECK_EQ(b.chat.messages().size(), rows + 7);
+    CHECK(b.chat.messages().back().from.empty());
+    now += 100;
+    heardFrom("K1ABC");
+    b.events();
+    CHECK_EQ(b.chat.messages().size(), rows + 7);
+    CHECK(b.chat.messages().back().from.empty() && b.chat.messages().back().text == "header lost");
+    // A REF clears the sender: the next burst's frame waits for its HEARD again.
+    std::string ref = "REF 3 1.00 0.0 1.0";
+    std::vector<uint8_t> refSub{link::KISS_REF};
+    refSub.insert(refSub.end(), ref.begin(), ref.end());
+    std::vector<uint8_t> refKiss = link::kissEncodeSetHardware(0, refSub);
+    now += 5000;
+    b.link.kissBytes(refKiss.data(), refKiss.size(), now);
+    frame("an older host's");
+    b.events();
+    CHECK_EQ(b.chat.messages().size(), rows + 7);
+    now += 100;
+    heardFrom("W1AW");
+    b.events();
+    CHECK_EQ(b.chat.messages().size(), rows + 8);
+    CHECK(b.chat.messages().back().from == "W1AW");
+
     // A later line of Ragtime's from W1AW goes below the plain ones.
     protocol::Numbering numbering("W1AW");
     protocol::Text t;

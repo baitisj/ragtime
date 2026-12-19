@@ -825,7 +825,9 @@ into the APK, so rebuild it after changing them.
   `StreamReader::takePlain`) and what the operator types sent as plain
   lines ending in LF, with no files, reactions, plugins' records, cuts
   or farewell; a binary one gets one row. A D2G frame that reads as
-  UTF-8 is a plain line in the Broadcast tab, its sender the call of a
+  UTF-8 is a plain line in the Broadcast tab, its sender the call the
+  host's RXFROM frame names (Data2G PR #512, `Event::rxFrom`; Ragtime's
+  own records keep their callsign), or from an older host the call of a
   BCAST HEARD within `PLAIN_CALL_MS`, else unknown. Our Hello still
   opens every session. The logs keep a line's plain mark.
 - Data2G PR #98 (merged 2026-10-23) gives SNRs: on `BCAST HEARD` and

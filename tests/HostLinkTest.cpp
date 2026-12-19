@@ -97,12 +97,14 @@ HostLink opened(uint64_t nowMs, bool narrow = false)
     say(link, answers, nowMs);
     link.takeCommandOutput();
     link.takeEvents();
-    // KISS P, REFS ON and RXMODE ON went as the ports came up.
+    // KISS P, REFS ON, RXMODE ON and RXFROM ON went as the ports came up.
     std::vector<uint8_t> up = {0xC0, KISS_PERSIST, HostLink::KISS_P, 0xC0};
     std::vector<uint8_t> refs = kissEncodeRefs(true);
     up.insert(up.end(), refs.begin(), refs.end());
     std::vector<uint8_t> rxmode = kissEncodeRxMode(true);
     up.insert(up.end(), rxmode.begin(), rxmode.end());
+    std::vector<uint8_t> rxfrom = kissEncodeRxFrom(true);
+    up.insert(up.end(), rxfrom.begin(), rxfrom.end());
     CHECK(link.takeKissOutput() == up);
     return link;
 }
@@ -269,6 +271,8 @@ void testPlainKiss()
     up.insert(up.end(), refs.begin(), refs.end());
     std::vector<uint8_t> rxmode = kissEncodeRxMode(true);
     up.insert(up.end(), rxmode.begin(), rxmode.end());
+    std::vector<uint8_t> rxfrom = kissEncodeRxFrom(true);
+    up.insert(up.end(), rxfrom.begin(), rxfrom.end());
     CHECK(link.takeKissOutput() == up);
 }
 

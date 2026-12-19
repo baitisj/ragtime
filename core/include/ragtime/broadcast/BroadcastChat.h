@@ -41,8 +41,10 @@
 //   (the operator reading up there).
 // - Plain text (issue #274; docs/PROTOCOL.md, "Plain text"): a frame
 //   heard on the group that isn't Ragtime's but reads as UTF-8 text is
-//   shown as a plain line, its sender the call the host's BCAST HEARD
-//   named just before or just after it (PLAIN_CALL_MS), else unknown.
+//   shown as a plain line, its sender the call the host's RXFROM frame
+//   named ahead of it (Data2G PR #512), or from an older host the call
+//   BCAST HEARD named just before or just after it (PLAIN_CALL_MS), else
+//   unknown.
 //   Nothing is ever sent in plain text on D2G.
 //
 // No sockets and no clock: the time is passed in, and HostLink is the
@@ -615,7 +617,8 @@ private:
     void heardSnr(const std::string& call, double dB, uint64_t nowMs);
     // A frame of plain text heard (issue #274): its lines, waiting a
     // moment for the host to say whose burst it was.
-    void plainHeard(const std::vector<uint8_t>& frame, const std::string& mode, uint64_t nowMs);
+    void plainHeard(const std::vector<uint8_t>& frame, const std::string& mode, const std::optional<std::string>& from,
+                    uint64_t nowMs);
     void heardCall(const std::string& call, uint64_t nowMs);
     void addPlain(const std::string& from, const std::string& text, const std::string& mode, uint64_t atMs);
     // The host heard a station on D2G in a format it can't read (BCAST

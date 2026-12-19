@@ -155,6 +155,21 @@ std::string parseRxMode(const std::string& text)
     return mode;
 }
 
+std::vector<uint8_t> kissEncodeRxFrom(bool on)
+{
+    std::string text = on ? "RXFROM ON" : "RXFROM OFF";
+    return kissEncodeSetHardware(0, std::vector<uint8_t>(text.begin(), text.end()));
+}
+
+std::optional<std::string> parseRxFrom(const std::string& text)
+{
+    std::istringstream in(text);
+    std::string word, call;
+    if (!(in >> word) || word != "RXFROM") return std::nullopt;
+    in >> call;
+    return call;
+}
+
 void KissDecoder::feed(const uint8_t* bytes, size_t length, std::vector<KissFrame>& framesOut)
 {
     for (size_t i = 0; i < length; i++)

@@ -332,6 +332,13 @@ void testHands()
     // RXMODE ON, byte for byte as Data2G PR #455's docs/broadcast.md gives it.
     CHECK(kissEncodeRxMode(true)
           == std::vector<uint8_t>({0xC0, 0x06, 'R', 'X', 'M', 'O', 'D', 'E', ' ', 'O', 'N', 0xC0}));
+    // RXFROM ON, byte for byte as Data2G PR #512's docs/broadcast.md gives it.
+    CHECK(kissEncodeRxFrom(true)
+          == std::vector<uint8_t>({0xC0, 0x06, 'R', 'X', 'F', 'R', 'O', 'M', ' ', 'O', 'N', 0xC0}));
+    CHECK(parseRxFrom("RXFROM K2XYZ") == std::optional<std::string>("K2XYZ"));
+    CHECK(parseRxFrom("RXFROM W1AW extra=1") == std::optional<std::string>("W1AW"));
+    CHECK(parseRxFrom("RXFROM") == std::optional<std::string>(""));
+    CHECK(!parseRxFrom("RXMODE qpsk-r1/5"));
     // A REF frame comes through the decoder with its subcommand.
     std::string text = "REF 9 1.00 0.0 2.0";
     std::vector<uint8_t> payload{KISS_REF};
