@@ -458,7 +458,7 @@ design is in Data2G's `docs/hand-burst.md`, the commands in `docs/arq.md`
   So broadcasts queue behind a round, for at most about 42 s, and a
   window opened from a ragchew is keyed over by the session's own
   bursts, ours and the partner's: Ragtime opens none then (no roll call,
-  no SealRound, no plugin window). A second `HAND LISTEN` while the
+  no seal round, no plugin window). A second `HAND LISTEN` while the
   first window still owes its `HAND END` is WRONG (`Engine::hand_listen`:
   "a Hand window is already waiting"), so `HostLink` holds a burst with a
   window until the window before it has ended. Nothing holds a host for

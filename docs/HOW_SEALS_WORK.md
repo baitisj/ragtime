@@ -49,7 +49,7 @@ and nothing else on the net has that name.
   messages" on the Settings menu. It is off by default. A seal is a transmission of
   its own. On a poor path that is not cheap: Andrew measured 350 bytes
   at 30 to 60 s at Data2G's lowest working rungs, and a seal over six
-  lines is about 100 bytes. Plain chat must never wait on a seal, so
+  lines is 60 bytes, a codeword or two there. Plain chat must never wait on a seal, so
   unsealed chat simply goes, and isn't repaired.
 - **The timing.** A station seals what it has sent and not yet sealed
   when it has nothing more of its own to send and:
@@ -79,31 +79,57 @@ and nothing else on the net has that name.
   straight after for the seal. When nobody asks for repairs, the seal
   goes once more a little later, in case it was lost.
 - **Big overs.** One seal fits in one broadcast frame of 255 bytes,
-  which holds about 18 fingerprints. A longer run goes as several seals,
+  which holds about 50 tags. A longer run goes as several seals,
   packed into the same burst.
 
 ## What is inside a seal
 
-Seal #12, over six lines, is 103 bytes:
+Seal #12, over six lines, is 60 bytes:
 
-![The bytes of a seal over six lines, and how one fingerprint is made](images/how-seals-work/seal-anatomy.svg)
+![The bytes of a seal over six lines, and how one line's fingerprint and tag are made](images/how-seals-work/seal-anatomy.svg)
 
 | Part | Bytes | What it says |
 | --- | --- | --- |
 | Header | 13 | That it is a seal, from AG7EW, made at 14:06, after line #46 |
 | Seal number | 2 | This is seal #12. They count up from 1 |
-| Previous | 12 | The fingerprint of seal #11 (zeros on a station's first seal) |
+| Flags | 1 | Which of the optional parts follow, and whether this is a copy sent again |
 | First line | 3 | The list starts at line #41 |
 | Count | 1 | Six lines are listed |
-| Fingerprints | 12 each | One per line: #41, #42, ... #46 |
+| Root | 16 | One fingerprint over the six lines' full fingerprints |
+| Tags | 4 each | One per line: #41, #42, ... #46 |
 
-**A fingerprint** (a "digest" in the protocol's terms) is what you get
-by feeding the line, exactly as typed, through SHA-256 and keeping the
-first 12 bytes. It covers who sent it, its number, its time and its text.
-Change one letter, the time or the number, and the fingerprint comes out
-completely different. Two different lines sharing a fingerprint by chance
-is about as likely as guessing a number between 1 and 79 thousand
-trillion trillion (2⁹⁶) on the first try.
+**A fingerprint** (a "hash" or "digest" in the protocol's terms) is
+what you get by feeding the line, exactly as typed, through SHA-256: 32
+bytes. It covers who sent it, its number, its time and its text. Change
+one letter, the time or the number, and the fingerprint comes out
+completely different. Two different lines sharing a fingerprint by
+chance is about as likely as guessing one number out of 2²⁵⁶ on the
+first try, a number with 78 digits.
+
+**A tag** is a fingerprint's first 4 bytes. It is all a listener needs
+to check the list against what it holds: a line it lacks, or holds
+garbled or altered, shows up as a missing or different tag. Four bytes
+are 2³², about 4.3 billion values, so a line that is not the one sealed
+gets the right tag by chance once in about four billion lines.
+
+**The root** takes care of that once. It is SHA-256 over the six lines'
+full 32-byte fingerprints, in order, kept to its first 16 bytes. A
+listener that holds every line, each matching its tag, works the root
+out from its own copies. If one of them only matched its tag by chance,
+the root comes out wrong, and the listener asks for the seal "wide":
+the same seal with each line's first 12 bytes in place of 4, which shows
+which line it is. So the short tags give up nothing: the 16-byte root
+binds every byte of every line. To slip a different line past it, a
+forger would have to find lines whose root matches, about 2¹²⁸ tries,
+far beyond any computer. That is what a signature will need (Stage 2):
+signing the seal signs the root, and the root vouches for every line.
+
+![Each line's full fingerprint goes into the root; the seal lists only each one's first 4 bytes and the root](images/how-seals-work/seal-root.svg)
+
+Why not list 12 bytes of each fingerprint and be done? Airtime. A seal
+over six lines that way would be 103 bytes; with tags and a root it is
+60, and the saving grows with every line: 8 bytes a line, a codeword
+every few lines on the slowest modes.
 
 A few things the fingerprint deliberately ignores:
 
@@ -116,24 +142,23 @@ A few things the fingerprint deliberately ignores:
   whole file. Data2G's own coding catches a damaged piece, and the
   whole-file check proves the finished file.
 - **Lines that never went.** A line whose burst the host couldn't send
-  is listed with a zero fingerprint, so nobody asks for it.
+  is listed with a zero tag, so nobody asks for it.
 
-## Seals are chained
+## Seals are numbered
 
-Each seal carries the fingerprint of the seal before it, so the seals
-form one unbroken log, like numbered pages.
+Seals count up: #11, #12, #13. A listener who holds #12 but never heard
+#11, and was listening before, can tell it missed one, and asks for
+seal #11 by number.
 
-![Seals chained: each names the fingerprint of the one before](images/how-seals-work/seal-chain.svg)
+When Ragtime starts again, it carries on with its numbers, but the seals
+before the restart are gone from its memory and can't be repaired. So
+its first seal after starting says so (the start flag), and a listener
+holding seal #9 that next hears #12 marked start doesn't ask for #10 and
+#11.
 
-The chain does two jobs:
-
-- **Gaps show.** A listener who hears seal #12 but never heard #11, and
-  was listening before, can tell it missed one, and asks for seal #11 by
-  number.
-- **Nothing can be slipped in later.** Altering seal #11 changes its
-  fingerprint, and #12 no longer points at it. Once seals are signed
-  (Stage 2), one signature on the newest seal vouches for the whole
-  chain behind it.
+A seal doesn't name the one before it. Each seal's root already binds
+everything it lists, so once seals are signed each one stands on its
+own, and a listener needs only the seals over what it lacks.
 
 ## Repairs: asking for what you missed
 
@@ -412,7 +437,7 @@ then hears the seal that covers all six minutes.
   the over (#44 to #46), so it counts as following it, and the seal
   says plainly what it missed. If another listener asks for the same
   lines first, N0OB stays quiet and still gets them.
-- **It doesn't follow the chain back.** N0OB never heard seal #11 or
+- **It doesn't go back.** N0OB never heard seal #11 or
   anything before #41, so it doesn't ask for #11 or the lines #11
   covers. A listener asks for a missed seal only if it was already
   hearing that station before the later seal began. A late joiner gets
@@ -433,7 +458,7 @@ in its left-hand column (right-click a message for the same in words):
 | Badge | On your own lines | On theirs |
 | --- | --- | --- |
 | ![](images/seals/awaiting.svg) Awaiting | sealed chat, its seal not gone yet | |
-| ![](images/seals/sealed.svg) Sealed | the seal went, and nobody has asked for it | their seal lists it, and the fingerprints match |
+| ![](images/seals/sealed.svg) Sealed | the seal went, and nobody has asked for it | their seal lists it, and the tags match |
 | ![](images/seals/repair.svg) Repairing | a station asked for it, and it goes again | |
 | ![](images/seals/receipted.svg) Held | a station's repair request under the seal didn't ask for it, so that station holds it | |
 | ![](images/seals/mismatch.svg) Mismatch | | what you hold doesn't match their seal; a good copy is asked for |

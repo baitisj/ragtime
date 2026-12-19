@@ -612,10 +612,10 @@ void testSealedSends()
     if (seal != nullptr)
     {
         CHECK_EQ(seal->firstItem, (uint32_t)1);
-        CHECK(seal->items.size() == 1 && seal->items[0] == protocol::Digest{});
-        CHECK(seal->apps.size() == 1 && seal->apps[0].index == 0 && seal->apps[0].app == 3
-              && seal->apps[0].digest == protocol::recordDigest(sent));
-        CHECK(protocol::listedDigest(*seal, 0) == protocol::recordDigest(sent));
+        CHECK(seal->items.size() == 1 && protocol::listedAs(*seal, 0, protocol::recordDigest(sent)));
+        CHECK(seal->apps.size() == 1 && seal->apps[0].places == std::vector<uint8_t>{0} && seal->apps[0].app == 3
+              && seal->apps[0].subRoot == protocol::sealSubRoot(3, {protocol::recordHash(sent)}));
+        CHECK(seal->root == protocol::sealRoot({protocol::recordHash(sent)}, seal->apps));
     }
     board.pump(later);
     states = p.states(1);

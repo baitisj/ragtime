@@ -12,7 +12,7 @@ namespace broadcast
 namespace
 {
 
-const char* const MAGIC = "ragtime broadcast part 1";
+const char* const MAGIC = "ragtime broadcast part 2";
 
 std::string hex(const uint8_t* bytes, size_t length)
 {
@@ -83,12 +83,13 @@ std::string encodePart(const BroadcastPart& part)
         if (c == '\n' || c == '\r') c = ' ';
     }
     out << "path " << path << "\n";
+    // Each seal as the record it came in, so every part of it comes back.
     for (const KeptSeal& s : part.seals)
     {
-        out << "seal " << s.seal.number << " " << s.heardMs << " " << hex(s.digest) << " " << hex(s.seal.previous)
-            << " " << s.seal.firstItem;
-        for (const protocol::Digest& item : s.seal.items) out << " " << hex(item);
-        out << "\n";
+        protocol::Record record;
+        record.header = part.announce.header;
+        record.body = s.seal;
+        out << "seal " << s.heardMs << " " << hex(s.digest) << " " << hex(protocol::encodeFrame({record})) << "\n";
     }
     for (const auto& p : part.pieces) out << "piece " << p.first << " " << hex(p.second) << "\n";
     // A file cut short, by a full disk say, lacks this and is passed over.
@@ -139,15 +140,14 @@ bool decodePart(const std::string& text, BroadcastPart& out)
         else if (key == "seal")
         {
             KeptSeal s;
-            std::string digest, previous, item;
-            if (!(fields >> s.seal.number >> s.heardMs >> digest >> previous >> s.seal.firstItem)) return false;
-            if (!unhex(digest, s.digest) || !unhex(previous, s.seal.previous)) return false;
-            while (fields >> item)
-            {
-                protocol::Digest d{};
-                if (!unhex(item, d)) return false;
-                s.seal.items.push_back(d);
-            }
+            std::string digest, h;
+            std::vector<uint8_t> frame;
+            std::vector<protocol::Record> records;
+            if (!(fields >> s.heardMs >> digest >> h) || !unhex(digest, s.digest) || !unhex(h, frame)
+                || !protocol::decodeFrame(frame, records) || records.size() != 1
+                || records[0].as<protocol::Seal>() == nullptr)
+                return false;
+            s.seal = *records[0].as<protocol::Seal>();
             out.seals.push_back(std::move(s));
         }
         else if (key == "piece")

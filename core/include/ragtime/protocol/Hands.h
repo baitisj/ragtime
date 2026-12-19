@@ -95,7 +95,7 @@ bool rollCallChannelFits(const std::string& call, uint16_t round, int channel, i
 int rollCallTag(const std::string& netControl, uint16_t round);
 
 // A repair Hand (docs/PROTOCOL.md, "Repairs by Hand"): after a seal burst
-// with a SealRound, a station that lacks something under the seal says
+// whose seal has a round, a station that lacks something under the seal says
 // how many repair symbols it wants, in the window after it.
 constexpr int REPAIR_HAND_VERSION = 1;
 constexpr uint32_t REPAIR_ITEMS_MAX = 127;
