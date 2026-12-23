@@ -147,6 +147,7 @@ void Link::notifyLimits()
     l.set("seals", json::Value::of(outbox_.seals()));
     l.set("hands", json::Value::of(outbox_.hands()));
     l.set("locator_override", json::Value::of(locatorOverride_));
+    l.set("desk_read", json::Value::of(deskRead_));
     notify("limits", l);
 }
 
@@ -191,6 +192,20 @@ void Link::setLocatorOverride(bool may)
     if (may == locatorOverride_) return;
     locatorOverride_ = may;
     if (started_) notifyLimits();
+}
+
+void Link::setDeskRead(bool may)
+{
+    may = may && manifest_.deskRead;
+    if (may == deskRead_) return;
+    deskRead_ = may;
+    if (started_) notifyLimits();
+}
+
+const std::vector<std::string>& deskSections()
+{
+    static const std::vector<std::string> sections = {"station", "link", "rig", "gear", "stations", "ragchew"};
+    return sections;
 }
 
 namespace
@@ -341,6 +356,7 @@ void Link::handleRequest(const Message& m, uint64_t nowMs)
     else if (m.method == "session.request_call") requestCall(m);
     else if (m.method == "hands.raise") raiseHand(m, nowMs);
     else if (m.method == "station.report_locator") reportLocator(m);
+    else if (m.method == "state.get") stateGet(m);
     else if (m.method == "operator.active")
     {
         outbox_.operatorActive(nowMs);
@@ -460,6 +476,7 @@ void Link::hello(const Message& m)
     r.set("seals", json::Value::of(outbox_.seals()));
     r.set("hands", json::Value::of(outbox_.hands()));
     r.set("locator_override", json::Value::of(locatorOverride_));
+    r.set("desk_read", json::Value::of(deskRead_));
     r.set("report_locator", json::Value::of(station_.reportLocator));
     // It has tabs and cards (docs/PLUGINS.md, "Tabs", "Cards in chat").
     r.set("tabs", json::Value::of(true));
@@ -971,6 +988,47 @@ void Link::reportLocator(const Message& m)
     r.set("set", json::Value::of(reason.empty()));
     if (!reason.empty()) r.set("reason", json::Value::of(reason));
     answer(m.id, r);
+}
+
+void Link::stateGet(const Message& m)
+{
+    // {"sections": ["rig", "gear"]}, or every section when none is named.
+    std::vector<std::string> sections;
+    if (const json::Value* asked = m.params.member("sections"))
+    {
+        if (!asked->isArray())
+        {
+            refuse(m.id, INVALID_PARAMS, "sections must be a list of names");
+            return;
+        }
+        for (const json::Value& name : asked->items)
+        {
+            const auto& known = deskSections();
+            if (!name.isString() || std::find(known.begin(), known.end(), name.string) == known.end())
+            {
+                refuse(m.id, INVALID_PARAMS,
+                       "no section " + (name.isString() ? name.string : json::write(name))
+                           + " (station, link, rig, gear, stations, ragchew)");
+                return;
+            }
+            if (std::find(sections.begin(), sections.end(), name.string) == sections.end())
+                sections.push_back(name.string);
+        }
+    }
+    if (sections.empty()) sections = deskSections();
+    if (!manifest_.deskRead)
+    {
+        refuse(m.id, NOT_ALLOWED, "its plugin.json doesn't ask for \"desk\": \"read\"");
+        return;
+    }
+    if (!deskRead_)
+    {
+        refuse(m.id, NOT_ALLOWED, "May read the station is unticked");
+        return;
+    }
+    json::Value state = callbacks_.deskState ? callbacks_.deskState(sections) : obj();
+    if (!state.isObject()) state = obj();
+    answer(m.id, state);
 }
 
 void Link::requestCall(const Message& m)

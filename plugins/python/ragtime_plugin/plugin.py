@@ -58,6 +58,7 @@ INVALID_PARAMS = -32602
 NOT_STARTED = -32002
 API_NOT_SPOKEN = -32003
 WRONG_APP = -32004
+NOT_ALLOWED = -32005
 INTERNAL_ERROR = -32603
 
 
@@ -437,8 +438,9 @@ class Plugin:
     - `on_station(call, locator)`: this station's callsign or locator
       changed, or the locator reports go with (`report_locator`).
     - `on_limits(max_data)`: the most a message may hold changed, or
-      whether it may send sealed (`seals`), use Hands (`hands`) or set
-      the locator reports go with (`locator_override`).
+      whether it may send sealed (`seals`), use Hands (`hands`), set
+      the locator reports go with (`locator_override`) or read the
+      station (`desk_read`).
     - `on_theme(theme)`: Ragtime went light or dark (`Theme`, also
       `plugin.theme`). Every layer painted is asked for again after it.
     - `on_shutdown()`: Ragtime is stopping the plugin, or went away.
@@ -497,6 +499,7 @@ class Plugin:
         self.seals = False          # it may send sealed: hello's answer and limits say
         self.hands = False          # it may use Hands: hello's answer and limits say
         self.locator_override = False   # it may set the locator reports go with
+        self.desk_read = False      # it may read the station with get_state()
         self.report_locator = ""    # the locator reports go with for now, "" for the operator's own
         self._windows = {}          # Ragtime's message id -> Outgoing with a Hand window to come
         self._raised = {}           # (sender, round) -> RaisedHand not yet done
@@ -868,6 +871,7 @@ class Plugin:
         self.seals = bool(result.get("seals", False))
         self.hands = bool(result.get("hands", False))
         self.locator_override = bool(result.get("locator_override", False))
+        self.desk_read = bool(result.get("desk_read", False))
         self.report_locator = result.get("report_locator", "") or ""
         self.has_tabs = bool(result.get("tabs", False))
         self.has_cards = bool(result.get("cards", False))
@@ -901,6 +905,8 @@ class Plugin:
                 self.hands = bool(p.get("hands"))
             if "locator_override" in p:
                 self.locator_override = bool(p.get("locator_override"))
+            if "desk_read" in p:
+                self.desk_read = bool(p.get("desk_read"))
             self._fire("limits", self.max_data)
         elif method == "station":
             self.call = p.get("call", self.call)
@@ -1271,6 +1277,24 @@ class Plugin:
                 on_result(bool(result.get("set")), result.get("reason"))
 
         self.request("station.report_locator", {"locator": locator}, answered)
+
+    def get_state(self, sections=None, on_result=None, on_error=None):
+        """Read what the station shows (docs/PLUGINS.md, "Reading the
+        station"): a dict with each section asked for, of "station",
+        "link", "rig", "gear", "stations" and "ragchew" (all of them when
+        `sections` is None). Only with `desk_read`: "desk": "read" in
+        plugin.json and the operator's tick in its Permissions window;
+        otherwise `on_error` gets NOT_ALLOWED. It only reads."""
+
+        params = {}
+        if sections is not None:
+            params["sections"] = list(sections)
+
+        def answered(result):
+            if on_result is not None:
+                on_result(result if isinstance(result, dict) else {})
+
+        self.request("state.get", params, answered, on_error)
 
     def operator_active(self):
         """The operator used the plugin's own window."""

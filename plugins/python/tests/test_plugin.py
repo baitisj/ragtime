@@ -372,6 +372,32 @@ class ReportLocator(unittest.TestCase):
         self.assertEqual(plugin.report_locator, "")
         self.assertEqual(fake.errors, [])
 
+    def test_reading_the_station(self):
+        desk = {"rig": {"dial_hz": 7110000, "band": "40 m"}, "gear": {"auto": True, "mode": "cpm-4"}}
+        fake, plugin = started(desk=desk)
+        self.assertFalse(plugin.desk_read)
+        got, refused = [], []
+        plugin.get_state(["rig"], got.append, refused.append)
+        fake.pump()
+        self.assertEqual(got, [])
+        self.assertEqual([e.code for e in refused], [-32005])
+
+        fake.set_desk_read(True)
+        fake.pump()
+        self.assertTrue(plugin.desk_read)
+        plugin.get_state(["rig", "gear"], got.append, refused.append)
+        fake.pump()
+        self.assertEqual(got[-1], desk)
+        plugin.get_state(None, got.append, refused.append)
+        fake.pump()
+        self.assertEqual(sorted(got[-1]), ["gear", "link", "ragchew", "rig", "station", "stations"])
+        self.assertEqual(got[-1]["stations"], [])
+
+        fake.set_desk_read(False)
+        fake.pump()
+        self.assertFalse(plugin.desk_read)
+        self.assertEqual(fake.errors, [("state.get", -32005)])
+
     def test_unrestricted_airtime(self):
         fake, plugin = started()
         self.assertFalse(plugin.transport.unrestricted)

@@ -150,6 +150,10 @@ struct Heard
     std::optional<HeardHands> hands;
 };
 
+// The sections state.get gives, in the order a whole answer has them:
+// "station", "link", "rig", "gear", "stations", "ragchew".
+const std::vector<std::string>& deskSections();
+
 class Link
 {
 public:
@@ -200,6 +204,10 @@ public:
         // ("JO22ab"), or "" to go back to the operator's own. "" when done,
         // else why not. Asked only of a plugin that may.
         std::function<std::string(const std::string& locator)> reportLocator;
+        // state.get (docs/PLUGINS.md, "Reading the station"): the sections
+        // asked for, each by its name in deskSections(), as one object.
+        // Asked only of a plugin that may read the station.
+        std::function<json::Value(const std::vector<std::string>& sections)> deskState;
         // Each text's width and height in pixels in this font, as the
         // paint would draw it.
         std::function<std::vector<std::pair<double, double>>(const FontSpec& font, const std::vector<std::string>& texts)>
@@ -255,6 +263,11 @@ public:
     // Told as seals is (locator_override).
     void setLocatorOverride(bool may);
     bool locatorOverride() const { return locatorOverride_; }
+    // Whether it may read the station's state with state.get: its manifest
+    // asks ("desk": "read") and the operator lets it (its Permissions
+    // window, off by default). Told as seals is (desk_read).
+    void setDeskRead(bool may);
+    bool deskRead() const { return deskRead_; }
     // Unrestricted airtime (Outbox::setUnrestricted), the operator's
     // choice: the plugin hears it in transport's budget.
     void setUnrestricted(bool unrestricted) { outbox_.setUnrestricted(unrestricted); }
@@ -362,6 +375,7 @@ private:
     void requestCall(const Message& m);
     void raiseHand(const Message& m, uint64_t nowMs);
     void reportLocator(const Message& m);
+    void stateGet(const Message& m);
     void notifyLimits();
     // tab.*: answered when a request; a notification that can't be done
     // is noted as the problem.
@@ -396,6 +410,7 @@ private:
     bool globusClicks_ = false;     // globus.listen on
     bool globusHover_ = false;      // globus.listen hover
     bool locatorOverride_ = false;  // may set the locator reports go with
+    bool deskRead_ = false;         // may read the station (state.get)
     std::vector<MenuItem> globusMenu_;
     HoverGate hoverGate_;
 

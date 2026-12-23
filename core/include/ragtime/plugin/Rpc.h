@@ -25,6 +25,7 @@ enum ErrorCode : int
     NOT_STARTED = -32002,       // hello hasn't been answered yet
     API_NOT_SPOKEN = -32003,    // an API version Ragtime doesn't speak
     WRONG_APP = -32004,         // an app number the manifest doesn't name
+    NOT_ALLOWED = -32005,       // the operator hasn't let it, or its manifest doesn't ask
 };
 
 struct Message

@@ -1,6 +1,6 @@
-// Settings > Plugins: the plugins Ragtime found, each on or off, whether
-// it may send on the air, its state and what it wrote last (its stderr),
-// with Restart, Install plugin..., Uninstall... and the plugins folder
+// Settings > Plugins: the plugins Ragtime found, each on or off, what it
+// may do (its Permissions... window), its state and what it wrote last
+// (its stderr), with Restart, Install plugin..., Uninstall... and the plugins folder
 // (docs/PLUGINS.md, "Installing"). What it shows follows the plugins as
 // they start and stop. Fits a 1366x768 screen.
 #ifndef RAGTIME_APP_PLUGINS_DIALOG_H
@@ -38,11 +38,8 @@ private:
     PluginHost& host_;
     wxListCtrl* list_ = nullptr;
     wxCheckBox* on_ = nullptr;
-    wxCheckBox* sends_ = nullptr;
-    wxCheckBox* seals_ = nullptr;
-    wxCheckBox* hands_ = nullptr;
-    wxCheckBox* unrestricted_ = nullptr;
-    wxCheckBox* locator_ = nullptr;
+    wxButton* permissions_ = nullptr;
+    wxStaticText* summary_ = nullptr;
     wxStaticText* reporting_ = nullptr;
     wxButton* restart_ = nullptr;
     wxButton* uninstall_ = nullptr;

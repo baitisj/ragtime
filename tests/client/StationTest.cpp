@@ -7,6 +7,7 @@
 #include <string>
 
 #include "Check.h"
+#include "ragtime/json/Json.h"
 #include "ragtime/client/Station.h"
 #include "ragtime/client/View.h"
 
@@ -69,6 +70,21 @@ int main()
         CHECK(client.snapshot(now).find("\\\"quote\\\"") != std::string::npos);
         // Raggety on its own has no rig: only a desktop's snapshot does.
         CHECK(client.snapshot(now).find("\"rig\"") == std::string::npos);
+        // What a plugin that may read the station gets: typed, snake_case,
+        // only what was asked, and no rig here.
+        {
+            json::Value state = client.deskState({"station", "link", "rig", "gear", "stations"}, now);
+            const json::Value* st = state.objectAt("station");
+            CHECK(st != nullptr && st->stringAt("call") && *st->stringAt("call") == "TESTA");
+            CHECK(st != nullptr && st->stringAt("locator") && *st->stringAt("locator") == "CN87");
+            const json::Value* l = state.objectAt("link");
+            CHECK(l != nullptr && l->boolAt("ready").has_value() && l->boolAt("transmitting").has_value());
+            CHECK(state.member("rig") != nullptr && state.member("rig")->isNull());
+            const json::Value* g = state.objectAt("gear");
+            CHECK(g != nullptr && g->boolAt("auto").has_value() && g->member("path_snr_db") != nullptr);
+            CHECK(state.arrayAt("stations") != nullptr);
+            CHECK(state.member("ragchew") == nullptr);
+        }
         CHECK(client.action("call", "TESTB", now));
         say(client, "OK\rCONNECTED TESTA TESTB 2300\r");
         auto data = client.output(2, now);

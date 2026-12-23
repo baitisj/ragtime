@@ -140,9 +140,13 @@ stdio. `plugin::Link` is one plugin's end of the wire,
 `plugin::Switchboard` stands between them and the air, and
 `app/src/PluginHost` runs them. They show themselves only in tabs, in
 cards and on Globus, drawn by Ragtime from their paint ops (no tkinter,
-no windows of their own). What a plugin may do beyond chat (seal, raise
-Hands, set the reporting locator, unrestricted airtime) needs its
-manifest to ask or the operator to tick it. Telautograph is the API's
+no windows of their own). What a plugin may do beyond chat (send on the
+air, seal, raise Hands, read the station with `state.get`, set the
+reporting locator, unrestricted airtime) needs its manifest to ask and
+the operator's tick, all in one Permissions window per plugin
+(`app/src/PluginPermissionsDialog`, Jeff 2026-12-22). Reading the
+station is off by default and only reads (`client::deskState`); plugins
+never operate the desk. Telautograph is the API's
 testbed, Snow Globus the painted layers'; tic-tac-toe is only the
 bench's.
 

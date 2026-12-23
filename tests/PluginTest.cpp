@@ -1154,6 +1154,74 @@ void testLinkReportLocator()
     CHECK(t != nullptr && t->objectAt("params")->objectAt("budget")->boolAt("unrestricted"));
 }
 
+// state.get (docs/PLUGINS.md, "Reading the station"): only for a plugin
+// whose manifest asks ("desk": "read") and that the operator lets read.
+void testLinkStateGet()
+{
+    // The manifest: "read" only.
+    Manifest m;
+    std::string error;
+    const std::string base = R"({"id":"scout","name":"Scout","version":"1","api":1,"app":4,"run":["x"])";
+    CHECK(parseManifest(base + R"(,"desk":"read"})", m, error));
+    CHECK(m.deskRead);
+    CHECK(parseManifest(base + "}", m, error) && !m.deskRead);
+    CHECK(!parseManifest(base + R"(,"desk":"operate"})", m, error));
+    CHECK(!parseManifest(base + R"(,"desk":true})", m, error));
+
+    Plugin p;
+    std::vector<std::vector<std::string>> asked;
+    Link::Callbacks cb = p.callbacks();
+    cb.deskState = [&asked](const std::vector<std::string>& sections) {
+        asked.push_back(sections);
+        json::Value v = json::Value::object();
+        for (const std::string& s : sections) v.set(s, json::Value::object());
+        return v;
+    };
+    Manifest scout = tictactoe();
+    scout.deskRead = true;
+    Link link(scout, cb);
+    link.setStation({"AG7EW", "CN85pm"});
+    link.onLine(R"({"jsonrpc":"2.0","id":1,"method":"hello","params":{"api":1,"app":4}})", 0);
+    const json::Value* r = p.answer(1) ? p.answer(1)->objectAt("result") : nullptr;
+    CHECK(r != nullptr && r->boolAt("desk_read") && !*r->boolAt("desk_read"));
+
+    // Not ticked: refused, and the app never asked.
+    link.onLine(R"({"jsonrpc":"2.0","id":2,"method":"state.get","params":{"sections":["rig"]}})", 0);
+    const json::Value* e = p.answer(2) ? p.answer(2)->objectAt("error") : nullptr;
+    CHECK(e != nullptr && *e->numberAt("code") == NOT_ALLOWED);
+    CHECK(asked.empty());
+
+    link.setDeskRead(true);
+    CHECK(link.deskRead());
+    const json::Value* limits = p.method("limits");
+    CHECK(limits != nullptr && *limits->objectAt("params")->boolAt("desk_read"));
+    link.onLine(R"({"jsonrpc":"2.0","id":3,"method":"state.get","params":{"sections":["rig","gear","rig"]}})", 0);
+    r = p.answer(3) ? p.answer(3)->objectAt("result") : nullptr;
+    CHECK(r != nullptr && r->objectAt("rig") && r->objectAt("gear") && !r->member("stations"));
+    CHECK(asked.size() == 1 && asked[0] == std::vector<std::string>({"rig", "gear"}));
+    // No sections: all of them, in order.
+    link.onLine(R"({"jsonrpc":"2.0","id":4,"method":"state.get"})", 0);
+    CHECK(asked.size() == 2 && asked[1] == deskSections());
+    // A section that isn't one, or not a list: refused.
+    link.onLine(R"({"jsonrpc":"2.0","id":5,"method":"state.get","params":{"sections":["dial"]}})", 0);
+    e = p.answer(5) ? p.answer(5)->objectAt("error") : nullptr;
+    CHECK(e != nullptr && *e->numberAt("code") == INVALID_PARAMS);
+    link.onLine(R"({"jsonrpc":"2.0","id":6,"method":"state.get","params":{"sections":"rig"}})", 0);
+    e = p.answer(6) ? p.answer(6)->objectAt("error") : nullptr;
+    CHECK(e != nullptr && *e->numberAt("code") == INVALID_PARAMS);
+    CHECK_EQ(asked.size(), (size_t)2);
+
+    // A manifest that doesn't ask: never, ticked or not.
+    Plugin q;
+    Link plain(tictactoe(), q.callbacks());
+    plain.setDeskRead(true);
+    CHECK(!plain.deskRead());
+    plain.onLine(R"({"jsonrpc":"2.0","id":1,"method":"hello","params":{"api":1,"app":4}})", 0);
+    plain.onLine(R"({"jsonrpc":"2.0","id":2,"method":"state.get"})", 0);
+    e = q.answer(2) ? q.answer(2)->objectAt("error") : nullptr;
+    CHECK(e != nullptr && *e->numberAt("code") == NOT_ALLOWED);
+}
+
 // transport's budget clocks: sent with what is now, and transport goes
 // again when a spend comes or goes or the override ends, never as the
 // clocks count down.
@@ -1307,6 +1375,7 @@ int main()
 {
     testJson();
     testBase64();
+    testLinkStateGet();
     testAppRecord();
     testSealedAppRecord();
     testRoom();

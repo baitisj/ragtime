@@ -21,6 +21,7 @@
 
 #include "FilesPage.h"
 #include "PluginHost.h"
+#include "PluginPermissionsDialog.h"
 #include "Prefs.h"
 
 namespace
@@ -115,41 +116,23 @@ PluginsDialog::PluginsDialog(wxWindow* parent, PluginHost& host)
     auto* row = new wxBoxSizer(wxHORIZONTAL);
     on_ = new wxCheckBox(this, wxID_ANY, _("On"));
     on_->SetToolTip(_("Ragtime runs it: with Ragtime, or when it is needed, as the plugin says"));
-    sends_ = new wxCheckBox(this, wxID_ANY, _("May send on the air"));
-    sends_->SetToolTip(_("Untick to have it listen only: what it sends is held"));
-    seals_ = new wxCheckBox(this, wxID_ANY, _("May seal"));
-    seals_->SetToolTip(_("A plugin that asks for it may send some of what it sends on D2G sealed, so stations that "
-                       "miss it ask for repairs, as sealed messages are. Each seal is a transmission of its own. "
-                       "Untick, and it sends nothing sealed"));
-    hands_ = new wxCheckBox(this, wxID_ANY, _("May raise hands"));
-    hands_->SetToolTip(_("A plugin that asks for it may open a Hand window after what it sends on D2G, as a roll "
-                       "call does, and answer other stations' windows by Hand: a poll's vote, a game's match. "
-                       "Each Hand is a transmission of its own, sent by itself. Untick, and it uses no Hands"));
+    // Everything it may do beyond chat is in its Permissions window (Jeff,
+    // 2026-12-22); the line beside the button says what is on.
+    permissions_ = new wxButton(this, wxID_ANY, _("Permissions..."));
+    permissions_->SetToolTip(_("What it may do beyond chat: send on the air, seal, raise hands, read the station"));
+    summary_ = new wxStaticText(this, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxST_ELLIPSIZE_END);
     restart_ = new wxButton(this, wxID_ANY, _("Restart"));
     uninstall_ = new wxButton(this, wxID_ANY, _("Uninstall..."));
     uninstall_->SetToolTip(_("Stops it and takes it out of the plugins folder, after asking"));
     row->Add(on_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 16);
-    row->Add(sends_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 16);
-    row->Add(seals_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 16);
-    row->Add(hands_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 16);
+    row->Add(permissions_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 10);
+    row->Add(summary_, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, 16);
     row->Add(restart_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
     row->Add(uninstall_, 0, wxALIGN_CENTER_VERTICAL);
     sizer->Add(row, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 10);
 
-    auto* row2 = new wxBoxSizer(wxHORIZONTAL);
-    unrestricted_ = new wxCheckBox(this, wxID_ANY, _("Unrestrict airtime"));
-    unrestricted_->SetToolTip(_("No airtime budget and no wait between bursts nobody asked for: it may key as often "
-                                "and as long as it likes. Pausing, the operator being away and the other holds "
-                                "still hold it. Off by default"));
-    locator_ = new wxCheckBox(this, wxID_ANY, _("May set the reporting locator"));
-    locator_->SetToolTip(_("A plugin that asks for it may give the locator Ragtime's PSKReporter reports go with, as "
-                         "one listening through a remote receiver does. It lasts while the plugin runs and is never "
-                         "saved: Settings keeps your own. Nothing on the air changes. Off by default"));
     reporting_ = new wxStaticText(this, wxID_ANY, "");
-    row2->Add(unrestricted_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 16);
-    row2->Add(locator_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 16);
-    row2->Add(reporting_, 1, wxALIGN_CENTER_VERTICAL);
-    sizer->Add(row2, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 6);
+    sizer->Add(reporting_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 6);
 
     sizer->Add(new wxStaticText(this, wxID_ANY, _("What it wrote last")), 0, wxLEFT | wxRIGHT | wxTOP, 10);
     log_ = new wxTextCtrl(this, wxID_ANY, "", wxDefaultPosition, FromDIP(wxSize(720, 200)),
@@ -176,44 +159,10 @@ PluginsDialog::PluginsDialog(wxWindow* parent, PluginHost& host)
         if (!picked().empty()) host_.setOn(picked(), e.IsChecked());
         refresh();
     });
-    sends_->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent& e) {
-        if (!picked().empty()) host_.setSends(picked(), e.IsChecked());
-        refresh();
-    });
-    seals_->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent& e) {
-        if (!picked().empty()) host_.setSeals(picked(), e.IsChecked());
-        refresh();
-    });
-    hands_->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent& e) {
-        if (!picked().empty()) host_.setHands(picked(), e.IsChecked());
-        refresh();
-    });
-    unrestricted_->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent& e) {
-        std::string id = picked();
-        PluginHost::Plugin* p = id.empty() ? nullptr : host_.find(id);
-        if (p == nullptr) return;
-        if (e.IsChecked())
-        {
-            std::string name = p->manifest.name.empty() ? id : p->manifest.name;
-            wxMessageDialog ask(this,
-                                utf8(subst(tr("Let {0} send with no airtime budget?\n\nIt may then key as often "
-                                              "and for as long as it likes, and keep the channel busy for everyone. "
-                                              "Pausing, being away and the other holds still stop it.\n\nUntick this "
-                                              "at any time to put its budget back."),
-                                           {name})),
-                                _("Unrestrict airtime"), wxYES_NO | wxNO_DEFAULT | wxICON_WARNING);
-            ask.SetYesNoLabels(_("Unrestrict"), _("Cancel"));
-            if (ask.ShowModal() != wxID_YES)
-            {
-                unrestricted_->SetValue(false);
-                return;
-            }
-        }
-        host_.setUnrestricted(id, e.IsChecked());
-        refresh();
-    });
-    locator_->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent& e) {
-        if (!picked().empty()) host_.setLocator(picked(), e.IsChecked());
+    permissions_->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
+        if (picked().empty()) return;
+        PluginPermissionsDialog dialog(this, host_, picked());
+        dialog.ShowModal();
         refresh();
     });
     restart_->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
@@ -277,19 +226,13 @@ void PluginsDialog::showPicked()
     bool usable = p != nullptr && p->state != PluginHost::State::Broken;
     on_->Enable(usable && !p->dev);
     on_->SetValue(p != nullptr && p->on);
-    sends_->Enable(usable && !p->dev);
-    sends_->SetValue(p != nullptr && p->sends);
-    // Only a plugin whose plugin.json says "seals": true seals anything.
-    seals_->Enable(usable && !p->dev && p->manifest.seals);
-    seals_->SetValue(p != nullptr && p->manifest.seals && p->seals);
-    // And only one whose plugin.json says "hands": true raises any.
-    hands_->Enable(usable && !p->dev && p->manifest.hands);
-    hands_->SetValue(p != nullptr && p->manifest.hands && p->hands);
-    unrestricted_->Enable(usable);
-    unrestricted_->SetValue(p != nullptr && p->unrestricted);
-    // Only one whose plugin.json says "locator": true sets it.
-    locator_->Enable(usable && !p->dev && p->manifest.locator);
-    locator_->SetValue(p != nullptr && p->manifest.locator && p->locator);
+    permissions_->Enable(p != nullptr && p->state != PluginHost::State::Broken);
+    const wxString summary = PluginPermissionsDialog::summary(host_, id);
+    if (summary_->GetLabel() != summary)
+    {
+        summary_->SetLabel(summary);
+        summary_->SetToolTip(summary);
+    }
     wxString reporting;
     if (p != nullptr && host_.reportLocatorBy() == p->manifest.id)
         reporting = utf8(subst(tr("Reports go from {0} until it stops"), {host_.reportLocator()}));

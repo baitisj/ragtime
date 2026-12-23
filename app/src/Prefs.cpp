@@ -739,6 +739,16 @@ void setPluginLocator(const std::string& id, bool locator)
     saveBool(pluginKey(id, "Locator").c_str(), locator);
 }
 
+bool pluginDeskRead(const std::string& id)
+{
+    return loadBool(pluginKey(id, "DeskRead").c_str(), false);
+}
+
+void setPluginDeskRead(const std::string& id, bool deskRead)
+{
+    saveBool(pluginKey(id, "DeskRead").c_str(), deskRead);
+}
+
 std::map<std::string, bool> pluginLayerChoices(const std::string& id)
 {
     // Layer ids have no spaces: one line of "+id" (ticked) and "-id"

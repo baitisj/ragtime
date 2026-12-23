@@ -11,6 +11,7 @@
 #include "ragtime/broadcast/BroadcastFiles.h"
 #include "ragtime/files/FileTraffic.h"
 #include "ragtime/gearbox/Gearbox.h"
+#include "ragtime/json/Json.h"
 #include "ragtime/session/SessionChat.h"
 #include "ragtime/session/SessionLog.h"
 
@@ -47,6 +48,8 @@ public:
     void tick(uint64_t now);
     bool action(const std::string& name, const std::string& value, uint64_t now);
     std::string snapshot(uint64_t now) const;
+    // What a plugin that may read the station gets (client::deskState).
+    ragtime::json::Value deskState(const std::vector<std::string>& sections, uint64_t now) const;
     // An inline picture's bytes as they stand, for the screen to decode
     // off the worker: "s:ID" one in the ragchew, "b:ID" one on D2G (either
     // still arriving, any first part of it the whole picture), or "p:PATH" a

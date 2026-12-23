@@ -261,6 +261,96 @@ std::string gearSnapshot(const gearbox::Gearshift& gearshift, bool autoWaiting)
     return out.str();
 }
 
+namespace
+{
+ragtime::json::Value orNull(std::optional<double> v, double scale = 10.0)
+{
+    return v ? ragtime::json::Value::of(std::round(*v * scale) / scale) : ragtime::json::Value::null();
+}
+
+ragtime::json::Value hzOrNull(uint64_t hz) { return hz != 0 ? ragtime::json::Value::of(hz) : ragtime::json::Value::null(); }
+
+ragtime::json::Value seconds(uint64_t ms) { return ms != 0 ? ragtime::json::Value::of(ms / 1000) : ragtime::json::Value::null(); }
+} // namespace
+
+ragtime::json::Value deskState(const Engines& e, const std::vector<std::string>& sections, const std::string& call,
+                      const std::string& locator, uint64_t now)
+{
+    ragtime::json::Value out = ragtime::json::Value::object();
+    for (const std::string& section : sections)
+    {
+        ragtime::json::Value v = ragtime::json::Value::object();
+        if (section == "station")
+        {
+            v.set("call", ragtime::json::Value::of(call));
+            v.set("locator", ragtime::json::Value::of(locator));
+        }
+        else if (section == "link")
+        {
+            v.set("ready", ragtime::json::Value::of(e.link.groupOpen()));
+            v.set("transmitting", ragtime::json::Value::of(e.link.ptt()));
+            v.set("busy", ragtime::json::Value::of(e.link.busy()));
+            v.set("paused", ragtime::json::Value::of(e.link.paused()));
+            v.set("narrow", ragtime::json::Value::of(e.link.settings().narrow));
+            v.set("mode", ragtime::json::Value::of(e.link.lastDataMode().empty() ? e.link.groupMode() : e.link.lastDataMode()));
+        }
+        else if (section == "rig")
+        {
+            if (e.rig == nullptr)
+            {
+                out.set(section, ragtime::json::Value::null());
+                continue;
+            }
+            const Rig& r = *e.rig;
+            v.set("dial_hz", hzOrNull(r.dialHz));
+            v.set("band", ragtime::json::Value::of(r.dialHz ? radio::bandOf(r.dialHz) : std::string()));
+            v.set("receive_only", ragtime::json::Value::of(r.receiveOnly));
+            v.set("receive_only_why", ragtime::json::Value::of(r.receiveOnlyWhy));
+            v.set("swr_tripped", ragtime::json::Value::of(r.swrTripped));
+            v.set("swr", orNull(r.swr));
+            v.set("auto_alc", ragtime::json::Value::of(r.autoAlc));
+            v.set("tx_level_db", orNull(r.txLevelDb));
+            v.set("has_tuner", ragtime::json::Value::of(r.hasTuner));
+        }
+        else if (section == "gear")
+        {
+            const std::optional<gearbox::Gear> current = e.autoWaiting ? std::nullopt : e.gearshift.current();
+            v.set("auto", ragtime::json::Value::of(e.gearshift.isAuto()));
+            v.set("mode", ragtime::json::Value::of(current ? current->mode : std::string()));
+            v.set("name", ragtime::json::Value::of(current ? current->name : std::string()));
+            v.set("bps", ragtime::json::Value::of(current ? (int64_t)std::lround(current->bitsPerSecond) : (int64_t)0));
+            v.set("path_snr_db", orNull(e.gearshift.pathSnr()));
+            v.set("snr_from", ragtime::json::Value::of(e.gearshift.snrFrom()));
+        }
+        else if (section == "stations")
+        {
+            ragtime::json::Value list = ragtime::json::Value::array();
+            for (const auto* st : e.stations.sorted(broadcast::Column::Heard, true, now))
+            {
+                ragtime::json::Value one = ragtime::json::Value::object();
+                one.set("call", ragtime::json::Value::of(st->call));
+                one.set("heard_s", seconds(st->lastHeardMs));
+                one.set("snr_db", orNull(st->snrDb));
+                one.set("locator", ragtime::json::Value::of(st->locator));
+                one.set("dial_hz", hzOrNull(st->dialHz));
+                one.set("band", ragtime::json::Value::of(st->dialHz ? radio::bandOf(st->dialHz) : std::string()));
+                list.push(std::move(one));
+            }
+            out.set(section, std::move(list));
+            continue;
+        }
+        else if (section == "ragchew")
+        {
+            v.set("active", ragtime::json::Value::of(e.session.active()));
+            v.set("peer", ragtime::json::Value::of(e.session.peer()));
+            v.set("status", ragtime::json::Value::of(e.session.strip(now).text));
+        }
+        else continue;
+        out.set(section, std::move(v));
+    }
+    return out;
+}
+
 std::vector<uint8_t> livePictureBytes(const files::SessionFiles& sessionFiles,
                                       const broadcast::BroadcastFiles& broadcastFiles, const std::string& key)
 {

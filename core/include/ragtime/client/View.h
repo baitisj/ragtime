@@ -17,6 +17,7 @@
 #include "ragtime/broadcast/Stations.h"
 #include "ragtime/files/FileTraffic.h"
 #include "ragtime/gearbox/Gearbox.h"
+#include "ragtime/json/Json.h"
 #include "ragtime/link/HostLink.h"
 #include "ragtime/session/SessionChat.h"
 
@@ -74,6 +75,14 @@ std::string rigSnapshot(const Rig& rig);
 std::string hotSnapshot(const std::string& text);
 std::string fileSnapshot(const Engines& e, uint64_t now);
 std::string gearSnapshot(const gearbox::Gearshift& gearshift, bool autoWaiting);
+
+// What a plugin that may read the station gets from state.get
+// (docs/PLUGINS.md, "Reading the station"): the sections named, each by
+// its name in plugin::deskSections(), with typed values, snake_case names
+// and times in Unix seconds, as the plugin API has them. "rig" is null
+// where there is no rig. call and locator are the operator's own.
+ragtime::json::Value deskState(const Engines& e, const std::vector<std::string>& sections, const std::string& call,
+                      const std::string& locator, uint64_t now);
 
 // The longest hot frequency list a phone is given or may send back.
 constexpr size_t MAX_HOT_LIST_BYTES = 32 * 1024;

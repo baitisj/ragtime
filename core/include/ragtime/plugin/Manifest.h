@@ -36,6 +36,9 @@ struct Manifest
     // It may set the locator reports go with, for this run ("locator": true;
     // docs/PLUGINS.md, "Where reports come from").
     bool locator = false;
+    // It may read the station's state with state.get ("desk": "read";
+    // docs/PLUGINS.md, "Reading the station"), once the operator ticks it.
+    bool deskRead = false;
 };
 
 // Reads plugin.json's text. False, with a reason for the operator in
