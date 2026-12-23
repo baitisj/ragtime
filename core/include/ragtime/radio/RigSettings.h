@@ -75,6 +75,14 @@ enum class LineState
     Off,
 };
 
+// The dial is read this often: always through rigctld (DialReader), and
+// with Hamlib unless Settings > Rig says otherwise, within these bounds. A
+// picked frequency is read back at once, so only a turn of the rig's own
+// knob waits this long to show.
+constexpr int POLL_SECONDS = 2;
+constexpr int POLL_MIN_SECONDS = 1;
+constexpr int POLL_MAX_SECONDS = 30;
+
 struct RigSettings
 {
     RigSource source = RigSource::None;
@@ -94,7 +102,7 @@ struct RigSettings
     LineState dtr = LineState::Default;
     LineState rts = LineState::Default;
     std::string backendConf;        // "civaddr=0x88 timeout=500"
-    int pollSeconds = 1;            // the dial is read this often
+    int pollSeconds = POLL_SECONDS; // the dial is read this often
 
     // Keying, Hamlib only, off by default.
     bool keyRig = false;
@@ -109,9 +117,6 @@ struct RigSettings
     // through Hamlib or rigctld, off by default.
     bool earFilters = false;
 };
-
-constexpr int POLL_MIN_SECONDS = 1;
-constexpr int POLL_MAX_SECONDS = 30;
 
 // The words kept in the settings file, and back. An unknown word reads as
 // the first value.

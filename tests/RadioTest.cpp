@@ -152,30 +152,48 @@ void dialReader()
     CHECK_EQ(dial.takeOutput(), std::string(""));
     dial.bytes("14105000\n", 9, t + 100);
     CHECK(dial.dialHz(t + 100) == std::optional<uint64_t>(14105000));
-    // Once a second after that.
-    dial.tick(t + 900);
+    // Every ASK_MS after that.
+    t += DialReader::ASK_MS;
+    dial.tick(t - 1);
     CHECK_EQ(dial.takeOutput(), std::string(""));
-    dial.tick(t + 1000);
+    dial.tick(t);
     CHECK_EQ(dial.takeOutput(), std::string("f\n"));
     // An answer in two pieces, with CR LF and a decimal part.
-    dial.bytes("7074", 4, t + 1100);
-    dial.bytes("500.000000\r\n", 12, t + 1100);
-    CHECK(dial.dialHz(t + 1100) == std::optional<uint64_t>(7074500));
+    dial.bytes("7074", 4, t + 100);
+    dial.bytes("500.000000\r\n", 12, t + 100);
+    CHECK(dial.dialHz(t + 100) == std::optional<uint64_t>(7074500));
 
     // An error leaves the reading as it was, and says so.
-    dial.tick(t + 2100);
+    const uint64_t read = t + 100;
+    t += DialReader::ASK_MS;
+    dial.tick(t);
     CHECK_EQ(dial.takeOutput(), std::string("f\n"));
-    dial.bytes("RPRT -11\n", 9, t + 2200);
+    dial.bytes("RPRT -11\n", 9, t + 100);
     CHECK_EQ(dial.problem(), std::string("rigctld answered RPRT -11"));
-    CHECK(dial.dialHz(t + 2200) == std::optional<uint64_t>(7074500));
+    CHECK(dial.dialHz(t + 100) == std::optional<uint64_t>(7074500));
 
-    // No answer: asked again after ANSWER_MS, and the reading goes stale.
-    dial.tick(t + 3200);
-    std::string asked = dial.takeOutput();
-    CHECK_EQ(asked, std::string("f\n"));
-    dial.tick(t + 1100 + DialReader::STALE_MS + 1);
-    CHECK(!dial.dialHz(t + 1100 + DialReader::STALE_MS + 1));
+    // No answer: the reading goes stale.
+    t += DialReader::ASK_MS;
+    dial.tick(t);
+    CHECK_EQ(dial.takeOutput(), std::string("f\n"));
+    dial.tick(read + DialReader::STALE_MS + 1);
+    CHECK(!dial.dialHz(read + DialReader::STALE_MS + 1));
     CHECK(!dial.problem().empty());
+
+    // One answer lost: asked again after ANSWER_MS, with the reading still
+    // standing, so sending isn't held for it.
+    t += 20000;
+    dial.tick(t);
+    dial.takeOutput();
+    say(dial, "7074500\n", t);
+    dial.tick(t + DialReader::ASK_MS);
+    CHECK_EQ(dial.takeOutput(), std::string("f\n"));
+    // A 250 ms timer finds it given up a tick late.
+    const uint64_t again = t + DialReader::ASK_MS + DialReader::ANSWER_MS + 250;
+    dial.tick(again);
+    CHECK_EQ(dial.takeOutput(), std::string("f\n"));
+    CHECK(dial.dialHz(again) == std::optional<uint64_t>(7074500));
+    CHECK(dial.problem().empty());
 
     // Keyed: no asking (no meters here), and the reading stands however
     // long the burst.
@@ -234,7 +252,7 @@ void vfoMode()
     CHECK_EQ(probe(dial, t + 60), std::string("f currVFO\n"));
     dial.bytes("14105000\n", 9, t + 100);
     CHECK(dial.dialHz(t + 100) == std::optional<uint64_t>(14105000));
-    dial.tick(t + 1100);
+    dial.tick(t + 60 + DialReader::ASK_MS);
     CHECK_EQ(dial.takeOutput(), std::string("f currVFO\n"));
     // Asked afresh on the next connection.
     dial.disconnected();
@@ -567,7 +585,7 @@ void filter()
         if (out == "+p DSP_IF_NOTCH_W\n") say(dial, "get_parm: DSP_IF_NOTCH_W\nRPRT -1\n", ms);
         all += out;
     }
-    // Every FILTER_MS, with the dial still once a second.
+    // Every FILTER_MS, with the dial still read.
     CHECK(modes >= 2 && modes <= 3);
     CHECK(all.find("+l PBT_IN\n") != std::string::npos);
     CHECK(dial.dialHz(t + 5000) == std::optional<uint64_t>(14105000));

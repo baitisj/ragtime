@@ -267,6 +267,31 @@ void tune()
     r.stop();
 }
 
+// What the operator asks wakes the rig's thread: it doesn't wait for the
+// next dial reading, 30 s off here, nor the S-meter's.
+void askedAtOnce()
+{
+    HamlibRig r;
+    radio::RigSettings s = dummy();
+    s.pollSeconds = radio::POLL_MAX_SECONDS;
+    r.start(s);
+    CHECK(waitFor(r, [](const HamlibRig::Status& st) { return st.open && st.hz && st.strengthReadings > 0; }));
+    // Let it go to sleep.
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    auto took = [&](const std::function<bool(const HamlibRig::Status&)>& ok) {
+        const auto from = std::chrono::steady_clock::now();
+        CHECK(waitFor(r, ok));
+        return std::chrono::steady_clock::now() - from;
+    };
+    r.setFrequency(7066000);
+    CHECK(took([](const HamlibRig::Status& st) { return st.tunes == 1 && st.hz && *st.hz == 7066000; }) <
+          std::chrono::milliseconds(1500));
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    r.startTuner();
+    CHECK(took([](const HamlibRig::Status& st) { return st.tunerStarts == 1; }) < std::chrono::milliseconds(1500));
+    r.stop();
+}
+
 void cantOpen()
 {
     HamlibRig r;
@@ -490,6 +515,7 @@ int main()
     filterWatch();
     tune();
     tuner();
+    askedAtOnce();
     cantOpen();
     flexAdvice();
 #ifndef _WIN32

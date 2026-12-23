@@ -484,7 +484,7 @@ struct HamlibRig::Shared
     bool tunerWrite = false;
     bool clearTrip = false;
     std::vector<std::pair<std::string, double>> pokes;   // tests on the dummy rig
-    int pollSeconds = 1;
+    int pollSeconds = radio::POLL_SECONDS;
     Status status;
     uint64_t retryAtMs = 0;     // when the next try to open is, while one waits
 
@@ -690,6 +690,9 @@ void HamlibRig::run()
         size_t i = nextMeter++ % meters.size();
         return i != swr ? i : nextMeter++ % meters.size();
     };
+
+    // The Ear is open, on a rig with some filter to read.
+    auto watchesFilter = [&]() { return filterWatch && (readsMode || readsPbtIn || readsPbtOut || readsNotch); };
 
     // Over 3:1: unkey, whoever keyed the rig, and turn its power to 0.
     auto tripped = [&](double swr) {
@@ -1137,8 +1140,7 @@ void HamlibRig::run()
                 });
             }
         }
-
-        else if (!tx && filterWatch && (readsMode || readsPbtIn || readsPbtOut || readsNotch) && now >= nextFilter)
+        else if (!tx && watchesFilter() && now >= nextFilter)
         {
             // The receive filter, for the Ear.
             nextFilter = now + FILTER_MS;
@@ -1268,14 +1270,16 @@ void HamlibRig::run()
         uint64_t until = rig == nullptr ? now + 250 : !tx ? nextPoll : meters.empty() ? now + 1000 : nextMeterMs;
         if (rig != nullptr && !tx && readsStrength)
             until = std::min(until, std::max(nextStrength, unkeyedMs + radio::NoiseFloor::SETTLE_MS));
-        if (rig != nullptr && !tx && filterWatch && (readsMode || readsPbtIn || readsPbtOut || readsNotch))
+        if (rig != nullptr && !tx && watchesFilter())
             until = std::min(until, nextFilter);
         std::unique_lock<std::mutex> lock(shared->mutex);
         shared->wake.wait_for(lock, std::chrono::milliseconds(until > now ? until - now : 1), [&]() {
+            // What the operator or the Ear asked, held while transmitting.
+            const bool asked = shared->tuneWrite || shared->tunerWrite || shared->filterWrite;
             return shared->stopping || (rig != nullptr && (shared->wantPtt && !trip.tripped()) != keyed)
                    || (shared->transmitting || keyed) != tx || shared->clearTrip || !shared->pokes.empty()
                    || shared->filterWatch != filterWatch
-                   || (rig != nullptr && shared->filterWrite && !(shared->transmitting || keyed));
+                   || (rig != nullptr && asked && !(shared->transmitting || keyed));
         });
     }
 

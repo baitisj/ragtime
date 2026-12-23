@@ -562,7 +562,7 @@ wxWindow* SettingsDialog::rigPage(wxNotebook* book, const StationPrefs& prefs)
     noRig_ = new wxRadioButton(page, wxID_ANY, _("No rig: Ragtime doesn't know the band"), wxDefaultPosition,
                                wxDefaultSize, wxRB_GROUP);
     useRigctld_ = new wxRadioButton(page, wxID_ANY, _("Read the dial from rigctld, already running"));
-    useRigctld_->SetToolTip(_("Once a second Ragtime asks rigctld the radio's frequency, and while data2g-host "
+    useRigctld_->SetToolTip(_("Every 2 seconds Ragtime asks rigctld the radio's frequency, and while data2g-host "
                             "transmits the rig's ALC, SWR and power. It never keys the radio, and changes its "
                             "frequency only when you pick one on the dial, since rigctld is often shared (fldigi). "
                             "Ragtime never starts rigctld: you run it."));
