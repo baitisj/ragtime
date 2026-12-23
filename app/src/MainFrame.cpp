@@ -765,6 +765,7 @@ void MainFrame::buildMenus()
                 line += PluginHost::stateName(p->state);
                 if (p->dev) line += ", given with --plugin";
                 if (p->unrestricted) line += ", airtime unrestricted";
+                if (p->manifest.deskRead && p->deskRead) line += ", reads the station";
                 if (plugins_->reportLocatorBy() == p->manifest.id) line += ", reporting from " + plugins_->reportLocator();
                 if (!p->problem.empty()) line += colon() + p->problem;
                 facts.plugins.push_back(line);
@@ -5163,7 +5164,7 @@ void MainFrame::showPhones()
     dialog.ShowModal();
 }
 
-std::string MainFrame::deskSnapshot(uint64_t now)
+client::Rig MainFrame::deskRig()
 {
     client::Rig rig;
     if (std::optional<uint64_t> hz = rig_->dialHz()) rig.dialHz = *hz;
@@ -5177,6 +5178,12 @@ std::string MainFrame::deskSnapshot(uint64_t now)
     if (const auto& last = rig_->meters().last()) rig.swr = last->swrPeak;
     rig.autoAlc = autoAlc_.enabled();
     rig.txLevelDb = link_.txPower();
+    return rig;
+}
+
+std::string MainFrame::deskSnapshot(uint64_t now)
+{
+    const client::Rig rig = deskRig();
     const std::optional<std::string> hot = dialMenu_->text();
     return client::snapshot({link_, chat_, session_, stations_, sessionFiles_, broadcastFiles_, fileTraffic_, history_,
                              gearshift_, sessionFileLines_, false, &rig, hot ? &*hot : nullptr},
@@ -6338,6 +6345,15 @@ void MainFrame::setupPlugins()
         }
     };
     h.appsChanged = [this]() { pluginAppsChanged(); };
+    // state.get from a plugin the operator lets read the station
+    // (docs/PLUGINS.md, "Reading the station"): what the desk shows, typed.
+    h.deskState = [this](const std::vector<std::string>& sections) {
+        const client::Rig rig = deskRig();
+        return client::deskState({link_, chat_, session_, stations_, sessionFiles_, broadcastFiles_, fileTraffic_,
+                                  history_, gearshift_, sessionFileLines_, false, &rig, nullptr},
+                                 sections, protocol::normalCallsign(prefs_.callsign), prefs_.locator,
+                                 HostConnection::nowMs());
+    };
     h.reportLocatorChanged = [this](const std::string& locator, const std::string& by) {
         // Said in the Broadcast tab, so a locator not the operator's own
         // never goes unseen.

@@ -25,6 +25,7 @@
 #include "ragtime/broadcast/Stations.h"
 #include "ragtime/broadcast/WatchList.h"
 #include "ragtime/client/Wire.h"
+#include "ragtime/client/View.h"
 #include "ragtime/deck/Meters.h"
 #include "ragtime/ear/FilterControl.h"
 #include "ragtime/files/FileRows.h"
@@ -251,6 +252,8 @@ private:
     void applySeat();
     void showPhones();
     std::string deskSnapshot(uint64_t now) override;
+    // The rig as the desk shows it, for the snapshot and for plugins.
+    ragtime::client::Rig deskRig();
     bool deskAction(const std::string& name, const std::string& value, uint64_t now, std::string& error) override;
     std::vector<uint8_t> deskLiveBytes(const std::string& key) override;
     std::string deskUploadFolder() override;

@@ -9983,3 +9983,59 @@ msgstr "Das Funkgerät antwortet nicht mehr: {0}"
 #: rig/src/HamlibRig.cpp:1114
 msgid "Reading the dial failed: {0}"
 msgstr "Lesen der Skala fehlgeschlagen: {0}"
+
+#: app/src/PluginsDialog.cpp:121
+msgid "Permissions..."
+msgstr "Berechtigungen..."
+
+#: app/src/PluginsDialog.cpp:122
+msgid ""
+"What it may do beyond chat: send on the air, seal, raise hands, read the "
+"station"
+msgstr ""
+"Was es über den Chat hinaus darf: senden, versiegeln, Hände heben, die "
+"Station lesen"
+
+#: app/src/PluginPermissionsDialog.cpp:24
+msgid "May read the station"
+msgstr "Darf die Station lesen"
+
+#: app/src/PluginPermissionsDialog.cpp:39
+msgid "Listens only"
+msgstr "Hört nur zu"
+
+#: app/src/PluginPermissionsDialog.cpp:51
+msgid "Permissions for {0}"
+msgstr "Berechtigungen für {0}"
+
+#: app/src/PluginPermissionsDialog.cpp:56
+msgid ""
+"What {0} may do beyond chat. A greyed line is one its plugin.json doesn't "
+"ask for."
+msgstr ""
+"Was {0} über den Chat hinaus darf. Eine ausgegraute Zeile ist etwas, worum"
+" seine plugin.json nicht bittet."
+
+#: app/src/PluginPermissionsDialog.cpp:62
+msgid "Its plugin.json doesn't ask for this"
+msgstr "Seine plugin.json bittet nicht darum"
+
+#: app/src/PluginPermissionsDialog.cpp:73
+msgid "On D2G"
+msgstr "Auf D2G"
+
+#: app/src/PluginPermissionsDialog.cpp:87
+msgid "The station"
+msgstr "Die Station"
+
+#: app/src/PluginPermissionsDialog.cpp:90
+msgid ""
+"A plugin that asks for it may read what the station shows: the dial and "
+"band, the gear, Pause and receive only, the ragchew, and the stations "
+"heard. It only reads: it can't change the frequency, the gear or anything "
+"else. Off by default"
+msgstr ""
+"Ein Plugin, das darum bittet, darf lesen, was die Station zeigt: Skala und"
+" Band, den Gang, Pause und Nur Empfang, den Ragchew und die gehörten "
+"Stationen. Es liest nur: Frequenz, Gang und alles andere kann es nicht "
+"ändern. Standardmäßig aus"

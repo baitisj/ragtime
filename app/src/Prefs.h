@@ -245,6 +245,10 @@ void setPluginUnrestricted(const std::string& id, bool unrestricted);
 // with, for one run (off by default). The locator it sets is never saved.
 bool pluginLocator(const std::string& id);
 void setPluginLocator(const std::string& id, bool locator);
+// May read the station (state.get), when its plugin.json asks: off until
+// the operator ticks it in its Permissions window.
+bool pluginDeskRead(const std::string& id);
+void setPluginDeskRead(const std::string& id, bool deskRead);
 // The plugin's layers on Globus the operator ticked (true) or unticked
 // (false) in the Layers list, by layer id: the choice lasts across
 // restarts, whatever the plugin's own visible says.

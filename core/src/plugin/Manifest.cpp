@@ -157,6 +157,16 @@ bool parseManifest(const std::string& text, Manifest& out, std::string& error)
         }
         m.locator = locator->boolean;
     }
+    if (const json::Value* desk = v.member("desk"))
+    {
+        // Only "read" for now: operating the desk is not a plugin's to ask.
+        if (!desk->isString() || desk->string != "read")
+        {
+            error = "plugin.json's \"desk\" must be \"read\"";
+            return false;
+        }
+        m.deskRead = true;
+    }
     out = std::move(m);
     return true;
 }

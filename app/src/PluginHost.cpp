@@ -229,6 +229,7 @@ void PluginHost::scan()
             // (for that run).
             p->unrestricted = !dev && pluginUnrestricted(p->manifest.id);
             p->locator = dev || pluginLocator(p->manifest.id);
+            p->deskRead = dev || pluginDeskRead(p->manifest.id);
             p->state = p->on ? State::Waiting : State::Off;
         }
         plugins_.push_back(std::move(p));
@@ -335,6 +336,16 @@ void PluginHost::setLocator(const std::string& id, bool locator)
     if (hooks_.changed) hooks_.changed();
 }
 
+void PluginHost::setDeskRead(const std::string& id, bool deskRead)
+{
+    Plugin* p = find(id);
+    if (p == nullptr) return;
+    p->deskRead = deskRead;
+    if (!p->dev) setPluginDeskRead(id, deskRead);
+    if (p->link) p->link->setDeskRead(deskRead);
+    if (hooks_.changed) hooks_.changed();
+}
+
 void PluginHost::setReportLocator(const Plugin& p, const std::string& locator)
 {
     if (locator.empty() && reportBy_ != p.manifest.id) return;
@@ -383,6 +394,10 @@ plugin::Link::Callbacks PluginHost::callbacksFor(Plugin& p)
         if (!pp->locator) return std::string("not_allowed");
         setReportLocator(*pp, locator);
         return std::string();
+    };
+    cb.deskState = [this, pp](const std::vector<std::string>& sections) {
+        if (!pp->deskRead || !hooks_.deskState) return json::Value::object();
+        return hooks_.deskState(sections);
     };
     cb.chatNote = [this, pp](const std::string& tab, const std::string& text, const std::string& call) {
         if (hooks_.chatNote) hooks_.chatNote(tab, text, call, pp->manifest.name);
@@ -468,6 +483,7 @@ void PluginHost::start(Plugin& p, const std::string& why)
     p.link->setHands(p.hands);
     p.link->setUnrestricted(p.unrestricted);
     p.link->setLocatorOverride(p.locator);
+    p.link->setDeskRead(p.deskRead);
     p.process = new PluginProcess(this);
     p.pid = wxExecute(argv.data(), wxEXEC_ASYNC | wxEXEC_HIDE_CONSOLE, p.process, &env);
     if (p.pid <= 0)

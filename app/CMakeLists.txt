@@ -68,6 +68,7 @@ add_executable(ragtime WIN32
     src/SealBadge.cpp
     src/PluginHost.cpp
     src/PluginsDialog.cpp
+    src/PluginPermissionsDialog.cpp
     src/PluginCards.cpp
     src/PluginTabs.cpp
     src/TabBook.cpp

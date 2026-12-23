@@ -78,6 +78,7 @@ Result:
 | `seals` | boolean | Whether it may send sealed (Sealed sends, below): its manifest asks for seals and the operator lets it |
 | `hands` | boolean | Whether it may use Hands (Hands, below): its manifest asks for them and the operator lets it |
 | `locator_override` | boolean | Whether it may set the locator reports go with (Where reports come from, below): its manifest asks and the operator lets it |
+| `desk_read` | boolean | Whether it may read the station with `state.get` (Reading the station, below): its manifest asks and the operator lets it |
 | `report_locator` | string | The locator PSKReporter reports go with for now, when a plugin has set one; empty when they go with `locator` |
 | `tabs` | boolean | Whether this Ragtime shows plugins' tabs (Tabs, below). A Ragtime without them leaves it out |
 | `cards` | boolean | Whether this Ragtime shows cards in chat (`chat.card`, below). A Ragtime without them leaves it out |
@@ -214,7 +215,7 @@ figures, which the operator may change in Settings > Plugins:
 | Share of a ragchew while a file moves | at most half |
 | Messages waiting | 8 |
 
-**Unrestrict airtime**, a box per plugin in Settings > Plugins, off by
+**Unrestrict airtime**, a box in each plugin's Permissions window (Settings > Plugins), off by
 default, lifts the first two rows for that plugin: no airtime budget,
 and no gap between bursts nobody asked for. Ticking it asks the
 operator first, since such a plugin can keep the channel busy for
@@ -315,7 +316,7 @@ whose sealed messages it lists),
 and each repair round is more. So:
 
 - Only a plugin whose manifest says `"seals": true` may seal, and the
-  operator can untick May seal for it in Settings > Plugins. `hello`'s
+  operator can untick May seal in its Permissions window in Settings > Plugins. `hello`'s
   result and `limits` say whether it may; a sealed send that may not is
   rejected (`no_seals`).
 - A seal goes a minute after this station's last item (chat, files or
@@ -426,7 +427,7 @@ it) or `not_sent`.
 
 **Permission.** Only a plugin whose manifest says `"hands": true` may
 use Hands, and the operator can untick May raise hands for it in
-Settings > Plugins (ticked when the manifest asks). `hello`'s result and
+its Permissions window in Settings > Plugins (ticked when the manifest asks). `hello`'s result and
 `limits` say whether it may.
 
 ## Hearing: `message`
@@ -481,8 +482,9 @@ the same object at any time.
 | `budget.unrestricted` | boolean, optional | `true` while the operator has ticked Unrestrict airtime for this plugin (The airtime budget, above); missing otherwise |
 | `budget.bytes_per_s` | number, optional | Bytes a second on D2G at the gear in use, from the mode's airtime: what a plugin can weigh a long send by (Telautograph answers a request by itself under 10 s of it). A burst's own cost is on top, so a short send takes longer than this says. Missing when no mode is known |
 
-`limits` is a notification with a new `max_data`, `seals`, `hands` and
-`locator_override`, as `hello`'s result gives them, when any changes.
+`limits` is a notification with a new `max_data`, `seals`, `hands`,
+`locator_override` and `desk_read`, as `hello`'s result gives them, when
+any changes.
 
 ## This station: `station`
 
@@ -510,8 +512,8 @@ So that a plugin can't leave Ragtime saying the wrong place, the
 locator it sets:
 
 - is only for a plugin whose plugin.json says `"locator": true`, and
-  only once the operator ticks **May set the reporting locator** for it
-  in Settings > Plugins (off by default);
+  only once the operator ticks **May set the reporting locator** in its
+  Permissions window in Settings > Plugins (off by default);
 - lives in memory only: it is never saved, Settings > Station keeps the
   operator's own locator, and it goes when the plugin stops (or
   restarts, or is switched off), when the operator unticks the box, and
@@ -1152,6 +1154,37 @@ right, up, out, sun, pointer, held, ms)`, answering its ops checked.
   answer, and ends the process if it is still there 3 s later. A plugin
   whose stdin closes without a `shutdown` exits too.
 
+## Reading the station: `state.get`
+
+A plugin may read what the station shows, the way the operator sees it
+in the window: the dial, the gear, whether sending is paused, the
+ragchew and the stations heard. It only reads: nothing here changes the
+frequency, the gear, Pause or anything else.
+
+    > {"jsonrpc":"2.0","id":11,"method":"state.get","params":{"sections":["rig","gear"]}}
+    < {"jsonrpc":"2.0","id":11,"result":{"rig":{"dial_hz":7110000,"band":"40 m","receive_only":false, ...},"gear":{"auto":true,"mode":"cpm-4","name":"E2C", ...}}}
+
+`sections` names the parts wanted, in any order; leave it out for all of
+them. A name that isn't one of these gets `-32602`.
+
+| Section | Holds |
+| --- | --- |
+| `station` | `call` and `locator`: the operator's own, as `hello` gives them |
+| `link` | `ready` (D2G's group is open), `transmitting`, `busy` (the channel is busy), `paused` (Pause sending), `narrow` (500 Hz modes only), `mode` (the Data2G mode heard or sent last) |
+| `rig` | `dial_hz` (null while the dial isn't read), `band`, `receive_only` and `receive_only_why`, `swr_tripped`, `swr` (the last burst's peak, or null), `auto_alc`, `tx_level_db` (or null), `has_tuner`. `rig` itself is null on a Ragtime with no rig |
+| `gear` | `auto`, `mode` (Data2G's name), `name` (the short name, `"E2C"`), `bps`, `path_snr_db` (or null) and `snr_from` (whose reports set it) |
+| `stations` | A list, newest first: `call`, `heard_s` (Unix seconds), `snr_db` (or null), `locator`, `dial_hz` and `band` where the dial was read when it was heard |
+| `ragchew` | `active`, `peer` and `status`, the line the Session tab shows |
+
+Names are snake_case and times Unix seconds, as everywhere in this API.
+Ask again for news: nothing is pushed.
+
+Only a plugin whose plugin.json says `"desk": "read"` may read the
+station, and only once the operator ticks **May read the station** in
+its Permissions window (off by default). Otherwise it gets `-32005`,
+whose message says which. `hello`'s result and `limits` say whether it
+may (`desk_read`).
+
 ## Errors
 
 JSON-RPC's own codes for malformed messages, and a few of Ragtime's:
@@ -1165,6 +1198,7 @@ JSON-RPC's own codes for malformed messages, and a few of Ragtime's:
 | `-32002` | `hello` hasn't been answered yet |
 | `-32003` | An API version Ragtime doesn't speak |
 | `-32004` | An app number the manifest doesn't name |
+| `-32005` | Not allowed: its manifest doesn't ask, or the operator hasn't ticked it (`state.get`) |
 
 A plugin that writes something other than JSON-RPC to stdout gets one
 `-32700` notice in its log and the line is dropped; ten in a minute and
@@ -1205,6 +1239,7 @@ each one in Settings > Plugins. A new one starts switched off.
 | `seals` | `true` if it sends some messages sealed (Sealed sends). Optional, default `false`: a sealed send from a plugin without it is refused |
 | `hands` | `true` if it opens or answers Hand windows (Hands). Optional, default `false`: a window or a Hand from a plugin without it is refused |
 | `locator` | `true` if it sets the locator reports go with (Where reports come from). Optional, default `false`: a plugin without it is refused |
+| `desk` | `"read"` if it reads the station with `state.get` (Reading the station). Optional: a plugin without it is refused. No other value is taken |
 
 Settings > Plugins' **Install plugin...** takes a plugin's `plugin.json`,
 or a zip holding the plugin (at its top, or in the one folder there),
@@ -1312,7 +1347,7 @@ The handlers, each a decorator (several may share one event):
 | `on_notice_opened` | a `Message` as `on_message` gives, with `ours` | `notice.opened`: show what the notice is about |
 | `on_card_clicked` | `tab`, `id`, `button` (`""` for the picture) | `card.clicked` |
 | `on_station` | `call`, `locator` (and `report_locator` has been set) | `station` |
-| `on_limits` | the new `max_data` (and `seals`, `hands` and `locator_override` have been set) | `limits` |
+| `on_limits` | the new `max_data` (and `seals`, `hands`, `locator_override` and `desk_read` have been set) | `limits` |
 | `on_hand` | a `Hand`: `sender` (None when only `hash` came), `hash`, `value`, `snr`, `channel`, `late_ms`, `round`, and `outgoing`, the send whose window it was | `hands.heard` |
 | `on_hands_end` | the `Outgoing` whose window ended, with `hands_outcome`, `hands_heard` and `hands_short_ms` | `hands.end` |
 | `on_hand_raised` | a `RaisedHand` (below), once it is done | `hands.raised`, or a refusal |
@@ -1349,7 +1384,9 @@ height)`, drawn on as `on_paint`'s is; `buttons` a list of `(id,
 label)`; `has_cards` says whether this Ragtime shows them),
 `request_call(call, why, on_result)`,
 `set_report_locator(locator, on_result)` (None for the operator's own;
-`on_result` gets `(set, reason)`), `operator_active()`, `get_transport(on_result)`, and `request(method,
+`on_result` gets `(set, reason)`), `get_state(sections, on_result,
+on_error)` (a dict of the sections; `on_error` gets `-32005` until the
+operator lets it), `operator_active()`, `get_transport(on_result)`, and `request(method,
 params, on_result, on_error)` and `notify(method, params)` for anything
 else.
 
@@ -1455,7 +1492,9 @@ alone), `lose_next` (the pair misses
 the next messages; a sealed one reaches it repaired at its seal), `ping`
 and `shutdown`. `FakeRagtime(seals=True)` lets the plugin seal.
 `FakeRagtime(locator_override=True)` lets it set the locator reports go
-with (`set_locator_override`; `report_locator` is what it set), and
+with (`set_locator_override`; `report_locator` is what it set),
+`FakeRagtime(desk_read=True, desk={...})` lets it read the station from
+the sections given (`set_desk_read`), and
 `FakeRagtime(unrestricted=True)` plays Unrestrict airtime ticked
 (`set_unrestricted`). `FakeRagtime(hands=True)` lets it use Hands (`set_hands`; `hands_here=False`
 plays a host without them): a window goes alone, one at a time, and

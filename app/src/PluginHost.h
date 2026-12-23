@@ -74,6 +74,9 @@ public:
         // The locator reports go with changed: a plugin set one for this
         // run (`by`, its name), or it went back to the operator's own ("").
         std::function<void(const std::string& locator, const std::string& by)> reportLocatorChanged;
+        // state.get from a plugin that may read the station: the sections
+        // asked for (client::deskState).
+        std::function<ragtime::json::Value(const std::vector<std::string>& sections)> deskState;
     };
 
     enum class State
@@ -101,6 +104,7 @@ public:
         bool hands = true;              // may use Hands, when its manifest asks to
         bool unrestricted = false;      // sends with no airtime budget
         bool locator = false;           // may set the locator reports go with, when its manifest asks to
+        bool deskRead = false;          // may read the station, when its manifest asks to (off by default)
         State state = State::Off;
         std::string problem;
         std::deque<std::string> log;    // the last LOG_LINES of stderr
@@ -141,6 +145,7 @@ public:
     void setHands(const std::string& id, bool hands);
     void setUnrestricted(const std::string& id, bool unrestricted);
     void setLocator(const std::string& id, bool locator);
+    void setDeskRead(const std::string& id, bool deskRead);
 
     // The locator reports go with for now, set by a plugin with
     // station.report_locator (docs/PLUGINS.md, "Where reports come from"),

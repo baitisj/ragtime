@@ -214,4 +214,11 @@ std::string Station::snapshot(uint64_t now) const
     return client::snapshot({link_, broadcast_, session_, stations_, sessionFiles_, broadcastFiles_, fileTraffic_,
                              fileHistory_, gearshift_, sessionFileLines_, autoWaiting(), nullptr}, now);
 }
+
+ragtime::json::Value Station::deskState(const std::vector<std::string>& sections, uint64_t now) const
+{
+    return client::deskState({link_, broadcast_, session_, stations_, sessionFiles_, broadcastFiles_, fileTraffic_,
+                              fileHistory_, gearshift_, sessionFileLines_, autoWaiting(), nullptr},
+                             sections, broadcast_.settings().callsign, broadcast_.settings().locator, now);
+}
 } // namespace ragtime::client
