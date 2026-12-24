@@ -1,6 +1,6 @@
 // DialReader: Ragtime's side of a conversation with rigctld (Hamlib's rig
 // daemon, localhost:4532 by default), with no sockets. It reads the
-// radio's dial frequency once a second, and while data2g-host transmits
+// radio's dial frequency every ASK_MS, and while data2g-host transmits
 // the rig's transmit meters, and that is all it asks on its own: the radio
 // is the source of truth, and the operator's rigctld is often shared with
 // other programs (fldigi), so Ragtime sets nothing unasked.
@@ -11,7 +11,7 @@
 // (a VFO name sent to a rigctld without --vfo would be read as more
 // commands). A rigctld too old to know \chk_vfo answers with an RPRT and
 // gets no VFO names. Then it asks each meter once, to learn which this rig
-// reports, and from then on "f" (get frequency) once a second. rigctld
+// reports, and from then on "f" (get frequency) every ASK_MS. rigctld
 // answers "f" with the frequency in Hz on a line of its own, or "RPRT -n"
 // for an error.
 //
@@ -80,6 +80,7 @@
 
 #include "ragtime/radio/Noise.h"
 #include "ragtime/radio/RigFilter.h"
+#include "ragtime/radio/RigSettings.h"
 #include "ragtime/radio/TxMeters.h"
 
 namespace ragtime
@@ -90,12 +91,14 @@ namespace radio
 class DialReader
 {
 public:
-    // Asked this often.
-    static constexpr uint64_t ASK_MS = 1000;
+    // The dial is asked this often.
+    static constexpr uint64_t ASK_MS = POLL_SECONDS * 1000;
     // An answer not back in this long: asked again.
     static constexpr uint64_t ANSWER_MS = 3000;
-    // A reading older than this (keyed time aside) is no longer known.
-    static constexpr uint64_t STALE_MS = 5000;
+    // A reading older than this (keyed time aside) is no longer known. Room
+    // for one question given up and the next answered: without the dial,
+    // sending stops where only the US data segments are allowed.
+    static constexpr uint64_t STALE_MS = ASK_MS + ANSWER_MS + 1000;
     // While keyed, a meter is asked this long after the last answer.
     static constexpr uint64_t METER_MS = 250;
     // Between bursts, the S-meter this often, and not this soon after one.
@@ -229,6 +232,12 @@ private:
     };
 
     void askNext(uint64_t nowMs);
+    // Writes a question, or a setting, and waits for its answer.
+    void ask(Ask what, const std::string& line, uint64_t nowMs);
+    // "f", or "f currVFO" for a rigctld started with --vfo; then the rest.
+    std::string command(const char* name, const std::string& rest = std::string()) const;
+    // An answered setting: its problem, or none.
+    void settled(std::string& problem, const std::string& asked, const std::string& line, int code);
     void askMeter(int meter, uint64_t nowMs);
     bool askable(int meter) const;
     bool transmitMeter(int meter) const
@@ -256,8 +265,7 @@ private:
     Vfo vfo_ = Vfo::Asking;
     Ask asking_ = Ask::None;
     uint64_t askedMs_ = 0;          // the question out
-    uint64_t freqAskedMs_ = 0;      // the last "f"
-    bool freqAsked_ = false;
+    uint64_t freqDueMs_ = 0;        // the next "f"; 0 at once
     uint64_t meterDueMs_ = 0;
     uint64_t strengthDueMs_ = 0;
     uint64_t unkeyedMs_ = 0;

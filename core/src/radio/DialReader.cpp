@@ -96,7 +96,7 @@ void DialReader::connected(uint64_t nowMs)
     readings_.clear();
     strength_.clear();
     strengthDueMs_ = 0;
-    freqAsked_ = false;
+    freqDueMs_ = 0;
     answering_ = -1;
     for (int m = 0; m < METERS; m++)
     {
@@ -122,9 +122,7 @@ void DialReader::connected(uint64_t nowMs)
     // First: was rigctld started with --vfo? Asked even while keyed, as
     // it touches nothing but rigctld itself.
     vfo_ = Vfo::Asking;
-    out_ += "\\chk_vfo\n";
-    asking_ = Ask::Vfo;
-    askedMs_ = nowMs;
+    ask(Ask::Vfo, "\\chk_vfo", nowMs);
 }
 
 void DialReader::disconnected()
@@ -183,22 +181,32 @@ int DialReader::pickMeter()
     return swr;
 }
 
+std::string DialReader::command(const char* name, const std::string& rest) const
+{
+    return std::string(name) + (vfo_ == Vfo::Yes ? " currVFO" : "") + (rest.empty() ? "" : " " + rest);
+}
+
+void DialReader::ask(Ask what, const std::string& line, uint64_t nowMs)
+{
+    out_ += line + "\n";
+    asking_ = what;
+    askedMs_ = nowMs;
+}
+
 void DialReader::askMeter(int meter, uint64_t nowMs)
 {
-    // Questions only: "l" gets a level, "u" a function, and nothing here
-    // sets the radio.
-    // "p" a parameter, which names no VFO; "t" whether the rig is
-    // transmitting.
+    // Questions only: "l" gets a level, "u" a function, "t" whether the
+    // rig is transmitting, "p" a parameter, which names no VFO. Nothing
+    // here sets the radio.
+    std::string line;
     if (meter == (int)Meter::Ptt)
-        out_ += std::string("+t") + (vfo_ == Vfo::Yes ? " currVFO" : "") + "\n";
+        line = command("+t");
     else if (meter == (int)Meter::NotchWidth)
-        out_ += std::string("+p ") + LEVELS[meter] + "\n";
+        line = std::string("+p ") + LEVELS[meter];
     else
-        out_ += std::string(meter == (int)Meter::NotchOn ? "+u " : "+l ") + (vfo_ == Vfo::Yes ? "currVFO " : "") +
-                LEVELS[meter] + "\n";
-    asking_ = Ask::Meter;
+        line = command(meter == (int)Meter::NotchOn ? "+u" : "+l", LEVELS[meter]);
+    ask(Ask::Meter, line, nowMs);
     askedMeter_ = meter;
-    askedMs_ = nowMs;
     if (meter == (int)Meter::Strength) strengthDueMs_ = nowMs + STRENGTH_MS;
 }
 
@@ -227,19 +235,15 @@ void DialReader::askNext(uint64_t nowMs)
     if (!opsAsked_)
     {
         opsAsked_ = true;
-        out_ += vfo_ == Vfo::Yes ? "G currVFO ?\n" : "G ?\n";
-        asking_ = Ask::Ops;
-        askedMs_ = nowMs;
+        ask(Ask::Ops, command("G", "?"), nowMs);
         return;
     }
     // A frequency the operator picked, never while keyed (above).
     if (tuneWrite_)
     {
-        tuneLine_ = std::string("F ") + (vfo_ == Vfo::Yes ? "currVFO " : "") + std::to_string(*tuneWrite_);
+        tuneLine_ = command("F", std::to_string(*tuneWrite_));
         tuneWrite_.reset();
-        out_ += tuneLine_ + "\n";
-        asking_ = Ask::Tune;
-        askedMs_ = nowMs;
+        ask(Ask::Tune, tuneLine_, nowMs);
         tunes_++;
         return;
     }
@@ -247,36 +251,31 @@ void DialReader::askNext(uint64_t nowMs)
     // while keyed (above).
     if (tunerWrite_)
     {
-        tunerLine_ = std::string("G ") + (vfo_ == Vfo::Yes ? "currVFO " : "") + "TUNE";
+        tunerLine_ = command("G", "TUNE");
         tunerWrite_ = false;
-        out_ += tunerLine_ + "\n";
-        asking_ = Ask::Tuner;
-        askedMs_ = nowMs;
+        ask(Ask::Tuner, tunerLine_, nowMs);
         tunerStarts_++;
         version_++;
         return;
     }
     // A filter setting from the Ear, never while keyed (above).
     if (writeFilter(nowMs)) return;
-    if (freqAsked_ && nowMs < freqAskedMs_ + ASK_MS)
+    if (nowMs >= freqDueMs_)
     {
-        // The band's noise, between dial readings, once the receiver has
-        // settled after a burst.
-        int strength = (int)Meter::Strength;
-        if (askable(strength) && nowMs >= strengthDueMs_ && nowMs >= unkeyedMs_ + SETTLE_MS)
-        {
-            askMeter(strength, nowMs);
-            return;
-        }
-        // The filter, while the Ear is open.
-        askFilter(nowMs);
+        freqDueMs_ = nowMs + ASK_MS;
+        ask(Ask::Freq, command("f"), nowMs);
         return;
     }
-    // Frequency queries only.
-    out_ += vfo_ == Vfo::Yes ? "f currVFO\n" : "f\n";
-    asking_ = Ask::Freq;
-    askedMs_ = freqAskedMs_ = nowMs;
-    freqAsked_ = true;
+    // Between dial readings, the band's noise, once the receiver has
+    // settled after a burst.
+    int strength = (int)Meter::Strength;
+    if (askable(strength) && nowMs >= strengthDueMs_ && nowMs >= unkeyedMs_ + SETTLE_MS)
+    {
+        askMeter(strength, nowMs);
+        return;
+    }
+    // Then the filter, while the Ear is open.
+    askFilter(nowMs);
 }
 
 bool DialReader::askFilter(uint64_t nowMs)
@@ -289,9 +288,7 @@ bool DialReader::askFilter(uint64_t nowMs)
         {
             if (modeDropped_) continue;
             // Questions only: "m" gets the mode, and nothing here sets it.
-            out_ += vfo_ == Vfo::Yes ? "+m currVFO\n" : "+m\n";
-            asking_ = Ask::Mode;
-            askedMs_ = nowMs;
+            ask(Ask::Mode, command("+m"), nowMs);
             modeName_.clear();
             return true;
         }
@@ -371,7 +368,6 @@ void DialReader::queueFilter()
         // not be taken for what the rig already has).
         const RigFilter& f = *filterWrite_;
         const std::optional<RigFilter>& had = sent_ ? sent_ : filter_;
-        const std::string vfo = vfo_ == Vfo::Yes ? "currVFO " : "";
         auto number = [](double v) {
             std::ostringstream out;
             out.imbue(std::locale::classic());
@@ -382,7 +378,7 @@ void DialReader::queueFilter()
         };
         if (!f.mode.empty() && f.widthHz > 0 &&
             (!had || had->mode != f.mode || had->widthHz != f.widthHz))
-            setLines_.push_back("M " + vfo + f.mode + " " + std::to_string(f.widthHz));
+            setLines_.push_back(command("M", f.mode + " " + std::to_string(f.widthHz)));
         // The knobs too only when they differ: a notch moved alone turns no
         // knob (each turn sets the IC-7100's AGC swelling for seconds).
         // Within a step of the rig's 0 to 255 is the same.
@@ -391,12 +387,12 @@ void DialReader::queueFilter()
             return !was || std::fabs(*was - want) > 0.75 / 255.0;
         };
         if (f.pbtIn && differs(&RigFilter::pbtIn, *f.pbtIn))
-            setLines_.push_back("L " + vfo + "PBT_IN " + number(*f.pbtIn));
+            setLines_.push_back(command("L", "PBT_IN " + number(*f.pbtIn)));
         if (f.pbtOut && differs(&RigFilter::pbtOut, *f.pbtOut))
-            setLines_.push_back("L " + vfo + "PBT_OUT " + number(*f.pbtOut));
+            setLines_.push_back(command("L", "PBT_OUT " + number(*f.pbtOut)));
         // IF SHIFT, where there is no PBT: in Hz, the rig's steps its own.
         if (f.ifShiftHz && !f.pbtIn && !f.pbtOut && (!had || had->ifShiftHz != f.ifShiftHz))
-            setLines_.push_back("L " + vfo + "IF " + std::to_string(*f.ifShiftHz));
+            setLines_.push_back(command("L", "IF " + std::to_string(*f.ifShiftHz)));
         // The notch, each part only when it differs from what the rig said
         // last: moved before it goes on, and off before it moves, so it
         // never notches anywhere but where it is wanted.
@@ -405,10 +401,10 @@ void DialReader::queueFilter()
         const bool moves = f.notchRaw && differs(&RigFilter::notchRaw, *f.notchRaw);
         const bool movesHz = f.notchHz && (!had || !had->notchHz || std::abs(*had->notchHz - *f.notchHz) >= 10);
         const bool switches = f.notchOn && (!had || had->notchOn != f.notchOn);
-        const std::string raw = moves ? "L " + vfo + "NOTCHF_RAW " + number(*f.notchRaw)
-                                : movesHz ? "L " + vfo + "NOTCHF " + std::to_string(*f.notchHz)
+        const std::string raw = moves ? command("L", "NOTCHF_RAW " + number(*f.notchRaw))
+                                : movesHz ? command("L", "NOTCHF " + std::to_string(*f.notchHz))
                                           : "";
-        const std::string mn = switches ? "U " + vfo + "MN " + (*f.notchOn ? "1" : "0") : "";
+        const std::string mn = switches ? command("U", *f.notchOn ? "MN 1" : "MN 0") : "";
         // Its width with its position: the extra parameter, no VFO named.
         const bool widens = f.notchWidth && (!had || had->notchWidth != f.notchWidth);
         const std::string width =
@@ -446,9 +442,7 @@ bool DialReader::writeFilter(uint64_t nowMs)
     if (setLines_.empty()) return false;
     setLine_ = setLines_.front();
     setLines_.erase(setLines_.begin());
-    out_ += setLine_ + "\n";
-    asking_ = Ask::Set;
-    askedMs_ = nowMs;
+    ask(Ask::Set, setLine_, nowMs);
     if (setLines_.empty())
     {
         // Read back at once, while the Ear watches.
@@ -532,7 +526,7 @@ void DialReader::setKeyed(bool keyed, uint64_t nowMs)
     if (!keyed_)
     {
         if (hz_) readMs_ = nowMs;
-        freqAsked_ = false;
+        freqDueMs_ = 0;
         unkeyedMs_ = nowMs;
     }
     askNext(nowMs);
@@ -757,12 +751,7 @@ void DialReader::onLine(const std::string& line, uint64_t nowMs)
     // The tuner's start: said if refused.
     if (asking_ == Ask::Tuner && rprt(line, code))
     {
-        std::string problem = code != 0 ? subst(tr("rigctld refused {0}: {1}"), {tunerLine_, line}) : std::string();
-        if (problem != tunerProblem_)
-        {
-            tunerProblem_ = problem;
-            version_++;
-        }
+        settled(tunerProblem_, tunerLine_, line, code);
         answered(nowMs);
         return;
     }
@@ -770,13 +759,8 @@ void DialReader::onLine(const std::string& line, uint64_t nowMs)
     // A tune's answer: the dial read again at once, whatever it said.
     if (asking_ == Ask::Tune && rprt(line, code))
     {
-        std::string problem = code != 0 ? subst(tr("rigctld refused {0}: {1}"), {tuneLine_, line}) : std::string();
-        if (problem != tuneProblem_)
-        {
-            tuneProblem_ = problem;
-            version_++;
-        }
-        freqAsked_ = false;
+        settled(tuneProblem_, tuneLine_, line, code);
+        freqDueMs_ = 0;
         answered(nowMs);
         return;
     }
@@ -819,6 +803,14 @@ void DialReader::onLine(const std::string& line, uint64_t nowMs)
         }
         if (asking_ == Ask::Freq) answered(nowMs);
     }
+}
+
+void DialReader::settled(std::string& problem, const std::string& asked, const std::string& line, int code)
+{
+    std::string now = code != 0 ? subst(tr("rigctld refused {0}: {1}"), {asked, line}) : std::string();
+    if (now == problem) return;
+    problem = now;
+    version_++;
 }
 
 void DialReader::opsLine(const std::string& line, uint64_t nowMs)

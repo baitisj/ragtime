@@ -109,7 +109,9 @@ std::string RigConnection::describe() const
         if (connectedTo_ != address()) where = "rigctld " + address() + " (" + connectedTo_ + "): ";
         if (!reader_.problem().empty()) return where + reader_.problem();
         if (!dialHz()) return where + tr("connected, waiting for the frequency");
-        return where + tr("connected, reading the frequency once a second") + (vfoMode() ? " (--vfo)" : "");
+        return where + subst(tr("connected, reading the frequency every {0} s"),
+                             {std::to_string(ragtime::radio::POLL_SECONDS)})
+               + (vfoMode() ? " (--vfo)" : "");
     }
     if (reconnect_.waiting())
     {
