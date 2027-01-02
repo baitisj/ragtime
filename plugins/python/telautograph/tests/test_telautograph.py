@@ -587,7 +587,7 @@ class InTabs(unittest.TestCase):
             return [i["label"] for i in self.fake.asks[0].params["items"] if "label" in i]
 
         self.assertEqual(right_click(), ["Send now", "Lock", "Pin on Globus...", "Close the board",
-                                          "Use background...", "No background"])
+                                          "Map my location...", "Use background...", "No background"])
         self.fake.pick(None)
         self.fake.pump()
         self.assertFalse(board.locked)
@@ -748,7 +748,7 @@ class InTabsBackground(unittest.TestCase):
         popup = self.fake.asks[0]
         self.assertEqual(popup.kind, "popup")
         ids = [i.get("id") for i in popup.params["items"] if not i.get("separator")]
-        self.assertEqual(ids, ["send", "lock", "place", "close", "bg-use", "bg-none"])
+        self.assertEqual(ids, ["send", "lock", "place", "close", "bg-map", "bg-use", "bg-none"])
         self.fake.pick("bg-use")
         self.fake.pump()
         ask = self.fake.asks[0]
@@ -816,6 +816,190 @@ class InTabsBackground(unittest.TestCase):
         self.assertEqual(len(asks), 1)
         self.assertIn("couldn't be used", asks[0].text)
         self.assertIn("not a PNG", asks[0].text)
+
+    def _patch_map_fetch(self, fake_fetch):
+        import telautograph.map as mapmod
+        real = mapmod.fetch_board_map_png
+        mapmod.fetch_board_map_png = fake_fetch
+        return lambda: setattr(mapmod, "fetch_board_map_png", real)
+
+    def _map_path(self, grid):
+        import telautograph.map as mapmod
+        return os.path.join(self.images, mapmod.map_name(grid))
+
+    def test_the_map_my_location_form_and_the_map(self):
+        board, tab = self.open_board()
+        calls = []
+
+        import telautograph.map as mapmod
+
+        def fake_fetch(lat, lon, radius_km, grid, cache_dir, out_folder=None):
+            calls.append((lat, lon, radius_km, grid))
+            target = os.path.join(self.images, mapmod.map_name(grid))
+            with open(target, "wb") as f:
+                f.write(_png(8, 8, (30, 120, 40)))
+            return target
+
+        restore = self._patch_map_fetch(fake_fetch)
+        try:
+            self.fake.pointer(tab, "down", 400, 400, button="right")
+            self.fake.pump()
+            self.fake.pick("bg-map")
+            self.fake.pump()
+            ask = self.fake.asks[0]
+            self.assertEqual(ask.kind, "ask")
+            self.assertEqual(ask.title, "Map my location")
+            fields = {f.get("kind"): f for f in ask.params.get("fields", [])}
+            self.assertIn("choice", fields)
+            labels = [o.get("label", "") for o in fields["choice"].get("options", [])]
+            self.assertTrue(any("This station's grid" in n and "CN85pm" in n for n in labels))
+            self.assertTrue(any("Type a grid" in n for n in labels))
+            self.assertEqual(fields["choice"].get("value"), "CN85pm")
+            self.fake.answer_ask({"grid": "CN85pm"})
+            self.fake.pump()
+            # The confirmation popup names the file and the folder; then answer it.
+            ask = self.fake.asks[-1]
+            self.assertEqual(ask.title, "Map my location")
+            self.assertIn("Ragtime received", ask.text)
+            self.assertIn("telautograph_map_CN85PM.png", ask.text)
+            self.fake.answer_ask()
+            self.fake.pump()
+            # The map is made on a worker thread: wait for it, then for the plugin.
+            self.view.boards[tab]._map_thread.join(timeout=10)
+            self.fake.pump()
+            expected = os.path.basename(self._map_path("CN85pm"))
+            self.assertEqual(board.background, expected)
+            self.assertTrue(os.path.exists(self._map_path("CN85pm")))
+            self.assertEqual(Store(self.dir).load_all()[0].background, expected)
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(calls[0][3], "CN85pm")
+            self.assertEqual(calls[0][2], 15.0)
+            lat, lon, _, _ = calls[0]
+            self.assertAlmostEqual(lat, 45.520833, places=4)
+            self.assertAlmostEqual(lon, -122.708333, places=4)
+            # The canvas shows the map.
+            op = self._image_op(self.fake.paint(tab, "board", 1024, 768))
+            self.assertIsNotNone(op)
+            self.assertEqual(op[1], "bg-" + tab)
+        finally:
+            restore()
+
+    def test_the_map_my_location_typed_locator(self):
+        board, tab = self.open_board()
+        calls = []
+
+        import telautograph.map as mapmod
+
+        def fake_fetch(lat, lon, radius_km, grid, cache_dir, out_folder=None):
+            calls.append((lat, lon, radius_km, grid))
+            target = os.path.join(self.images, mapmod.map_name(grid))
+            with open(target, "wb") as f:
+                f.write(_png(8, 8, (30, 120, 40)))
+            return target
+
+        restore = self._patch_map_fetch(fake_fetch)
+        try:
+            self.fake.pointer(tab, "down", 400, 400, button="right")
+            self.fake.pump()
+            self.fake.pick("bg-map")
+            self.fake.pump()
+            self.fake.answer_ask({"grid": "type", "locator": "CN85"})
+            self.fake.pump()
+            ask = self.fake.asks[-1]
+            self.assertIn("telautograph_map_CN85.png", ask.text)
+            self.fake.answer_ask()
+            self.fake.pump()
+            self.view.boards[tab]._map_thread.join(timeout=10)
+            self.fake.pump()
+            expected = os.path.basename(self._map_path("CN85"))
+            self.assertEqual(board.background, expected)
+            self.assertEqual(calls[0][3], "CN85")
+            lat, lon, _, _ = calls[0]
+            self.assertAlmostEqual(lat, 45.5, places=4)
+            self.assertAlmostEqual(lon, -123.0, places=4)
+        finally:
+            restore()
+
+    def test_the_map_my_location_bad_locator_asks_again(self):
+        board, tab = self.open_board()
+        restore = self._patch_map_fetch(lambda *a, **kw: None)
+        try:
+            self.fake.pointer(tab, "down", 400, 400, button="right")
+            self.fake.pump()
+            self.fake.pick("bg-map")
+            self.fake.pump()
+            self.fake.answer_ask({"grid": "type", "locator": "ZZ99"})
+            self.fake.pump()
+            # The operator is asked again with the same form.
+            ask = self.fake.asks[0]
+            self.assertEqual(ask.title, "Map my location")
+            self.assertEqual(ask.kind, "ask")
+            self.assertTrue(any("4 or 6 characters" in (a.text or "") for a in self.fake.asks))
+        finally:
+            restore()
+
+    def test_a_map_that_fails_is_said_out_loud(self):
+        board, tab = self.open_board()
+
+        def failing(lat, lon, radius_km, grid, cache_dir, out_folder=None):
+            raise RuntimeError("no map tiles could be fetched or decoded")
+
+        restore = self._patch_map_fetch(failing)
+        try:
+            self.fake.pointer(tab, "down", 400, 400, button="right")
+            self.fake.pump()
+            self.fake.pick("bg-map")
+            self.fake.pump()
+            self.fake.answer_ask({"grid": "type", "locator": "CN85pm"})
+            self.fake.pump()
+            self.fake.answer_ask()
+            self.fake.pump()
+            self.view.boards[tab]._map_thread.join(timeout=10)
+            self.fake.pump()
+            asks = [a for a in self.fake.asks if a.kind == "ask"]
+            self.assertTrue(any("couldn't be made" in a.text for a in asks),
+                            "no map failure was said: %s" % [a.text for a in asks])
+            self.assertEqual(board.background, "")
+        finally:
+            restore()
+
+    def test_the_map_my_location_no_station_locator(self):
+        self.plugin.locator = ""
+        board, tab = self.open_board()
+        calls = []
+
+        import telautograph.map as mapmod
+
+        def fake_fetch(lat, lon, radius_km, grid, cache_dir, out_folder=None):
+            calls.append((lat, lon, radius_km, grid))
+            target = os.path.join(self.images, mapmod.map_name(grid))
+            with open(target, "wb") as f:
+                f.write(_png(8, 8, (30, 120, 40)))
+            return target
+
+        restore = self._patch_map_fetch(fake_fetch)
+        try:
+            self.fake.pointer(tab, "down", 400, 400, button="right")
+            self.fake.pump()
+            self.fake.pick("bg-map")
+            self.fake.pump()
+            ask = self.fake.asks[0]
+            fields = {f.get("kind"): f for f in ask.params.get("fields", [])}
+            labels = [o.get("label", "") for o in fields["choice"].get("options", [])]
+            self.assertEqual(labels, ["Type a grid"])
+            self.assertEqual(fields["choice"].get("value"), "type")
+            self.fake.answer_ask({"grid": "type", "locator": "CN85pm"})
+            self.fake.pump()
+            ask = self.fake.asks[-1]
+            self.assertIn("telautograph_map_CN85PM.png", ask.text)
+            self.fake.answer_ask()
+            self.fake.pump()
+            self.view.boards[tab]._map_thread.join(timeout=10)
+            self.fake.pump()
+            self.assertEqual(board.background, os.path.basename(self._map_path("CN85pm")))
+            self.assertEqual(len(calls), 1)
+        finally:
+            restore()
 
 class OtherRecords(unittest.TestCase):
     def test_they_come_back(self):

@@ -11,12 +11,14 @@ drawing or dragging, painted again at each move of the mouse.
 """
 
 import math
+import os
+import threading
 import time
 
 from ragtime_plugin import ui
 from ragtime_plugin.plugin import b64encode
 
-from . import coding, received
+from . import coding, map as mapmod, received
 from .coding import Entry
 
 COLOURS = ("#000000", "#d62728", "#1f77b4", "#2ca02c", "#ff7f0e", "#9467bd", "#8c564b", "#7f7f7f")
@@ -366,6 +368,7 @@ class BoardTab:
         self.drag = None
         self.size = (coding.WIDTH * 0.75, coding.HEIGHT * 0.75)
         self._frame = None
+        self._map_thread = None
 
     def stop(self):
         if self._frame is not None:
@@ -453,6 +456,7 @@ class BoardTab:
             items.append(ui.separator())
             items.append(ui.item("request", "Request this board from %s" % b.owner,
                                  enabled=app.can_request(b) and app.request_wait_s(b) == 0))
+        items.append(ui.item("bg-map", "Map my location..."))
         return items
 
     def control(self, control, value):
@@ -486,6 +490,8 @@ class BoardTab:
                                 on_answer=lambda yes: app.close(b) if yes else None)
         elif value == "request":
             app.request(b)
+        elif value == "bg-map":
+            self.ask_map()
         elif value and value.startswith("answer:"):
             ask_to_answer(self.view, b, value[7:])
 
@@ -549,6 +555,73 @@ class BoardTab:
         self.app.store.note(b, background=name)
         self.hand_over_image()
         self.app.changed(b)
+
+    def ask_map(self):
+        """Ask where to make the map, then make it."""
+        mine = (self.plugin.locator or "").strip()
+        options = []
+        start = "type"
+        if mine:
+            options.append(ui.option(mine, "This station's grid (%s)" % mine))
+            start = mine
+        options.append(ui.option("type", "Type a grid"))
+
+        def answered(values):
+            if values is None:
+                return
+            loc = (values.get("locator") or "").strip() if values.get("grid") == "type" else mine
+            if not loc or not coding.pack_locator(loc):
+                self.plugin.ask("Map my location", text=LOCATOR_WORDS, cancel=None, tab=self.tab,
+                                on_answer=lambda _: self.ask_map())
+                return
+            name = mapmod.map_name(loc)
+
+            def confirm(yes):
+                if yes:
+                    self._make_map(loc)
+
+            self.plugin.confirm("Make the map of %s? It will be saved in the Ragtime received "
+                                "folder as \u201c%s\u201d, and used behind this board. Please wait a moment while it is generated." % (loc.upper(), name),
+                                ok="Make the map", cancel="Not now", title="Map my location",
+                                tab=self.tab, on_answer=confirm)
+
+        self.plugin.ask("Map my location",
+                        text="A map of the grid, drawn from OpenTopoMap and saved in Ragtime received, used as background to this board.",
+                        fields=[ui.choice_field("grid", options, value=start, label="Map from"),
+                                ui.text_field("locator", "Locator", max=6, value=mine, when=("grid", "type")),
+                                ui.note_field("Fetched from OpenTopoMap and saved in Ragtime received, background to this board.")],
+                        ok="Make the map", tab=self.tab, on_answer=answered)
+
+    def _make_map(self, loc):
+        """Make the map on a worker thread; the plugin thread keeps its state."""
+        cache_dir = os.path.join(os.path.expanduser("~"), ".cache", "telautograph_tiles")
+
+        def work():
+            try:
+                lat, lon = mapmod.grid_to_latlon(loc)
+                path = mapmod.fetch_board_map_png(lat, lon, 15.0, loc, cache_dir)
+            except Exception as e:
+                self.plugin.call_soon(self._map_failed, str(e))
+                return
+            self.plugin.call_soon(self._map_made, os.path.basename(path))
+
+        self._map_thread = threading.Thread(target=work, daemon=True, name="map-" + loc)
+        self._map_thread.start()
+
+    def _map_made(self, name):
+        """The map is made: wear it, or keep it if this tab went away."""
+        b = self.board
+        if self.tab not in self.view.boards:
+            b.background = name
+            self.app.store.note(b, background=name)
+            self.app.changed(b)
+            return
+        self._set_background(name)
+
+    def _map_failed(self, message):
+        """The map couldn't be made: say so, and keep the old picture."""
+        self.plugin.tell("The map couldn't be made: %s" % message,
+                         title="Map my location", tab=self.tab)
 
     def ask_place(self, value=None):
         b = self.board
